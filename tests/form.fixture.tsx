@@ -13,7 +13,7 @@ import '../src/elements'
 import '../src/tokens.css'
 import '../src/theme-antune.css'
 
-type Scene = { submitHotkey?: 'mod+enter' | 'enter'; stickyActions?: boolean; slot?: string; columns?: number; labelWidth?: number | string; primary?: boolean }
+type Scene = { submitHotkey?: boolean; stickyActions?: boolean; slot?: string; columns?: number; labelWidth?: number | string; primary?: boolean }
 
 Object.assign(window, {
   /** Render the JSX components into `#mount` and record submissions. */
@@ -32,14 +32,14 @@ Object.assign(window, {
       document.querySelector('#mount')!,
     )
   },
-  /** The controls that use Enter themselves, in one `Form`. */
+  /** The controls with a popup or their own Enter handling, in one `Form`. */
   renderControls() {
     const log = ((window as any).formLog ??= [])
     render(
-      <Form id="controls" submitHotkey="enter" style={{ width: 560 }} onSubmit={event => { event.preventDefault(); log.push('submit') }}>
-        <Select label="Field" filter options={[{ value: 'alpha' }, { value: 'beta' }]} />
-        <InputAutocomplete label="Framework" suggestions={['React', 'Preact', 'Solid']} />
-        <InputDate label="Date" />
+      <Form id="controls" submitHotkey style={{ width: 560 }} onSubmit={event => { event.preventDefault(); log.push(Object.fromEntries(new FormData(event.currentTarget as HTMLFormElement))) }}>
+        <Select name="field" label="Field" filter options={[{ value: 'alpha' }, { value: 'beta' }]} />
+        <InputAutocomplete name="framework" label="Framework" suggestions={['React', 'Preact', 'Solid']} />
+        <InputDate name="date" label="Date" />
         <InputTime label="Start" defaultValue="09:30" />
         <Button id="controls-save" type="submit" priority="primary" label="Save" />
       </Form>,

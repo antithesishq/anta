@@ -14,7 +14,7 @@ export default function FormKeysPreview() {
   return (
     <>
       <Form
-        submitHotkey="mod+enter"
+        submitHotkey
         style={{ inlineSize: '520px', maxInlineSize: '100%' }}
         onSubmit={(event: SubmitEvent) => {
           event.preventDefault()

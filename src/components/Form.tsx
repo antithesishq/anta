@@ -16,11 +16,9 @@ export interface FormProps extends BaseProps, DOMEventHandlers {
    *  narrower than `fieldMin`.
    *  @defaultValue 1 */
   columns?: number
-  /** The key that submits the form. `'mod+enter'` is Ctrl+Enter or Cmd+Enter in
-   *  a field, including a multiline `Input`, and uses the enabled primary
-   *  submit `Button`. `'enter'` is Enter in a single-line `Input` and uses the
-   *  form's first submit button. Without it no key submits. */
-  submitHotkey?: 'mod+enter' | 'enter'
+  /** Submits the form on Ctrl+Enter or Cmd+Enter. The key clicks the form's
+   *  enabled primary submit `Button`. Without it no key submits. */
+  submitHotkey?: boolean
   /** Keeps the row of actions in view at the bottom of the nearest scrolling
    *  ancestor while the form scrolls. Place the submit `Button` directly inside
    *  a `Box` that is a direct child of `Form`. */
@@ -46,15 +44,15 @@ export interface FormProps extends BaseProps, DOMEventHandlers {
 }
 
 /**
- * Use `Form` for a form with responsive field labels, an optional submit
- * hotkey, and animated column changes. It renders `<a-form>` around a native
+ * Use `Form` for a form with responsive field labels and an optional submit
+ * hotkey. It renders `<a-form>` around a native
  * `<form>`. `className`, `style`, and `slot` go to `<a-form>`. Native attributes such
  * as `id`, `action`, and `method` go to the form, and `onSubmit` handles its
  * `submit` event.
  *
  * @example Basic usage
  * ```tsx
- * <Form submitHotkey="mod+enter" onSubmit={save}>
+ * <Form submitHotkey onSubmit={save}>
  *   <Input name="name" label="Name" required />
  *   <Input name="notes" label="Notes" multiline />
  *   <Button type="submit" priority="primary" label="Save" />
@@ -77,7 +75,7 @@ export const Form = ({ labelWidth, fieldMin, columns, submitHotkey, stickyAction
   const columnStyle = columns != null && Number.isFinite(columns) ? { ...style, '--form-columns': Math.max(1, Math.floor(columns)) } : style
   return (
     <a-form
-      submit-hotkey={submitHotkey}
+      submit-hotkey={submitHotkey ? '' : undefined}
       sticky-actions={stickyActions ? '' : undefined}
       slot={slot}
       class={className}

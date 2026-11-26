@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { after, before } from 'node:test'
 import { componentTest as test } from './component-tier.mjs'
-import { engines, startForm, stopForm, formPage as fixture, input, frames } from './form-harness.mjs'
+import { engines, startForm, stopForm, formPage as fixture, input } from './form-harness.mjs'
 
 before(startForm)
 after(stopForm)
@@ -88,7 +88,7 @@ for (const engine of engines) {
     near((await measure(page, '#min'))[0].field.x, 0, 'a larger minimum moves the label above')
   })
 
-  test(`${engine.name()}: columns fill only while each stays wider than the minimum field`, async t => {
+  test.fast(`${engine.name()}: columns fill only while each stays wider than the minimum field`, async t => {
     const fields = input('a', 'One', { hint: 'Required.', attrs: 'status="critical"' }) + input('b', 'Two') + input('c', 'Three') + input('d', 'Four')
       + '<a-button role="button" tabindex="0" type="submit"><a-button-label>Save</a-button-label></a-button>'
     const { page } = await fixture(t, engine, `
@@ -138,74 +138,6 @@ for (const engine of engines) {
     near(columns.buttons[0].x, 152, 'and lines up with that column of fields')
     const padding = await page.locator('#other a-box').evaluate(el => getComputedStyle(el).paddingInlineStart)
     assert.equal(padding, '12px', 'a Box without the submit button keeps its own padding')
-  })
-
-  test.fast(`${engine.name()}: fields glide from their old place when the number of columns changes`, async t => {
-    const fields = input('a', 'One') + input('b', 'Two') + input('c', 'Three', { attrs: 'style="transform:scale(0.5)"' }) + input('d', 'Four')
-    const { page, errors } = await fixture(t, engine, `
-      <a-form id="host"><form id="form" style="width:900px;--form-columns:2">${fields}<p id="app">Application content</p></form></a-form>
-      <form data-anta id="plain" style="width:900px;--form-columns:2">${fields}</form>
-      <a-form><form id="wraps" style="width:900px;--form-columns:2;--form-label-width:100%">
-        ${input('e', 'One', { hint: 'A hint that is long enough to fit on one line in a wide column and to wrap in a narrow one.' })}${input('f', 'Two')}${input('g', 'Three')}${input('h', 'Four')}</form></a-form>
-    `)
-    const wrapsRow = await page.locator('#wraps').evaluate(form => form.children[2].getBoundingClientRect().y - form.children[0].getBoundingClientRect().y)
-    const resize = async (id, width) => {
-      await page.locator(id).evaluate((form, width) => { form.style.width = `${width}px` }, width)
-      // Two frames: the observer runs after layout, then the animations exist.
-      await frames(page)
-      return page.locator(id).evaluate(form => [...form.children].map(el => el.getAnimations().length))
-    }
-    const rects = () => page.locator('#form').evaluate(form => [...form.children].map(el => {
-      const rect = el.getBoundingClientRect()
-      return [rect.x, rect.y]
-    }))
-    await frames(page)
-    assert.deepEqual(await resize('#form', 880), [0, 0, 0, 0, 0], 'the second column only tracks its edge')
-    const before = await rects()
-
-    // Pause each glide at its first frame: every field must still be where it was.
-    await page.locator('#form').evaluate(form => { form.style.width = '380px' })
-    await frames(page)
-    await page.locator('#form').evaluate(form => form.getAnimations({ subtree: true }).forEach(animation => { animation.pause(); animation.currentTime = 0 }))
-    const started = await rects()
-    assert.deepEqual(await page.locator('#form').evaluate(form => [...form.children].map(el => el.getAnimations().length)), [0, 1, 1, 1, 0], 'moved fields glide; the first field and application content do not')
-    near(started[1][0], before[1][0], 'the second field starts at its old x')
-    near(started[1][1], before[1][1], 'the second field starts at its old y')
-    near(started[3][1], before[3][1], 'the fourth field starts at its old y')
-    const scaled = await page.locator('#form a-input').nth(2).evaluate(el => new DOMMatrix(getComputedStyle(el).transform).a)
-    near(scaled * 100, 50, 'a field keeps its own transform while it glides')
-    assert.equal(await page.locator('#form a-input').nth(1).evaluate(el => el.getAttribute('style')), null, 'no inline style is written')
-
-    // At the end each field rests at its new layout place.
-    await page.locator('#form').evaluate(form => form.getAnimations({ subtree: true }).forEach(animation => animation.finish()))
-    const ended = await rects()
-    near(ended[1][0], ended[0][0], 'the second field ends in the one column')
-    assert.ok(ended[1][1] > ended[0][1], 'below the first')
-
-    await page.locator('#form a-input').first().evaluate(el => { el.style.minHeight = '80px' })
-    await frames(page)
-    assert.deepEqual(await page.locator('#form').evaluate(form => [...form.children].map(el => el.getAnimations().length)), [0, 0, 0, 0, 0], 'a field that grows does not glide the rest')
-
-    assert.deepEqual(await resize('#plain', 380), [0, 0, 0, 0], 'a native form outside a-form never glides')
-
-    // Still two columns at 520px, but the long hint wraps and pushes the next row down.
-    assert.deepEqual(await resize('#wraps', 520), [0, 0, 0, 0], 'a row pushed down by a wrapped hint does not glide')
-    const pushed = await page.locator('#wraps').evaluate(form => form.children[2].getBoundingClientRect().y - form.children[0].getBoundingClientRect().y)
-    assert.ok(pushed > wrapsRow + 10, `the hint did wrap and move the row: ${pushed} from ${wrapsRow}`)
-
-    await page.locator('#host').evaluate(host => host.replaceWith(host.firstElementChild))
-    assert.deepEqual(await resize('#form', 900), [0, 0, 0, 0, 0], 'a form taken out of its a-form stops gliding')
-    assert.deepEqual(errors, [])
-  })
-
-  test(`${engine.name()}: reduced motion turns the glide off`, async t => {
-    const fields = input('a', 'One') + input('b', 'Two') + input('c', 'Three')
-    const { page } = await fixture(t, engine, `<a-form><form id="form" style="width:900px;--form-columns:2">${fields}</form></a-form>`)
-    await page.emulateMedia({ reducedMotion: 'reduce' })
-    await frames(page)
-    await page.locator('#form').evaluate(form => { form.style.width = '380px' })
-    await frames(page)
-    assert.deepEqual(await page.locator('#form').evaluate(form => [...form.children].map(el => el.getAnimations().length)), [0, 0, 0])
   })
 
   test(`${engine.name()}: an Input keeps its arrangement when it upgrades`, async t => {
@@ -281,8 +213,8 @@ for (const engine of engines) {
     })), { hotkey: null, sticky: false, slot: 'footer', form: 'form', formAttributes: ['id'], columns: '1', labelWidth: '96px' })
     const [name] = await measure(page, '#jsx')
     near(name.label.width, 96, 'label column from the prop')
-    await page.evaluate(() => window.renderForm({ submitHotkey: 'mod+enter', stickyActions: true }))
-    assert.equal(await host.getAttribute('submit-hotkey'), 'mod+enter')
+    await page.evaluate(() => window.renderForm({ submitHotkey: true, stickyActions: true }))
+    assert.equal(await host.getAttribute('submit-hotkey'), '')
     assert.equal(await host.getAttribute('sticky-actions'), '')
     assert.equal(await page.locator('#jsx > a-box').evaluate(el => getComputedStyle(el).position), 'sticky')
     assert.deepEqual(errors, [])

@@ -1217,11 +1217,9 @@ export interface ARadioAttributes extends BaseAttributes {
  * `@antadesign/anta`.
  */
 export interface AFormAttributes extends BaseAttributes {
-  /** The key that submits the wrapped form. `mod+enter` is Ctrl+Enter or
-   *  Cmd+Enter in a field and uses the primary submit Button. `enter` is
-   *  Enter in a single-line Input and uses the first submit button. Without
-   *  it no key submits. */
-  'submit-hotkey'?: 'mod+enter' | 'enter' | (string & {})
+  /** Submits the wrapped form on Ctrl+Enter or Cmd+Enter, through its enabled
+   *  primary submit Button. Without it no key submits. */
+  'submit-hotkey'?: boolean | ''
   /** Keeps the row of actions at the bottom of the nearest scrolling ancestor. */
   'sticky-actions'?: boolean | ''
 }

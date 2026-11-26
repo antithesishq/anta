@@ -1,5 +1,4 @@
 ---
-author: "Alex Voigt"
 title: Form
 description: Responsive label and field layout for native forms.
 nav:
@@ -144,8 +143,6 @@ Use `columns={2}` to put two fields on a row when there's room. The form drops t
 
 If a hint makes its row taller, all the fields in the following row move down together.
 
-When a resize changes the column count, controls that move ease into place. `Form` skips this animation when the reader prefers reduced motion.
-
 ## Actions
 
 To put buttons on one row, make a `Box` with `display="flex"` a direct child of `Form` and put the submit `Button` directly inside it. In a multicolumn form, the buttons align with the controls in the first column.
@@ -188,7 +185,7 @@ Scroll through the setup fields and try **Clear** while the action row is in vie
 
 ## Keyboard
 
-`Form` submits on no key until you choose one. Set `submitHotkey="mod+enter"` to submit with <kbd>Ctrl</kbd>+<kbd>Enter</kbd> or <kbd>Cmd</kbd>+<kbd>Enter</kbd> from a field, including a multiline `Input`. The hotkey uses the submit `Button` with `priority="primary"`.
+`Form` submits on no key until you ask for one. Set `submitHotkey` to submit with <kbd>Ctrl</kbd>+<kbd>Enter</kbd> or <kbd>Cmd</kbd>+<kbd>Enter</kbd> from a field, including a multiline `Input`. The hotkey clicks the submit `Button` with `priority="primary"`.
 
 <Preview justify="flex-start">
   <FormKeysPreview client:visible={{ rootMargin: '200px' }} />
@@ -207,7 +204,7 @@ export default function Demo() {
 
   return (
     <>
-      <Form submitHotkey="mod+enter" onSubmit={save}>
+      <Form submitHotkey onSubmit={save}>
         <Input name="name" label="Name" defaultValue="ci-runner" />
         <Input name="notes" label="Notes (optional)" multiline rows={2} />
         <Button type="submit" priority="primary" label="Save" />
@@ -220,13 +217,11 @@ export default function Demo() {
 
 Press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> or <kbd>Cmd</kbd>+<kbd>Enter</kbd> in **Name**, then in **Notes**. The save count should reach two. <kbd>Enter</kbd> alone does nothing in **Name** and starts a new line in **Notes**.
 
-A form without an enabled primary submit `Button` ignores the hotkey. A focused radio or `Button` uses <kbd>Enter</kbd> itself, with or without the modifier, so the hotkey does not submit from there.
+A form without an enabled primary submit `Button` ignores the hotkey. A focused radio, `Button`, or `InputDate` uses <kbd>Enter</kbd> itself, with or without the modifier, so the hotkey does not submit from there. An open `Select` menu keeps the key too.
+
+To keep the key for your own handler, call `preventDefault()` on the `keydown` event.
 
 The hotkey submits before the focused field fires `change`, which follows when the field loses focus. Read the values from the form in `onSubmit`.
-
-Set `submitHotkey="enter"` to submit with <kbd>Enter</kbd> from a single-line `Input` instead. <kbd>Enter</kbd> uses the form's first submit button, and nothing is submitted while that button is disabled or loading. Without a submit button, <kbd>Enter</kbd> submits only when the form has a single eligible text field.
-
-With `submitHotkey="enter"`, <kbd>Enter</kbd> still selects the active autocomplete suggestion or commits a typed date first. It also leaves the filter of a `Select` and the segments of an `InputTime` alone. To handle <kbd>Enter</kbd> in your own field, call `preventDefault()` in its key handler.
 
 ## Submit button outside the form
 
@@ -341,7 +336,7 @@ Use `labelWidth` to give short labels like **Key** and **Value** a narrower colu
 `Form` renders `<a-form>` around a native `<form>`. Outside JSX, write both and import `@antadesign/anta/elements/a-form`. Set `submit-hotkey` and `sticky-actions` on `<a-form>`. The native form keeps its own attributes, its validation, and its `submit` event.
 
 ```html
-<a-form submit-hotkey="mod+enter">
+<a-form submit-hotkey>
   <form>
     <a-input name="name"><span slot="label">Name</span></a-input>
     <a-checkbox role="checkbox" tabindex="0" name="remind">
@@ -360,7 +355,7 @@ Load the entries for the controls you use. See [Button](/button/) for the events
 
 <Disclosure title="Native HTML">
 
-For the layout alone, add `data-anta` to a `<form>` and import `@antadesign/anta/elements/a-form`. A native form gets the label column and the columns. It does not get the hotkey, the sticky action row, or the animated column changes.
+For the layout alone, add `data-anta` to a `<form>` and import `@antadesign/anta/elements/a-form`. A native form gets the label column and the columns. It does not get the hotkey or the sticky action row.
 
 ```html
 <form data-anta>

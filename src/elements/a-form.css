@@ -2,8 +2,8 @@
 @layer anta.reset, anta.components, anta.theme;
 
 @layer anta.components {
-  /* `<a-form>` adds behavior around its native form and no box styling of its
-     own. */
+  /* `<a-form>` adds the submit hotkey around its native form and no box
+     styling of its own. */
   a-form {
     display: block;
   }

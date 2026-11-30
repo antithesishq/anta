@@ -129,6 +129,7 @@ for (const engine of engines) test(`${engine.name()}: color mode menu saves manu
     assert.deepEqual(await trigger.locator('a-icon').evaluateAll(icons => icons.map(node => node.getAttribute('shape'))), [icon, 'chevron-down'])
     await trigger.locator('a-icon[shape="chevron-down"]').waitFor({ state: 'visible' })
     assert.equal(await page.locator('meta[name="theme-color"]').getAttribute('content'), dark ? '#0e0d0f' : '#fbfafb')
+    assert.equal(await page.locator('#site-favicon').getAttribute('href'), dark ? '/anta-favicon-dark.svg' : '/anta-favicon.svg')
   }
   const choose = async mode => {
     await trigger.click()

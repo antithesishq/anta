@@ -136,7 +136,7 @@ if (hasStructuredBreadcrumbs && title) {
     <link rel="sitemap" href="/sitemap.xml" />
     <link rel="alternate" type="application/rss+xml" title="Anta changelog" href="/changelog.rss" />
     {jsonLd.map((data) => <script type="application/ld+json" set:html={JSON.stringify(data)} />)}
-    <link rel="icon" type="image/svg+xml" href="/anta-favicon.svg" />
+    <link id="site-favicon" rel="icon" type="image/svg+xml" href="/anta-favicon.svg" data-astro-transition-persist="favicon" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="stylesheet" href={antaStylesheet} />
     <link rel="stylesheet" href={stickerStylesheet} />
@@ -176,6 +176,7 @@ if (hasStructuredBreadcrumbs && title) {
         const dark = mode === 'system' ? system.matches : mode === 'dark'
         document.documentElement.classList.toggle('dark', dark)
         document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? colors.dark : colors.light)
+        document.getElementById('site-favicon')?.setAttribute('href', dark ? '/anta-favicon-dark.svg' : '/anta-favicon.svg')
       }
 
       const syncMenu = () => {

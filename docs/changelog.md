@@ -9,6 +9,10 @@ changes are not listed.
 
 - [Icon](/icon/) has a `sun-moon` shape for system color mode.
 
+### Fixed
+
+- [Slider](/slider/) keeps committed drag values within the current bounds when they change mid-drag.
+
 ## 0.3.39 — November 22, 2026
 
 ### Added

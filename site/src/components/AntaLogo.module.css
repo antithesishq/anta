@@ -2,5 +2,4 @@
   display: block;
   min-width: 0;
   height: auto;
-  color: light-dark(#080707, var(--text-1));
 }

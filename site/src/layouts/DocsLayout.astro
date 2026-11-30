@@ -279,10 +279,16 @@ if (hasStructuredBreadcrumbs && title) {
           <Icon shape="menu" size={16} />
           <AntaLogo />
         </Button>
-        <a class="topbar-version" href="/changelog/" aria-label={`Changelog for version ${npmVersion}`}>
+        <Button
+          class="topbar-version"
+          href="/changelog/"
+          priority="quaternary"
+          paddingless
+          aria-label={`Changelog for version ${npmVersion}`}
+        >
           <Tag className="version-tag" interactive label={npmVersion} />
           <a-tooltip follow>Changelog</a-tooltip>
-        </a>
+        </Button>
       </div>
       <div class="topbar-center">
         <div class="topbar-search">
@@ -961,9 +967,11 @@ if (hasStructuredBreadcrumbs && title) {
   }
 
   .topbar-version {
-    display: flex;
-    align-items: center;
     flex: none;
+  }
+
+  .topbar-version > :global(a-tag) {
+    pointer-events: auto;
   }
 
   .mobile-menu-toggle {

@@ -958,7 +958,7 @@ if (hasStructuredBreadcrumbs && title) {
     /* Follow the centered 960px prose column after it stops growing.
        The percentage excludes header padding; subtract the 12px search gap. */
     width: max(calc(var(--topbar-nav-width) + 8px), calc((100% - 960px + var(--topbar-nav-width) - var(--topbar-toc-width)) / 2 - 12px));
-    min-width: 180px;
+    min-width: max-content;
     gap: 8px;
   }
 
@@ -968,7 +968,6 @@ if (hasStructuredBreadcrumbs && title) {
     gap: 6px;
     min-width: 0;
     margin-inline-start: 2px;
-    padding-inline-end: 10px;
   }
 
   .topbar-brand > a {
@@ -1114,10 +1113,6 @@ if (hasStructuredBreadcrumbs && title) {
     .topbar-start {
       flex-shrink: 1;
       gap: 0;
-    }
-
-    .topbar-brand {
-      padding-inline-end: 0;
     }
 
     .topbar-brand :global(.version-tag) {

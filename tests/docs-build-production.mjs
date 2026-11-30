@@ -88,6 +88,8 @@ for (const engine of engines) test(`${engine.name()}: the neutral theme button d
   await chevron.waitFor()
   assert.notEqual(await chevron.evaluate(icon => getComputedStyle(icon).maskImage), 'none')
   assert.equal(await trigger.locator('a-button-label').textContent(), 'Theme: Antithesis')
+  assert.equal(await page.locator('#palette-link').getAttribute('href'), '/themes/antithesis.css')
+  assert.equal(await page.locator('#palette-fonts-link').getAttribute('href'), '/themes/fonts-antithesis.css')
   assert.equal(await trigger.getAttribute('priority'), 'tertiary')
   assert.equal(await trigger.getAttribute('tone'), null)
   await page.locator('.theming-switcher astro-island:not([ssr])').waitFor({ state: 'attached' })
@@ -364,10 +366,18 @@ for (const engine of engines) {
     await page.goto('https://anta.test/')
     const menu = page.locator('.mobile-menu-toggle')
     const sidebar = page.locator('.sidebar')
+    const logo = page.getByRole('img', { name: 'Anta', exact: true })
+    const logoSize = () => logo.evaluate(element => {
+      const { width, height } = element.getBoundingClientRect()
+      return [width, height]
+    })
     const expectPinned = pinned => page.waitForFunction(value => (
       document.body.dataset.menuPinned === String(value)
     ), pinned)
     await expectPinned(false)
+    await page.evaluate(() => document.fonts.ready)
+    const collapsedLogoSize = await logoSize()
+    assert.equal(collapsedLogoSize[0], Number(await logo.getAttribute('width')))
     assert.equal(await menu.getAttribute('tone'), null)
     await menu.hover()
     await page.waitForFunction(() => document.body.dataset.menuOpen === 'true')
@@ -383,6 +393,8 @@ for (const engine of engines) {
 
     await menu.click()
     await expectPinned(true)
+    await page.locator('.topbar-start').evaluate(element => Promise.all(element.getAnimations().map(animation => animation.finished)))
+    assert.deepEqual(await logoSize(), collapsedLogoSize)
     assert.equal(await menu.getAttribute('tone'), null)
     await sidebar.locator('a[href="/install/"]').click()
     await page.waitForURL('https://anta.test/install/')

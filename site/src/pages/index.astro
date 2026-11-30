@@ -95,7 +95,7 @@ const values = [
           >
             <img slot="media" class="value-art" src={`/home/${id}.webp`} alt="" width={width} height={height} loading="lazy" decoding="async" />
             <h3 slot="header">{title}</h3>
-            <p>{description}</p>
+            {description}
           </Card>
         ))}
       </div>
@@ -233,15 +233,14 @@ const values = [
 
   .value :global(a-card-body) {
     flex: 0 0 auto;
+    color: var(--text-3);
+    overflow-wrap: break-word;
+    text-wrap: pretty;
   }
 
   .value h3 {
     color: var(--text-1);
     font: 500 clamp(18px, 1.55vw, 24px) / 1.2 var(--sans-serif);
-  }
-
-  .value p {
-    color: var(--text-3);
   }
 
   .value > :global(a-card-media) {
@@ -296,8 +295,10 @@ const values = [
   }
 
   .value-ai .value-art {
+    inset: 50% 0 auto;
     width: calc(100% - 24px);
     margin-inline: auto;
+    translate: 0 -50%;
   }
 
   @container (max-width: 740px) {

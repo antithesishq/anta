@@ -25,8 +25,8 @@ function quoteJsx(value: string) {
 export default function HomeButtonPlayground() {
   const [customColor, setCustomColor] = useState('#e5489d')
   const [tone, setTone] = useState<typeof tones[number] | 'custom'>('custom')
-  const [icon, setIcon] = useState<IconProps['shape']>('send')
-  const [showIcon, setShowIcon] = useState(true)
+  const [icon, setIcon] = useState<IconProps['shape'] | undefined>('send')
+  const [trailing, setTrailing] = useState(false)
   const [label, setLabel] = useState('Ship it')
   const [priority, setPriority] = useState<Priority>('primary')
   const [size, setSize] = useState<Size>('large')
@@ -34,16 +34,14 @@ export default function HomeButtonPlayground() {
   const [disabled, setDisabled] = useState(false)
 
   const buttonTone = tone === 'custom' ? customColor : tone
-  const buttonIcon = showIcon ? icon : undefined
-  const emptyButton = !label && !buttonIcon
+  const buttonLabel = label.trim() ? label : undefined
   const code = [
     '<Button',
     `tone=${quoteJsx(buttonTone)}`,
     `priority=${quoteJsx(priority)}`,
     `size=${quoteJsx(size)}`,
-    buttonIcon && `icon=${quoteJsx(buttonIcon)}`,
-    label && `label=${quoteJsx(label)}`,
-    emptyButton && 'aria-label="Preview button"',
+    icon && `${trailing ? 'iconTrailing' : 'icon'}=${quoteJsx(icon)}`,
+    buttonLabel ? `label=${quoteJsx(buttonLabel)}` : 'aria-label="Preview button"',
     loading && 'loading',
     disabled && 'disabled',
     '/>',
@@ -57,9 +55,10 @@ export default function HomeButtonPlayground() {
             tone={buttonTone}
             priority={priority}
             size={size}
-            icon={buttonIcon}
-            label={label || undefined}
-            aria-label={emptyButton ? 'Preview button' : undefined}
+            icon={trailing ? undefined : icon}
+            iconTrailing={trailing ? icon : undefined}
+            label={buttonLabel}
+            aria-label={buttonLabel ? undefined : 'Preview button'}
             loading={loading}
             disabled={disabled}
           />
@@ -68,7 +67,7 @@ export default function HomeButtonPlayground() {
       </div>
       <div className={styles.controls}>
         <div className={styles.cell}>
-          <div className={styles.cellHeading}><span>Tone</span><span>{buttonTone}</span></div>
+          <div className={styles.cellHeading}><span>Tone</span><span className={styles.cellValue}>{buttonTone}</span></div>
           <div className={styles.choices} role="group" aria-label="Button tone">
             {tones.map(value => (
               <Button
@@ -106,7 +105,16 @@ export default function HomeButtonPlayground() {
         <div className={styles.cell}>
           <div className={styles.cellHeading}>
             <span>Icon</span>
-            <Switch aria-label="Show icon" size="small" round tone="brand" checked={showIcon} onStateChange={(_, { next }) => setShowIcon(next)} />
+            <Switch
+              className={styles.trailing}
+              label="Trailing"
+              labelPosition="start"
+              size="small"
+              round
+              tone="brand"
+              checked={trailing}
+              onStateChange={(_, { next }) => setTrailing(next)}
+            />
           </div>
           <div className={styles.choices} role="group" aria-label="Button icon">
             {icons.map(({ shape, label }) => (
@@ -120,8 +128,7 @@ export default function HomeButtonPlayground() {
                 aria-pressed={shape === icon}
                 title={label}
                 selected={shape === icon}
-                disabled={!showIcon}
-                onClick={() => setIcon(shape)}
+                onClick={() => setIcon(current => current === shape ? undefined : shape)}
               />
             ))}
           </div>
@@ -133,14 +140,14 @@ export default function HomeButtonPlayground() {
         </div>
 
         <div className={styles.cell}>
-          <div className={styles.cellHeading}><span>Priority</span><span>{priority}</span></div>
+          <div className={styles.cellHeading}><span>Priority</span><span className={styles.cellValue}>{priority}</span></div>
           <Tabs label="Button priority" size="small" round fill value={priority} options={priorities} onStateChange={(_, { next }) => {
             if (next) setPriority(next as Priority)
           }} />
         </div>
 
         <div className={styles.cell}>
-          <div className={styles.cellHeading}><span>Size</span><span>{size}</span></div>
+          <div className={styles.cellHeading}><span>Size</span><span className={styles.cellValue}>{size}</span></div>
           <Tabs label="Button size" size="small" round fill value={size} options={sizes} onStateChange={(_, { next }) => {
             if (next) setSize(next as Size)
           }} />

@@ -191,10 +191,6 @@
   a-menu-item > a-switch[data-menu-item-switch] {
     flex: none;
     margin-inline-start: auto;
-    /* The standalone switch reserves a second grid column for its label, with a
-       column gap between that label and the track. This indicator has no label,
-       so remove the otherwise-visible empty gap from its inline size. */
-    --switch-gap: 0;
     pointer-events: none;
   }
   a-menu-item > kbd + a-switch[data-menu-item-switch] {

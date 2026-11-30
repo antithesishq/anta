@@ -41,7 +41,6 @@ export default function HomeButtonPlayground() {
     `tone=${quoteJsx(buttonTone)}`,
     `priority=${quoteJsx(priority)}`,
     `size=${quoteJsx(size)}`,
-    'round',
     buttonIcon && `icon=${quoteJsx(buttonIcon)}`,
     label && `label=${quoteJsx(label)}`,
     emptyButton && 'aria-label="Preview button"',
@@ -58,7 +57,6 @@ export default function HomeButtonPlayground() {
             tone={buttonTone}
             priority={priority}
             size={size}
-            round
             icon={buttonIcon}
             label={label || undefined}
             aria-label={emptyButton ? 'Preview button' : undefined}
@@ -130,7 +128,7 @@ export default function HomeButtonPlayground() {
         </div>
 
         <div className={styles.cell}>
-          <div className={styles.cellHeading}>Label</div>
+          <div className={styles.cellHeading}><span>Label</span></div>
           <Input aria-label="Button label" size="small" value={label} onValueChange={(_, { value }) => setLabel(value)} />
         </div>
 

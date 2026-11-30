@@ -156,6 +156,7 @@ const links = [
     font-size: clamp(20px, 1.85cqi, 28px);
     line-height: 1.5;
     text-decoration: none;
+    transition: color 160ms ease-out, border-bottom-color 160ms ease-out;
   }
 
   .guide-arrow {
@@ -166,19 +167,39 @@ const links = [
     block-size: 32px;
     border-radius: 50%;
     color: var(--text-4);
+    translate: 0;
+    transition: color 160ms ease-out, background-color 160ms ease-out, translate 180ms ease-out;
   }
 
   .guide-links a:is(:hover, :focus-visible) {
     border-bottom-color: var(--border-1-brand);
+    color: var(--text-3-brand);
   }
 
   .guide-links a:is(:hover, :focus-visible) .guide-arrow {
-    background-color: var(--bg-5);
+    background-color: var(--bg-5-brand);
+    color: var(--text-2-brand);
+    translate: -25%;
+  }
+
+  .guide-links a:active {
+    color: var(--text-2-brand);
+  }
+
+  .guide-links a:active .guide-arrow {
+    translate: 0;
   }
 
   .guide-links a:focus-visible {
     outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .guide-links a,
+    .guide-arrow {
+      transition: none;
+    }
   }
 
   .values {

@@ -271,7 +271,7 @@ if (hasStructuredBreadcrumbs && title) {
           class="mobile-menu-toggle"
           size="small"
           priority="tertiary"
-          tone={hideSidebar ? 'brand' : 'neutral'}
+          tone="neutral"
           aria-label="Open navigation"
           aria-controls="site-navigation"
           aria-expanded="false"
@@ -436,8 +436,6 @@ if (hasStructuredBreadcrumbs && title) {
         document.body.dataset.menuPinned = String(docked)
         const button = document.querySelector('.mobile-menu-toggle')
         button?.setAttribute('aria-expanded', String(open))
-        if (docked) button?.removeAttribute('tone')
-        else button?.setAttribute('tone', 'brand')
         if (open) setToc(false)
       }
       const setToc = (open: boolean) => {
@@ -1010,17 +1008,19 @@ if (hasStructuredBreadcrumbs && title) {
   }
 
   .theming-switcher {
-    flex: 0 0 auto;
-    width: 180px;
+    flex: none;
   }
 
-  .theming-switcher :global(.theming-select)::part(field) {
-    background: transparent;
-    cursor: pointer;
-  }
-
-  .theming-switcher :global(a-button.theming-select) {
+  .theming-switcher :global(.palette-trigger) {
     min-height: 32px;
+  }
+
+  .theming-switcher :global(.palette-prefix) {
+    color: var(--text-4);
+  }
+
+  .theming-switcher :global(.palette-trigger > a-icon[shape="theme"]) {
+    display: none;
   }
 
   .topbar-search :global(a-input) {
@@ -1152,11 +1152,25 @@ if (hasStructuredBreadcrumbs && title) {
     .topbar-search :global(.search-icon-trigger) {
       display: inline-flex;
     }
+
+    .theming-switcher :global(.palette-trigger) {
+      width: 32px;
+      padding-inline: 0;
+      justify-content: center;
+    }
+
+    .theming-switcher :global(.palette-trigger > a-icon[shape="chevron-down"]) {
+      display: none;
+    }
   }
 
   @media (max-width: 640px) {
-    .theming-switcher {
-      width: auto;
+    .theming-switcher :global(.palette-trigger > a-button-label) {
+      display: none;
+    }
+
+    .theming-switcher :global(.palette-trigger > a-icon[shape="theme"]) {
+      display: inline-block;
     }
   }
 

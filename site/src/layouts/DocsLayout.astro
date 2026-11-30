@@ -904,10 +904,12 @@ if (hasStructuredBreadcrumbs && title) {
     );
   }
   .sidebar :global(menu li a:hover > a-icon),
-  .sidebar :global(menu li a:focus-visible > a-icon),
+  .sidebar :global(menu li a:focus-visible > a-icon) {
+    color: var(--text-1);
+  }
   .sidebar :global(menu li a[aria-current="page"] > a-icon),
   .sidebar :global(menu li a[data-navigation-target] > a-icon) {
-    color: var(--text-1);
+    color: inherit;
   }
   .sidebar :global(a:focus-visible) {
     outline: 1px solid var(--focus-ring);

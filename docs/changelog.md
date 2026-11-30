@@ -11,6 +11,7 @@ changes are not listed.
 
 ### Fixed
 
+- [Select](/select/) and other button-backed Inputs show the Antithesis focus ring only for keyboard focus.
 - [Slider](/slider/) keeps committed drag values within the current bounds when they change mid-drag.
 
 ## 0.3.39 — November 22, 2026

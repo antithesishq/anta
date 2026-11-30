@@ -1,22 +1,30 @@
-import type { JSX } from 'preact'
-import logo from '../../public/anta-logo.svg?raw'
-import favicon from '../../public/anta-favicon.svg?raw'
 import s from './AntaLogo.module.css'
 
-interface Props {
-  size: number
-  compact?: boolean
-  style?: JSX.CSSProperties
-}
-
-export default function AntaLogo({ size, compact = false, style }: Props) {
-  // Inline SVG inherits the page's theme tokens; an image URL cannot.
+export default function AntaLogo() {
   return (
-    <span
-      aria-hidden="true"
+    <svg
       className={s.logo}
-      style={{ width: size, height: size, ...style }}
-      dangerouslySetInnerHTML={{ __html: compact ? favicon : logo }}
-    />
+      xmlns="http://www.w3.org/2000/svg"
+      width="102"
+      height="28"
+      viewBox="0 0 102 28"
+      fill="none"
+      role="img"
+      aria-label="Anta"
+    >
+      <g clipPath="url(#anta-topbar-logo-clip)">
+        <path fill="currentColor" d="M13.2 20c.2 0 .4.2.4.4V28a14 14 0 0 1-3.2-.5v-7c0-.3.2-.5.4-.5h2.4Zm4 0c.2 0 .4.2.4.4v7.1c-1 .3-2 .5-3.2.5v-7.6c0-.2.2-.4.4-.4h2.4Zm-8 0c.2 0 .3.1.3.3v7l-3-1.4V23c0-1.3 1-2.5 2.5-3l.2-.1Zm9.6 0h.2c1.4.6 2.4 1.8 2.4 3v3c-.9.5-1.9 1-3 1.4v-7c0-.1.2-.3.4-.3ZM14 0a14 14 0 0 1 8.3 25.3V23c0-1.4 1-2.6 2.6-3.2.3 0 .3-.6 0-.6a3.9 3.9 0 0 1-2.7-2.8c0-.3-.6-.3-.7 0a3.9 3.9 0 0 1-2.3 2.6h-.3a.4.4 0 0 1-.4-.4v-2c0-1.3 1-2.5 2.6-3.1.2-.1.2-.6 0-.7a3.9 3.9 0 0 1-2.7-2.8c-.1-.2-.6-.2-.7 0a3.9 3.9 0 0 1-2.3 2.6h-.6a.4.4 0 0 1-.4-.4V10c0-1.3 1.1-2.5 2.7-3.1.2 0 .2-.6 0-.7a3.9 3.9 0 0 1-2.7-2.7c-.1-.3-.6-.3-.7 0a4 4 0 0 1-2.8 2.7c-.2 0-.2.6 0 .7 1.6.6 2.7 1.8 2.7 3.1v2.2c0 .3-.2.5-.4.5h-.6a3.9 3.9 0 0 1-2.3-2.7c0-.2-.6-.2-.7 0A4 4 0 0 1 7 13c-.2 0-.2.6 0 .7 1.6.6 2.6 1.8 2.6 3.1v2c0 .2-.1.4-.4.4h-.4a3.9 3.9 0 0 1-2.3-2.6c0-.3-.6-.3-.7 0a4 4 0 0 1-2.7 2.8c-.2 0-.2.5 0 .6 1.5.6 2.6 1.8 2.6 3.2v2.2A14 14 0 0 1 14 0Zm-.8 13.6c.2 0 .4.2.4.4v4.7c0 .2-.2.4-.4.4h-2.4a.4.4 0 0 1-.4-.4v-2c0-1.3 1-2.4 2.5-3h.3Zm1.8 0h.2c1.4.7 2.4 1.8 2.4 3.1v2c0 .2-.2.4-.4.4h-2.4a.4.4 0 0 1-.4-.4V14c0-.2.2-.4.4-.4h.2Z" />
+      </g>
+      <g fill="currentColor">
+        <path d="M79.7 9h5v1.7h-5v10.2c0 2 1.1 2.8 2.5 2.8.8 0 1.6-.3 2.5-.9l.7.8a6.3 6.3 0 0 1-4.6 2.3c-2.5 0-4.2-1.7-4.2-4.5V10.7H74V9.6A6.4 6.4 0 0 0 78.6 5h1v4Z" />
+        <path fillRule="evenodd" d="M93.2 8.6c2.6 0 4.7 1.3 5.8 3.7V9h3v16.5h-3v-3.3a6.2 6.2 0 0 1-5.8 3.7c-4.2 0-7-3.3-7-8.6 0-5.4 2.8-8.7 7-8.7Zm1 1.9c-3 0-4.6 2.6-4.6 6.8 0 4.1 1.7 6.7 4.5 6.7 2.6 0 4.9-2.5 4.9-6.7 0-4.3-2.3-6.8-4.9-6.8ZM57 25.5h-3.3l-3-7.4h-9.8l-3 7.4H36L45.8 2h1.4l9.9 23.6Zm-15.5-9H50L45.7 6.2l-4.2 10.3Z" clipRule="evenodd" />
+        <path d="M67 8.6c3.2 0 5.2 2.2 5.2 5.6v11.3h-3V15c0-2.7-1.2-4-3.3-4-2.5 0-4.4 2.3-4.4 5.8v8.7h-3V9h2.9v3.4A6 6 0 0 1 67 8.6Z" />
+      </g>
+      <defs>
+        <clipPath id="anta-topbar-logo-clip">
+          <rect width="28" height="28" fill="#fff" rx="14" />
+        </clipPath>
+      </defs>
+    </svg>
   )
 }

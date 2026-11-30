@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks'
-import { Button, Select } from '@antadesign/anta'
+import { Button, Menu, MenuItem, Tooltip } from '@antadesign/anta'
 
 /**
  * Palette switcher. Switching a theme swaps the href of the stable
@@ -10,25 +10,29 @@ import { Button, Select } from '@antadesign/anta'
  */
 const KEY = 'anta-palette'
 const LINK_ID = 'palette-link'
-// Stored value → stylesheet URL. A new theme is a file under public/themes/
-// plus entries here, in the options below, and in DocsLayout's inline script.
-const THEME_HREF: Record<string, string> = {
-  none: '/themes/default.css',
-  antune: '/themes/antune.css',
-  antithesis: '/themes/antithesis.css',
-}
+const DEFAULT_PALETTE = {
+  value: 'antithesis',
+  label: 'Antithesis',
+  href: '/themes/antithesis.css',
+  fonts: '/themes/fonts-antithesis.css',
+  tooltip: 'Warm colors, pill buttons, and square text fields',
+} as const
+const PALETTES = [
+  { value: 'none', label: 'None', href: '/themes/default.css', fonts: '/themes/default.css' },
+  { value: 'antune', label: 'Antune', href: '/themes/antune.css', fonts: '/themes/fonts-antune.css', tooltip: 'Hand-tuned reference colors' },
+  DEFAULT_PALETTE,
+] as const
+type Palette = typeof PALETTES[number]
 
 // Announce a palette change so live token readouts (e.g. the Colors page
 // swatches) can re-read their computed values — CSS repaints on its own, but
 // JS that snapshotted a value needs the nudge.
 const notify = () => window.dispatchEvent(new Event('anta-palette-change'))
 
-function applyPalette(v: string) {
+function applyPalette({ href, fonts: fontsHref }: Palette) {
   const link = document.getElementById(LINK_ID) as HTMLLinkElement | null
-  const href = THEME_HREF[v] ?? THEME_HREF.antithesis
   const fonts = document.getElementById('palette-fonts-link') as HTMLLinkElement | null
-  if (fonts) fonts.href = v === 'none'
-    ? THEME_HREF.none : `/themes/fonts-${v === 'antune' ? 'antune' : 'antithesis'}.css`
+  if (fonts) fonts.href = fontsHref
   if (!link || link.getAttribute('href') === href) {
     notify()
     return
@@ -39,66 +43,54 @@ function applyPalette(v: string) {
 }
 
 export default function ThemeSwitcher() {
-  const [value, setValue] = useState('antithesis')
-  const [compact, setCompact] = useState(false)
-  const [iconOnly, setIconOnly] = useState(false)
-
-  useEffect(() => {
-    const media = matchMedia('(max-width: 640px)')
-    const mobile = matchMedia('(max-width: 500px)')
-    const sync = () => {
-      setCompact(media.matches)
-      setIconOnly(mobile.matches)
-    }
-    sync()
-    media.addEventListener('change', sync)
-    mobile.addEventListener('change', sync)
-    return () => {
-      media.removeEventListener('change', sync)
-      mobile.removeEventListener('change', sync)
-    }
-  }, [])
+  const [selected, setSelected] = useState<Palette>(DEFAULT_PALETTE)
+  const [open, setOpen] = useState(false)
 
   // Reflect the stored choice once mounted (the inline head script already
   // applied the stylesheet before paint).
   useEffect(() => {
     const href = document.getElementById(LINK_ID)?.getAttribute('href')
-    setValue(Object.keys(THEME_HREF).find(key => THEME_HREF[key] === href) ?? 'antithesis')
+    setSelected(PALETTES.find(palette => palette.href === href) ?? DEFAULT_PALETTE)
   }, [])
 
+  function select(palette: Palette) {
+    if (palette === selected) return
+    setSelected(palette)
+    try {
+      localStorage.setItem(KEY, palette.value)
+    } catch {}
+    applyPalette(palette)
+    ;(window as any).posthog?.capture('theme_switched', { theme: palette.value })
+  }
+
   return (
-    <Select
-      aria-label="Theme"
-      className="theming-select"
-      leading="Theme:"
-      renderTrigger={compact ? ({ open, selected }) => (
-        <Button
-          className="theming-select"
-          priority="tertiary"
-          icon="theme"
-          iconTrailing={iconOnly ? undefined : 'chevron-down'}
-          aria-label={`Theme: ${selected[0]?.label ?? value}`}
-          aria-haspopup="menu"
-          aria-expanded={open ? 'true' : 'false'}
-        />
-      ) : undefined}
-      value={value}
-      onValueChange={(v) => {
-        if (v === null) return
-        setValue(v)
-        try {
-          localStorage.setItem(KEY, v)
-        } catch {
-          // storage blocked (private mode) — apply for the session anyway
-        }
-        applyPalette(v)
-        ;(window as any).posthog?.capture('theme_switched', { theme: v })
-      }}
-      options={[
-        { value: 'none', label: 'None' },
-        { value: 'antune', label: 'Antune', tooltip: 'Hand-tuned reference colors' },
-        { value: 'antithesis', label: 'Antithesis', tooltip: 'Warm colors, pill buttons, and square text fields' },
-      ]}
-    />
+    <>
+      <Button
+        className="palette-trigger"
+        priority="tertiary"
+        tone="neutral"
+        icon="theme"
+        iconTrailing="chevron-down"
+        aria-label={`Theme: ${selected.label}`}
+        aria-haspopup="menu"
+        aria-expanded={open ? 'true' : 'false'}
+        aria-controls="palette-menu"
+      >
+        <a-button-label><span className="palette-prefix">Theme:</span>{' '}{selected.label}</a-button-label>
+      </Button>
+      <Menu id="palette-menu" placement="bottom-end" aria-label="Theme" onStateChange={(_, { next }) => setOpen(next)}>
+        {PALETTES.map(palette => (
+          <MenuItem
+            key={palette.value}
+            label={palette.label}
+            selectionIndicator="check"
+            selected={palette === selected}
+            onSelect={() => select(palette)}
+          >
+            {'tooltip' in palette && <Tooltip>{palette.tooltip}</Tooltip>}
+          </MenuItem>
+        ))}
+      </Menu>
+    </>
   )
 }

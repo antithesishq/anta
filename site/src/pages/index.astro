@@ -1,21 +1,212 @@
 ---
+import { Button, Icon } from '@antadesign/anta'
 import DocsLayout from '../layouts/DocsLayout.astro'
-import { Text } from '@antadesign/anta'
-import { Code } from 'astro-expressive-code/components'
+
+const componentsHref = '/reference/index.html'
+const links = [
+  { label: 'Get Started', href: '/install/' },
+  { label: 'Theming', href: '/theming/' },
+  { label: 'Accessibility', href: '/accessibility/' },
+  { label: 'Components', href: componentsHref },
+]
 ---
 
-<DocsLayout title="Overview" author="Vlad Korobov" hideSidebar>
-  <h1>A customizable component system for web applications</h1>
+<DocsLayout title="Overview" hideSidebar hideToc>
+  <div class="home full-bleed">
+    <section class="hero split" aria-labelledby="home-title">
+      <div>
+        <h1 id="home-title">A design system for web apps</h1>
+        <p class="intro">
+          Anta gives engineers and AI agents styled, feature-rich components that work out of the box.<br />
+          Customization ranges from props and inline styles to token-based themes and custom CSS.
+        </p>
+        <div class="hero-actions">
+          <Button
+            href={componentsHref}
+            data-astro-reload
+            priority="primary"
+            tone="brand"
+            size="large"
+            round
+            label="Explore components"
+            iconTrailing="arrow-right"
+          />
+          <Button href="https://github.com/antadesign/anta" priority="secondary" size="large" round label="GitHub" icon="github-logo" />
+        </div>
+      </div>
+      <div class="demo-placeholder" aria-hidden="true"></div>
+    </section>
 
-  <Text>
-    <p>Built and used at <a href="https://antithesis.com">Antithesis</a>, with opinionated defaults and flexible customization.</p>
-    <p>Themed with plain CSS, classes, or inline styles. No CSS-in-JS runtime.</p>
-    <p>Architected with Web Components and typed React/Preact wrappers.</p>
-  </Text>
-  <h2>Use with an AI assistant</h2>
-  <Code
-    lang="text"
-    code="Use Anta (@antadesign/anta) for the UI. Read https://anta.design/llms.txt, then follow the installation guide and relevant component docs. Use the documented APIs and styling conventions."
-    wrap
-  />
+    <section class="split" aria-labelledby="ready-title">
+      <h2 id="ready-title">Ready to build with Anta</h2>
+      <ul class="guide-links" role="list">
+        {links.map(({ label, href }) => (
+          <li>
+            <a href={href} data-astro-reload={href === componentsHref ? true : undefined}>
+              {label}
+              <Icon shape="arrow-right" size={20} aria-hidden="true" />
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section aria-labelledby="values-title">
+      <h2 id="values-title">Things we care about</h2>
+      <div class="values split">
+        <article class="value featured">
+          <h3>Powerful components</h3>
+          <p>Rich functionality and sensible defaults that get you 85% of the way out of the box.
+            Semantic HTML, plain CSS, minimal DOM nesting, and no unnecessary wrappers or abstractions.</p>
+        </article>
+        <article class="value">
+          <h3>Customization</h3>
+          <p>Theming, design tokens, and the flexibility to make every component your own.
+            Built on web standards, with declarative, typed wrappers for different frameworks.</p>
+        </article>
+        <article class="value">
+          <h3>AI enablement</h3>
+          <p>Helping AI agents generate high-quality, consistent interfaces using typed APIs and clear documentation.</p>
+        </article>
+        <article class="value">
+          <h3>Correctness</h3>
+          <p>Predictable behavior across interactions, component states, and edge cases.
+            Proper contrast, keyboard navigation, focus states, and screen reader support.</p>
+        </article>
+      </div>
+    </section>
+  </div>
 </DocsLayout>
+
+<style>
+  .home {
+    display: grid;
+    gap: clamp(40px, 5cqi, 80px);
+    width: min(100%, 1600px);
+  }
+
+  .split {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 16px;
+  }
+
+  h1,
+  h2,
+  h3,
+  p {
+    margin: 0;
+  }
+
+  h1,
+  h2,
+  .guide-links a {
+    font-family: var(--serif);
+    font-weight: 400;
+    line-height: 1.12;
+  }
+
+  h1 {
+    max-width: 14ch;
+    font-size: clamp(40px, 4.6cqi, 74px);
+    text-wrap: balance;
+  }
+
+  h2 {
+    font-size: clamp(30px, 3.1cqi, 50px);
+  }
+
+  .intro {
+    max-width: 43ch;
+    margin-block-start: 20px;
+    color: var(--text-2);
+    font-size: var(--font-size-large);
+  }
+
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-block-start: 24px;
+  }
+
+  .demo-placeholder {
+    min-block-size: clamp(240px, 25cqi, 400px);
+    border: 1px solid var(--border-3);
+    background: linear-gradient(var(--bg-1) 66%, var(--border-3) 66% calc(66% + 1px), var(--bg-4) 0);
+  }
+
+  .guide-links {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .guide-links a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 8px 12px 0;
+    border-bottom: 1px solid var(--border-3);
+    color: var(--text-2-brand);
+    font-size: clamp(24px, 2.35cqi, 38px);
+    text-decoration: none;
+  }
+
+  .guide-links a:hover {
+    color: var(--text-1-brand);
+    background: var(--bg-3);
+  }
+
+  .guide-links a:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  .values {
+    margin-block-start: 24px;
+  }
+
+  .value {
+    display: grid;
+    align-content: end;
+    gap: 8px;
+    min-block-size: 132px;
+    padding: clamp(16px, 1.5cqi, 24px);
+    border: 1px solid var(--border-3);
+    background: var(--bg-1);
+  }
+
+  .value h3 {
+    font: 600 clamp(20px, 1.9cqi, 30px) / 1.2 var(--sans-serif);
+  }
+
+  .value p {
+    max-width: 58ch;
+    color: var(--text-2);
+  }
+
+  .featured {
+    grid-row: span 3;
+    background: var(--bg-3);
+  }
+
+  @container (max-width: 740px) {
+    .split {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .hero {
+      gap: 24px;
+    }
+
+    .demo-placeholder {
+      min-block-size: 180px;
+    }
+
+    .featured {
+      grid-row: auto;
+    }
+  }
+</style>

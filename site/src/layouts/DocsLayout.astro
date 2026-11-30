@@ -265,6 +265,7 @@ if (hasStructuredBreadcrumbs && title) {
     {/* The router fetches the destination before it can swap the document.
         This small bar makes that wait visible without delaying the swap. */}
     <div class="navigation-progress" aria-hidden="true"></div>
+    {/* The full-width homepage keeps the search in its previous position. */}
     <header class="topbar" style={{ '--topbar-desktop-toc-width': hideToc && path !== '/' ? '0px' : '214px' }}>
       <div class="topbar-start">
         <Button

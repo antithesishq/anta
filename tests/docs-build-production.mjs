@@ -450,7 +450,7 @@ for (const engine of engines) {
     }
     for (const width of [1600, 1920]) {
       await page.setViewportSize({ width, height: 900 })
-      for (const path of ['/', '/install/', '/theming/']) {
+      for (const path of ['/install/', '/theming/']) {
         await page.goto(`https://anta.test${path}`)
         await page.locator('.topbar-search astro-island:not([ssr])').waitFor()
         await page.waitForLoadState('networkidle')
@@ -517,7 +517,8 @@ for (const engine of engines) {
   test(`${engine.name()}: desktop docking animates the prose and search together`, async t => {
     const { page, errors } = await productionPage(t, engine)
     await page.setViewportSize({ width: 1920, height: 900 })
-    await page.goto('https://anta.test/')
+    await page.addInitScript(() => localStorage.setItem('anta-sidebar', 'collapsed'))
+    await page.goto('https://anta.test/install/')
     await page.waitForLoadState('networkidle')
     const menu = page.locator('.mobile-menu-toggle')
     for (const target of [214, 0]) {

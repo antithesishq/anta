@@ -366,7 +366,12 @@ for (const engine of engines) {
     await page.goto('https://anta.test/')
     const menu = page.locator('.mobile-menu-toggle')
     const sidebar = page.locator('.sidebar')
-    const logo = page.getByRole('img', { name: 'Anta', exact: true })
+    const logo = menu.locator('svg')
+    const icon = menu.locator('a-icon[shape="menu"]')
+    const pointInTrigger = async part => {
+      const [trigger, box] = await Promise.all([menu.boundingBox(), part.boundingBox()])
+      return { x: box.x - trigger.x + box.width / 2, y: box.y - trigger.y + box.height / 2 }
+    }
     const logoSize = () => logo.evaluate(element => {
       const { width, height } = element.getBoundingClientRect()
       return [width, height]
@@ -379,7 +384,7 @@ for (const engine of engines) {
     const collapsedLogoSize = await logoSize()
     assert.equal(collapsedLogoSize[0], Number(await logo.getAttribute('width')))
     assert.equal(await menu.getAttribute('tone'), null)
-    await menu.hover()
+    await menu.hover({ position: await pointInTrigger(logo) })
     await page.waitForFunction(() => document.body.dataset.menuOpen === 'true')
     assert.equal(await menu.getAttribute('tone'), null)
     await sidebar.locator('a[href="/install/"]').click()
@@ -391,7 +396,7 @@ for (const engine of engines) {
     await expectPinned(false)
     assert.equal(await menu.getAttribute('tone'), null)
 
-    await menu.click()
+    await menu.click({ position: await pointInTrigger(logo) })
     await expectPinned(true)
     await page.locator('.topbar-start').evaluate(element => Promise.all(element.getAnimations().map(animation => animation.finished)))
     assert.deepEqual(await logoSize(), collapsedLogoSize)
@@ -407,7 +412,7 @@ for (const engine of engines) {
     await expectPinned(true)
     assert.equal(await menu.getAttribute('aria-expanded'), 'true')
 
-    await menu.click()
+    await menu.click({ position: await pointInTrigger(icon) })
     await expectPinned(false)
     assert.equal(await menu.getAttribute('tone'), null)
     await page.mouse.move(1200, 144)
@@ -420,6 +425,8 @@ for (const engine of engines) {
     await page.reload()
     await expectPinned(false)
     assert.equal(await menu.getAttribute('aria-expanded'), 'false')
+    await menu.press('Enter')
+    await expectPinned(true)
     assert.deepEqual(errors, [])
   })
 

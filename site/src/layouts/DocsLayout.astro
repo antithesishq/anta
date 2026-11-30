@@ -277,14 +277,12 @@ if (hasStructuredBreadcrumbs && title) {
           aria-expanded="false"
         >
           <Icon shape="menu" size={16} />
-        </Button>
-        <span class="topbar-brand">
           <AntaLogo />
-          <a href="/changelog/" aria-label={`Changelog for version ${npmVersion}`}>
-            <Tag className="version-tag" interactive label={npmVersion} />
-            <a-tooltip follow>Changelog</a-tooltip>
-          </a>
-        </span>
+        </Button>
+        <a class="topbar-version" href="/changelog/" aria-label={`Changelog for version ${npmVersion}`}>
+          <Tag className="version-tag" interactive label={npmVersion} />
+          <a-tooltip follow>Changelog</a-tooltip>
+        </a>
       </div>
       <div class="topbar-center">
         <div class="topbar-search">
@@ -959,27 +957,24 @@ if (hasStructuredBreadcrumbs && title) {
        The percentage excludes header padding; subtract the 12px search gap. */
     width: max(calc(var(--topbar-nav-width) + 8px), calc((100% - 960px + var(--topbar-nav-width) - var(--topbar-toc-width)) / 2 - 12px));
     min-width: max-content;
-    gap: 8px;
-  }
-
-  .topbar-brand {
-    display: inline-flex;
-    align-items: center;
     gap: 6px;
-    min-width: 0;
-    margin-inline-start: 2px;
   }
 
-  .topbar-brand > a {
+  .topbar-version {
     flex: none;
   }
 
   .mobile-menu-toggle {
-    display: inline-flex;
-    flex: none;
+    min-width: 0;
+    height: 32px;
+    gap: 6px;
+    padding: 0 6px;
   }
 
-  .mobile-menu-toggle,
+  .mobile-menu-toggle > :global(svg) {
+    color: var(--text-2);
+  }
+
   .topbar-search :global(.search-icon-trigger),
   .package-links :global(a[role="button"]) {
     width: 32px;
@@ -1015,7 +1010,7 @@ if (hasStructuredBreadcrumbs && title) {
   }
 
   .theming-switcher :global(.palette-prefix) {
-    opacity: 0.5;
+    opacity: 0.6;
   }
 
   .theming-switcher :global(.palette-trigger > a-icon[shape="theme"]) {
@@ -1115,7 +1110,7 @@ if (hasStructuredBreadcrumbs && title) {
       gap: 0;
     }
 
-    .topbar-brand :global(.version-tag) {
+    .topbar-version :global(.version-tag) {
       padding: 0 4.5px;
       font-size: var(--font-size-micro);
       line-height: var(--line-height-micro);

@@ -560,6 +560,13 @@ if (hasStructuredBreadcrumbs && title) {
       })
       window.addEventListener('hashchange', () => setToc(false))
 
+      const syncTopbarShadow = () => {
+        document.body.toggleAttribute('data-page-scrolled', window.scrollY > 0)
+      }
+      window.addEventListener('scroll', syncTopbarShadow, { passive: true })
+      document.addEventListener('astro:after-swap', syncTopbarShadow)
+      syncTopbarShadow()
+
       // `<a-toc>` only renders when the page has enough headings to navigate.
       // Keep the mobile trigger hidden until it reports that it has entries,
       // so overview-style pages never open an empty panel.
@@ -954,7 +961,10 @@ if (hasStructuredBreadcrumbs && title) {
     top: 0;
     z-index: 10;
     background: var(--bg-2);
-    border-bottom: 1px solid var(--border-3);
+  }
+
+  body[data-page-scrolled] .topbar {
+    box-shadow: 0 1px 2px color-mix(in oklch, black 14%, transparent);
   }
 
   body[data-menu-pinned="false"] .topbar {

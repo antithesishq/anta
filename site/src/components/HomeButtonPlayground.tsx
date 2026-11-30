@@ -149,11 +149,11 @@ export default function HomeButtonPlayground() {
         <div className={styles.toggles}>
           <div className={styles.toggleRow}>
             <span>Loading</span>
-            <Switch aria-label="Loading" size="small" round tone="brand" checked={loading} onStateChange={(_, { next }) => setLoading(next)} />
+            <Switch aria-label="Loading" size="small" round tone="brand" toneScope="selected" checked={loading} onStateChange={(_, { next }) => setLoading(next)} />
           </div>
           <div className={styles.toggleRow}>
             <span>Disabled</span>
-            <Switch aria-label="Disabled" size="small" round tone="brand" checked={disabled} onStateChange={(_, { next }) => setDisabled(next)} />
+            <Switch aria-label="Disabled" size="small" round tone="brand" toneScope="selected" checked={disabled} onStateChange={(_, { next }) => setDisabled(next)} />
           </div>
         </div>
       </div>

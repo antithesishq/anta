@@ -44,7 +44,9 @@ const links = [
           <li>
             <a href={href} data-astro-reload={href === componentsHref ? true : undefined}>
               {label}
-              <Icon shape="arrow-right" size={20} aria-hidden="true" />
+              <span class="guide-arrow">
+                <Icon shape="arrow-right" size={20} />
+              </span>
             </a>
           </li>
         ))}
@@ -149,16 +151,29 @@ const links = [
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 12px 8px 12px 0;
+    padding-block-end: 12px;
     border-bottom: 1px solid var(--border-3);
     color: var(--text-2-brand);
     font-size: clamp(20px, 1.85cqi, 28px);
     text-decoration: none;
   }
 
-  .guide-links a:hover {
-    color: var(--text-1-brand);
-    background: var(--bg-3);
+  .guide-arrow {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 32px;
+    block-size: 32px;
+    border-radius: 50%;
+    color: var(--text-4);
+  }
+
+  .guide-links a:is(:hover, :focus-visible) {
+    border-bottom-color: var(--border-1-brand);
+  }
+
+  .guide-links a:is(:hover, :focus-visible) .guide-arrow {
+    background-color: var(--bg-5);
   }
 
   .guide-links a:focus-visible {

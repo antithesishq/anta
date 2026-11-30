@@ -172,6 +172,14 @@ for (const engine of engines) test(`${engine.name()}: color mode menu saves manu
   await expectTheme('System', 'sun-moon', false)
   await page.emulateMedia({ colorScheme: 'dark' })
   await expectTheme('System', 'sun-moon', true)
+
+  await page.setViewportSize({ width: 320, height: 790 })
+  const chevron = trigger.locator('a-icon[shape="chevron-down"]')
+  await chevron.waitFor({ state: 'hidden' })
+  await trigger.locator('a-icon[shape="sun-moon"]').waitFor()
+  await choose('Light')
+  await trigger.locator('a-icon[shape="sun"]').waitFor()
+  assert.equal(await chevron.isVisible(), false)
   assert.deepEqual(errors, [])
 })
 

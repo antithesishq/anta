@@ -1153,12 +1153,14 @@ if (hasStructuredBreadcrumbs && title) {
       display: inline-flex;
     }
 
+    .color-mode-trigger,
     .theming-switcher :global(.palette-trigger) {
       width: 32px;
       padding-inline: 0;
       justify-content: center;
     }
 
+    .color-mode-trigger > :global(a-icon[shape="chevron-down"]),
     .theming-switcher :global(.palette-trigger > a-icon[shape="chevron-down"]) {
       display: none;
     }

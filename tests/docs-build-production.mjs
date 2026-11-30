@@ -439,6 +439,26 @@ for (const engine of engines) {
     assert.deepEqual(errors, [])
   })
 
+  test(`${engine.name()}: wide homepage stays aligned with search when navigation docks`, async t => {
+    const { page, errors } = await productionPage(t, engine)
+    await page.setViewportSize({ width: 1920, height: 900 })
+    await page.goto('https://anta.test/')
+    await page.locator('.topbar-search astro-island:not([ssr])').waitFor()
+    const left = selector => page.locator(selector).evaluate(element => element.getBoundingClientRect().left)
+    const homeLeft = await left('.home')
+
+    await page.locator('.mobile-menu-toggle').click()
+    await page.waitForFunction(() => document.body.dataset.menuPinned === 'true'
+      && document.querySelector('.sidebar').getBoundingClientRect().right === 214)
+    assert.equal(await left('.home'), homeLeft)
+    assert.ok(Math.abs(await left('[data-sidebar-search-input]') - homeLeft) < 1)
+
+    await page.locator('.guide-links a[href="/install/"]').click()
+    await page.waitForURL('https://anta.test/install/')
+    await page.waitForFunction(() => document.querySelector('main').getBoundingClientRect().left === 214)
+    assert.deepEqual(errors, [])
+  })
+
   test(`${engine.name()}: header search follows the prose column when navigation docks or collapses`, async t => {
     const { page, errors } = await productionPage(t, engine)
     const assertAligned = async () => {

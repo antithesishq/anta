@@ -250,7 +250,7 @@ if (hasStructuredBreadcrumbs && title) {
       } catch (e) {}
     </script>
   </head>
-  <body data-sidebar-default={hideSidebar ? 'hidden' : undefined} data-menu-pinned={hideSidebar ? 'false' : undefined}>
+  <body data-homepage={path === '/' ? '' : undefined} data-sidebar-default={hideSidebar ? 'hidden' : undefined} data-menu-pinned={hideSidebar ? 'false' : undefined}>
     <script is:inline>
       // Apply the stored desktop sidebar choice before paint, like the theme, so a
       // refresh never flashes the page's default. Keep in sync with SIDEBAR_KEY below.
@@ -793,6 +793,17 @@ if (hasStructuredBreadcrumbs && title) {
       width: 214px;
       transform: none;
       z-index: 20;
+    }
+  }
+
+  /* A 1174px homepage grid leaves 32px beside the 214px sidebar at 1666px. */
+  @media (min-width: 1666px) {
+    body[data-homepage] .sidebar-slot {
+      width: 0;
+    }
+
+    body[data-homepage] .topbar {
+      --topbar-nav-width: 0px;
     }
   }
 

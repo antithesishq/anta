@@ -151,7 +151,7 @@ const links = [
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    border-bottom: 1px solid var(--border-4-brand);
+    border-bottom: 1px solid color-mix(in oklch, currentColor 25%, transparent);
     color: var(--text-3-brand);
     font-size: clamp(20px, 1.85cqi, 28px);
     line-height: 1.5;
@@ -171,7 +171,7 @@ const links = [
   }
 
   .guide-links a:is(:hover, :focus-visible) {
-    border-bottom-color: var(--border-3-brand);
+    border-bottom-color: currentColor;
     color: var(--text-2-brand);
   }
 

@@ -83,6 +83,11 @@
   text-transform: uppercase;
 }
 
+.cellHeading > :global(a-switch),
+.toggleRow > :global(a-switch) {
+  --switch-gap: 0px;
+}
+
 .cellHeading > span:first-child,
 .toggleRow > span {
   font-weight: 500;
@@ -100,6 +105,11 @@
   align-items: center;
   justify-content: space-between;
   gap: 4px;
+}
+
+.swatch {
+  border: 0;
+  box-shadow: none;
 }
 
 .swatch:not([selected]) :global(a-icon),

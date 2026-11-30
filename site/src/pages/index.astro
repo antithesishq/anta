@@ -1,5 +1,5 @@
 ---
-import { Button, Icon } from '@antadesign/anta'
+import { Button, Card, Icon } from '@antadesign/anta'
 import DocsLayout from '../layouts/DocsLayout.astro'
 
 const componentsHref = '/reference/index.html'
@@ -8,6 +8,36 @@ const links = [
   { label: 'Theming', href: '/theming/' },
   { label: 'Accessibility', href: '/accessibility/' },
   { label: 'Components', href: componentsHref },
+]
+const values = [
+  {
+    id: 'powerful',
+    title: 'Powerful components',
+    description: 'Rich functionality and sensible defaults that get you 85% of the way out of the box. Semantic HTML, plain CSS, minimal DOM nesting, and no unnecessary wrappers or abstractions.',
+    width: 968,
+    height: 806,
+  },
+  {
+    id: 'custom',
+    title: 'Customization',
+    description: 'Theming, design tokens, and the flexibility to make every component your own. Built on web standards, with declarative, typed wrappers for different frameworks.',
+    width: 840,
+    height: 182,
+  },
+  {
+    id: 'correct',
+    title: 'Correctness',
+    description: 'Predictable behavior across interactions, component states, and edge cases. Proper contrast, keyboard navigation, focus states, and screen reader support.',
+    width: 860,
+    height: 279,
+  },
+  {
+    id: 'ai',
+    title: 'AI enablement',
+    description: 'Helping AI agents generate high-quality, consistent interfaces using typed APIs and clear documentation.',
+    width: 800,
+    height: 276,
+  },
 ]
 ---
 
@@ -56,25 +86,18 @@ const links = [
     <section aria-labelledby="values-title">
       <h2 id="values-title">Things we care about</h2>
       <div class="values split">
-        <article class="value featured">
-          <h3>Powerful components</h3>
-          <p>Rich functionality and sensible defaults that get you 85% of the way out of the box.
-            Semantic HTML, plain CSS, minimal DOM nesting, and no unnecessary wrappers or abstractions.</p>
-        </article>
-        <article class="value">
-          <h3>Customization</h3>
-          <p>Theming, design tokens, and the flexibility to make every component your own.
-            Built on web standards, with declarative, typed wrappers for different frameworks.</p>
-        </article>
-        <article class="value">
-          <h3>AI enablement</h3>
-          <p>Helping AI agents generate high-quality, consistent interfaces using typed APIs and clear documentation.</p>
-        </article>
-        <article class="value">
-          <h3>Correctness</h3>
-          <p>Predictable behavior across interactions, component states, and edge cases.
-            Proper contrast, keyboard navigation, focus states, and screen reader support.</p>
-        </article>
+        {values.map(({ id, title, description, width, height }) => (
+          <Card
+            className={`value value-${id}`}
+            mediaPosition={id === 'powerful' ? 'top' : 'right'}
+            round={0}
+            role="article"
+          >
+            <img slot="media" class="value-art" src={`/home/${id}.webp`} alt="" width={width} height={height} loading="lazy" decoding="async" />
+            <h3 slot="header">{title}</h3>
+            <p>{description}</p>
+          </Card>
+        ))}
       </div>
     </section>
   </div>
@@ -197,31 +220,84 @@ const links = [
   }
 
   .values {
+    container: home-values / inline-size;
+    grid-auto-rows: 1fr;
     margin-block-start: 24px;
   }
 
   .value {
-    display: grid;
-    align-content: end;
-    gap: 8px;
-    min-block-size: 132px;
-    padding: clamp(16px, 1.5cqi, 24px);
-    border: 1px solid var(--border-3);
-    background: var(--bg-1);
+    --card-padding: 20px;
+    --card-header-nudge: 0px;
+    min-block-size: 156px;
+  }
+
+  .value > :global(a-card-content) {
+    justify-content: end;
+  }
+
+  .value :global(a-card-body) {
+    flex: 0 0 auto;
   }
 
   .value h3 {
-    font: 500 clamp(18px, 1.55cqi, 24px) / 1.2 var(--sans-serif);
+    color: var(--text-1);
+    font: 500 clamp(18px, 1.55vw, 24px) / 1.2 var(--sans-serif);
   }
 
-  .value p {
-    max-width: 58ch;
-    color: var(--text-2);
+  .value > :global(a-card-media) {
+    position: relative;
+    overflow: clip;
   }
 
-  .featured {
+  .value[media-position="right"] > :global(a-card-media) {
+    flex: 0 0 52%;
+  }
+
+  .value-art {
+    position: absolute;
+    inset: auto 0 12px;
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .value-powerful {
     grid-row: span 3;
-    background: var(--bg-3);
+  }
+
+  .value-powerful > :global(a-card-media) {
+    flex: 1 1 0;
+    min-block-size: 240px;
+  }
+
+  .value-powerful > :global(a-card-content) {
+    flex: none;
+  }
+
+  .value-powerful .value-art {
+    inset: 0;
+    height: 100%;
+    object-fit: cover;
+    object-position: left bottom;
+  }
+
+  .value-custom .value-art {
+    inset-inline-end: auto;
+    bottom: 22px;
+    width: 114%;
+    max-width: none;
+  }
+
+  .value-correct .value-art {
+    inset: 50% auto auto 50%;
+    width: 128%;
+    max-width: none;
+    transform: translate(-50%, -50%) rotate(40deg);
+  }
+
+  .value-ai .value-art {
+    width: calc(100% - 24px);
+    margin-inline: auto;
   }
 
   @container (max-width: 740px) {
@@ -237,8 +313,34 @@ const links = [
       min-block-size: 180px;
     }
 
-    .featured {
+    .values {
+      grid-auto-rows: auto;
+    }
+  }
+
+  @container home-values (max-width: 740px) {
+    .value-powerful {
       grid-row: auto;
+    }
+
+    .value-powerful > :global(a-card-media) {
+      flex: none;
+      aspect-ratio: 1.2;
+    }
+  }
+
+  @container home-values (max-width: 520px) {
+    .value {
+      --card-padding: 16px;
+    }
+
+    .value[media-position="right"] {
+      --card-direction: column;
+    }
+
+    .value[media-position="right"] > :global(a-card-media) {
+      flex: none;
+      min-block-size: 124px;
     }
   }
 </style>

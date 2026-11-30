@@ -11,7 +11,7 @@ import '@antadesign/plot/plot.css'
 // script), registered on `<a-icon>` per the "Adding your own icons" guide.
 import '../icons/docs-icons.css'
 import { ClientRouter } from 'astro:transitions'
-import { Button, Icon, Tag } from '@antadesign/anta'
+import { Button, Icon, Menu, MenuItem, Tag } from '@antadesign/anta'
 import PostHog from '../components/posthog.astro'
 import { getAstroPageCatalog } from '../../lib/content/astro-catalog.mjs'
 import { getNavigationGroups, getNavigationTree } from '../../lib/content/catalog.mjs'
@@ -44,6 +44,11 @@ const pageContent = author ? content : addDocReviewMarker(content)
 const tocMaxLevel = Astro.props.tocMaxLevel ?? Astro.props.frontmatter?.tocMaxLevel
 const hideToc = Astro.props.hideToc ?? Astro.props.frontmatter?.hideToc ?? false
 const hideSidebar = Astro.props.hideSidebar ?? Astro.props.frontmatter?.hideSidebar ?? false
+const colorModes = {
+  light: { label: 'Light', icon: 'sun' },
+  dark: { label: 'Dark', icon: 'moon' },
+  system: { label: 'System', icon: 'sun-moon' },
+} as const
 const path = Astro.url.pathname.replace(/\/+$/, '') || '/'
 const catalog = await getAstroPageCatalog()
 const navigationGroups = getNavigationGroups(catalog)
@@ -156,51 +161,58 @@ if (hasStructuredBreadcrumbs && title) {
     {/* The persist id keeps this runtime-mutated meta across swaps, so the
         toolbar tint doesn't snap back to light on navigation. */}
     <meta name="theme-color" content="#fbfafb" data-astro-transition-persist="theme-color" />
-    <script is:inline>
-      // Apply the theme before paint so there's no flash. The mode is
-      // 'light' or 'dark' when stored in localStorage, and 'system'
-      // otherwise, which follows prefers-color-scheme, including changes
-      // while the page is open.
-      const KEY = 'anta-theme'
-      // Mobile-Safari toolbar tint per theme — tracks `--bg-2` in
-      // anta's tokens.css (keep in sync if that token changes).
-      const THEME_COLOR = { light: '#fbfafb', dark: '#0e0d0f' }
-      const LABELS = {
-        light: 'Light theme. Click for dark',
-        dark: 'Dark theme. Click for system',
-        system: 'System theme. Click for light',
-      }
+    <script is:inline define:vars={{ colorModes }}>
+      const storageKey = 'anta-theme'
       const system = matchMedia('(prefers-color-scheme: dark)')
-      const modeOf = () => {
-        try {
-          const stored = localStorage.getItem(KEY)
-          return stored === 'dark' || stored === 'light' ? stored : 'system'
-        } catch (e) {
-          return 'system'
-        }
-      }
-      // Central theme application: flips `.dark` on <html>, records the mode
-      // for the toggle's icon, and keeps the theme-color meta in sync.
-      // Exposed so the toggle handler (a separate, later script) reuses the
-      // exact same logic.
-      const apply = (mode) => {
+      // Mobile Safari's toolbar tint follows Anta's --bg-2 token.
+      const colors = { light: '#fbfafb', dark: '#0e0d0f' }
+      let mode = 'system'
+      try {
+        const stored = localStorage.getItem(storageKey)
+        if (Object.hasOwn(colorModes, stored)) mode = stored
+      } catch {}
+
+      const apply = () => {
         const dark = mode === 'system' ? system.matches : mode === 'dark'
         document.documentElement.classList.toggle('dark', dark)
-        document.documentElement.dataset.themeMode = mode
-        const tc = document.querySelector('meta[name="theme-color"]')
-        if (tc) tc.setAttribute('content', dark ? THEME_COLOR.dark : THEME_COLOR.light)
-        for (const toggle of document.querySelectorAll('.theme-toggle')) {
-          toggle.setAttribute('aria-label', LABELS[mode])
-          const tooltip = toggle.querySelector('a-tooltip')
-          if (tooltip) tooltip.textContent = LABELS[mode]
+        document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? colors.dark : colors.light)
+      }
+
+      const syncMenu = () => {
+        const { label, icon } = colorModes[mode]
+        const trigger = document.getElementById('color-mode-trigger')
+        trigger?.setAttribute('aria-label', `Color mode: ${label}`)
+        trigger?.querySelector('a-icon')?.setAttribute('shape', icon)
+        for (const item of document.querySelectorAll('#color-mode-menu > a-menu-item')) {
+          const selected = item.getAttribute('value') === mode
+          item.toggleAttribute('selected', selected)
+          item.setAttribute('aria-checked', String(selected))
+          item.querySelector('a-icon:last-child').setAttribute('shape', selected ? 'check' : 'blank')
         }
       }
-      window.__antaApplyTheme = apply
-      window.__antaThemeMode = modeOf
-      apply(modeOf())
+
+      apply()
+      document.addEventListener('astro:page-load', syncMenu)
       system.addEventListener('change', () => {
-        if (modeOf() === 'system') apply('system')
+        if (mode === 'system') apply()
       })
+      document.addEventListener('menuselect', event => {
+        if (!event.target.matches?.('#color-mode-menu > a-menu-item')) return
+        const next = event.target.getAttribute('value')
+        if (!Object.hasOwn(colorModes, next) || next === mode) return
+        mode = next
+        try {
+          if (mode === 'system') localStorage.removeItem(storageKey)
+          else localStorage.setItem(storageKey, mode)
+        } catch {}
+        apply()
+        syncMenu()
+        window.posthog?.capture('dark_mode_toggled', { mode })
+      }, true)
+      document.addEventListener('statechange', event => {
+        if (event.target.id !== 'color-mode-menu') return
+        document.getElementById('color-mode-trigger')?.setAttribute('aria-expanded', String(event.detail.next === 'open'))
+      }, true)
     </script>
     {/* Palette — separate axis from light/dark above. One stable <link>; its
         href is the switch point (/themes/default.css is an empty stub, the
@@ -282,12 +294,23 @@ if (hasStructuredBreadcrumbs && title) {
       </div>
       <div class="topbar-tools">
         <div class="theming-switcher" transition:persist="theme-switcher"><ThemeSwitcher client:load /></div>
-        <Button class="theme-toggle" priority="tertiary" tone="neutral" size="small" aria-label="System theme. Click for light">
-          <Icon shape="sun" size={16} />
-          <Icon shape="moon" size={16} />
-          <Icon shape="monitor" size={16} />
-          <a-tooltip follow>System theme. Click for light</a-tooltip>
-        </Button>
+        <Button
+          id="color-mode-trigger"
+          class="color-mode-trigger"
+          priority="tertiary"
+          size="small"
+          icon={colorModes.system.icon}
+          iconTrailing="chevron-down"
+          aria-label="Color mode: System"
+          aria-haspopup="menu"
+          aria-controls="color-mode-menu"
+          aria-expanded="false"
+        />
+        <Menu id="color-mode-menu" placement="bottom-end" aria-label="Color mode">
+          {Object.entries(colorModes).map(([mode, { label, icon }]) => (
+            <MenuItem value={mode} label={label} icon={icon} selectionIndicator="check" selected={mode === 'system'} />
+          ))}
+        </Menu>
         <div class="package-links">
           <Button
             size="small"
@@ -547,26 +570,6 @@ if (hasStructuredBreadcrumbs && title) {
         if (!hasEntries) setToc(false)
       })
 
-      // Theme toggle: cycle light → dark → system via the head script's
-      // shared apply, then persist the choice; system removes it. Cold loads
-      // apply pre-paint in the head script; swaps re-stamp below.
-      type ThemeMode = 'light' | 'dark' | 'system'
-      const THEME_KEY = 'anta-theme'
-      const NEXT_THEME: Record<ThemeMode, ThemeMode> = { light: 'dark', dark: 'system', system: 'light' }
-      const themeMode: () => ThemeMode = (window as any).__antaThemeMode ?? (() => 'system')
-      const applyTheme: (mode: ThemeMode) => void = (window as any).__antaApplyTheme
-        ?? ((mode: ThemeMode) => document.documentElement.classList.toggle('dark', mode === 'dark'))
-      document.addEventListener('click', (e) => {
-        if (!(e.target as HTMLElement).closest?.('.theme-toggle')) return
-        const next = NEXT_THEME[themeMode()]
-        try {
-          if (next === 'system') localStorage.removeItem(THEME_KEY)
-          else localStorage.setItem(THEME_KEY, next)
-        } catch {}
-        applyTheme(next)
-        ;(window as any).posthog?.capture('dark_mode_toggled', { mode: next })
-      })
-
       // Swaps replace <html>'s attributes wholesale, wiping the runtime
       // `.dark`: stamp it onto the incoming document. (The theme-color meta
       // and palette <link> persist by attribute and need nothing here.) The
@@ -579,10 +582,10 @@ if (hasStructuredBreadcrumbs && title) {
         // Astro moves persisted elements outside body during the swap, briefly
         // removing the sidebar's body-dependent docking styles.
         if (sidebar) sidebar.style.transition = 'none'
-        const incoming = (e as TransitionBeforeSwapEvent).newDocument.documentElement
-        incoming.classList.toggle('dark', document.documentElement.classList.contains('dark'))
-        const mode = document.documentElement.dataset.themeMode
-        if (mode) incoming.dataset.themeMode = mode
+        ;(e as TransitionBeforeSwapEvent).newDocument.documentElement.classList.toggle(
+          'dark',
+          document.documentElement.classList.contains('dark'),
+        )
       })
       document.addEventListener('astro:after-swap', () => {
         const sidebar = document.querySelector<HTMLElement>('.sidebar')
@@ -611,8 +614,6 @@ if (hasStructuredBreadcrumbs && title) {
         }
       }
       document.addEventListener('astro:page-load', () => {
-        // Runs on the first load and after each swap: re-apply the current mode, which also labels the fresh toggle.
-        applyTheme(themeMode())
         syncSidebarNavigation()
         syncSidebarSearch()
       })
@@ -983,7 +984,6 @@ if (hasStructuredBreadcrumbs && title) {
   }
 
   .mobile-menu-toggle,
-  .theme-toggle,
   .topbar-search :global(.search-icon-trigger),
   .package-links :global(a[role="button"]) {
     width: 32px;
@@ -1042,11 +1042,9 @@ if (hasStructuredBreadcrumbs && title) {
     display: none;
   }
 
-  /* Show the current mode: sun for light, moon for dark, monitor for system (also before the head script runs). */
-  .theme-toggle a-icon:is([shape="sun"], [shape="moon"], [shape="monitor"]) { display: none; }
-  :global(html[data-theme-mode="light"]) .theme-toggle a-icon[shape="sun"],
-  :global(html[data-theme-mode="dark"]) .theme-toggle a-icon[shape="moon"],
-  :global(html:not([data-theme-mode="light"], [data-theme-mode="dark"])) .theme-toggle a-icon[shape="monitor"] { display: inline-block; }
+  .color-mode-trigger {
+    min-height: 32px;
+  }
 
   .backdrop {
     display: block;

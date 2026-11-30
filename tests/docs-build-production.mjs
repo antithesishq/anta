@@ -100,6 +100,62 @@ for (const engine of engines) test(`${engine.name()}: theme chevron is visible o
   assert.deepEqual(errors, [])
 })
 
+for (const engine of engines) test(`${engine.name()}: color mode menu saves manual choices and follows the system`, async t => {
+  const { page, errors } = await productionPage(t, engine, { colorScheme: 'dark' })
+  const trigger = page.locator('#color-mode-trigger')
+  const menu = page.getByRole('menu', { name: 'Color mode', exact: true })
+  const expectTheme = async (mode, icon, dark) => {
+    await page.getByRole('button', { name: `Color mode: ${mode}`, exact: true }).waitFor()
+    await page.waitForFunction(dark => document.documentElement.classList.contains('dark') === dark, dark)
+    assert.deepEqual(await trigger.locator('a-icon').evaluateAll(icons => icons.map(node => node.getAttribute('shape'))), [icon, 'chevron-down'])
+    await trigger.locator('a-icon[shape="chevron-down"]').waitFor({ state: 'visible' })
+    assert.equal(await page.locator('meta[name="theme-color"]').getAttribute('content'), dark ? '#0e0d0f' : '#fbfafb')
+  }
+  const choose = async mode => {
+    await trigger.click()
+    await menu.getByRole('menuitemradio', { name: mode, exact: true }).click()
+    await menu.waitFor({ state: 'hidden' })
+    assert.equal(await trigger.getAttribute('aria-expanded'), 'false')
+  }
+
+  await page.goto('https://anta.test/install/')
+  await expectTheme('System', 'sun-moon', true)
+  await page.emulateMedia({ colorScheme: 'light' })
+  await expectTheme('System', 'sun-moon', false)
+
+  await trigger.press('Enter')
+  await menu.waitFor()
+  assert.equal(await trigger.getAttribute('aria-expanded'), 'true')
+  assert.deepEqual(await menu.getByRole('menuitemradio').allTextContents(), ['Light', 'Dark', 'System'])
+  const system = menu.getByRole('menuitemradio', { name: 'System', exact: true })
+  assert.equal(await system.getAttribute('aria-checked'), 'true')
+  assert.ok(await system.evaluate(node => document.activeElement === node))
+  await page.keyboard.press('Home')
+  await page.keyboard.press('Enter')
+  await menu.waitFor({ state: 'hidden' })
+  await expectTheme('Light', 'sun', false)
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.reload()
+  await expectTheme('Light', 'sun', false)
+
+  await choose('Dark')
+  await expectTheme('Dark', 'moon', true)
+  await page.reload()
+  await expectTheme('Dark', 'moon', true)
+  await page.locator('.sidebar a[href="/"]').click()
+  await page.waitForURL('https://anta.test/')
+  await expectTheme('Dark', 'moon', true)
+
+  await page.emulateMedia({ colorScheme: 'light' })
+  await choose('System')
+  await expectTheme('System', 'sun-moon', false)
+  await page.reload()
+  await expectTheme('System', 'sun-moon', false)
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await expectTheme('System', 'sun-moon', true)
+  assert.deepEqual(errors, [])
+})
+
 for (const engine of engines) test(`${engine.name()}: stickers retain their requested size after ClientRouter navigation`, async t => {
   const { page, errors } = await productionPage(t, engine)
   await page.goto('https://anta.test/stickers/', { waitUntil: 'domcontentloaded' })
@@ -318,6 +374,9 @@ for (const engine of engines) {
     await page.waitForURL('https://anta.test/')
     await expectPinned(true)
     assert.equal(await menu.getAttribute('tone'), null)
+    await page.reload()
+    await expectPinned(true)
+    assert.equal(await menu.getAttribute('aria-expanded'), 'true')
 
     await menu.click()
     await expectPinned(false)
@@ -329,6 +388,9 @@ for (const engine of engines) {
     await page.waitForURL('https://anta.test/install/')
     await expectPinned(false)
     assert.equal(await menu.getAttribute('tone'), 'brand')
+    await page.reload()
+    await expectPinned(false)
+    assert.equal(await menu.getAttribute('aria-expanded'), 'false')
     assert.deepEqual(errors, [])
   })
 

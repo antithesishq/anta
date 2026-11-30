@@ -82,7 +82,6 @@ accessible loading status.
 | `menu` | hamburger, list, more |
 | `minimize` | collapse, shrink |
 | `minus` | remove, subtract |
-| `monitor` | system, computer |
 | `moon` |  |
 | `more` | options, extra |
 | `move-horizontal` | resize, swap, horizontal |
@@ -107,6 +106,7 @@ accessible loading status.
 | `sparkles` | ai, magic, generate |
 | `square-check-big` |  |
 | `square-menu` |  |
+| `sun-moon` | system theme, color scheme |
 | `sun` |  |
 | `swatch-book` | palette, color, swatch, paint, design |
 | `table-2` | table, grid, data, spreadsheet, rows, columns |

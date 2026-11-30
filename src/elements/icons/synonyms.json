@@ -29,7 +29,7 @@
   "x": ["close", "cancel", "dismiss", "remove", "no"],
   "plus": ["add", "new", "create"],
   "minus": ["remove", "subtract"],
-  "monitor": ["system", "computer"],
+  "sun-moon": ["system theme", "color scheme"],
   "menu": ["hamburger", "list", "more"],
   "dots-vertical": ["more", "kebab", "options"],
   "search": ["find", "magnify", "lookup"],

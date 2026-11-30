@@ -1,22 +1,23 @@
-import type { JSX } from 'preact'
-import logo from '../../public/anta-logo.svg?raw'
-import favicon from '../../public/anta-favicon.svg?raw'
 import s from './AntaLogo.module.css'
 
-interface Props {
-  size: number
-  compact?: boolean
-  style?: JSX.CSSProperties
-}
-
-export default function AntaLogo({ size, compact = false, style }: Props) {
-  // Inline SVG inherits the page's theme tokens; an image URL cannot.
+export default function AntaLogo() {
   return (
-    <span
-      aria-hidden="true"
+    <svg
       className={s.logo}
-      style={{ width: size, height: size, ...style }}
-      dangerouslySetInnerHTML={{ __html: compact ? favicon : logo }}
-    />
+      xmlns="http://www.w3.org/2000/svg"
+      width="72.4167"
+      height="22"
+      viewBox="0 0 79 24"
+      fill="none"
+      aria-hidden="true"
+    >
+      <g fill="currentColor">
+        <path d="M11.3 16.5c.2 0 .3.2.3.4V24c-.9 0-1.7-.2-2.6-.4V17c0-.2.2-.4.4-.4h1.9Zm3.3 0c.2 0 .4.2.4.4v6.7c-.9.2-1.7.4-2.7.4v-7.1c0-.2.2-.4.4-.4h2Zm1.4 0h.1c1.2.6 2 1.5 2 2.6v3.2c-.7.5-1.6.9-2.4 1.1v-6.6c0-.1.1-.3.3-.3Zm-8 0c.2 0 .3.2.3.3v6.6a12 12 0 0 1-2.4-1V19c0-1 .8-2 2-2.6H8ZM12 0a12 12 0 0 1 6.8 21.9V19c0-1.1 1-2.1 2.2-2.6.2 0 .2-.5 0-.6-1.2-.4-1.8-1-2.2-2.3-.1-.2-.5-.2-.6 0-.4 1.1-1 1.8-2 2.2H16a.4.4 0 0 1-.3-.3v-1.7c0-1.1.9-2 2.2-2.6.2 0 .2-.5 0-.5a3.3 3.3 0 0 1-2.3-2.3c0-.3-.5-.3-.6 0a3 3 0 0 1-1.9 2.1h-.4a.4.4 0 0 1-.4-.3V8.4c0-1.1 1-2.1 2.2-2.6.2 0 .2-.5 0-.6-1.2-.4-1.8-1-2.2-2.3 0-.2-.5-.2-.6 0-.4 1.2-1 2-2.2 2.3-.2 0-.2.5 0 .6 1.2.5 2.1 1.5 2.1 2.6v1.8c0 .2-.1.4-.3.4h-.4c-1-.5-1.6-1.1-2-2.2 0-.3-.4-.3-.5 0-.4 1.2-1 1.9-2.3 2.3-.2 0-.2.4 0 .5 1.3.5 2.2 1.5 2.2 2.6v1.7c0 .2-.1.3-.3.3h-.2c-1-.4-1.6-1-2-2.2 0-.2-.5-.2-.6 0-.4 1.2-1 2-2.2 2.3-.2 0-.2.5 0 .6C4.3 17 5.2 18 5.2 19v2.8A12 12 0 0 1 12 0Zm-.7 11.3c.2 0 .3.1.3.3v3.9c0 .2-.1.3-.3.3h-2a.4.4 0 0 1-.3-.3v-1.7c0-1 .8-2 2-2.5h.2Zm1.5 0h.2c1.2.5 2 1.5 2 2.5v1.7c0 .2-.2.3-.4.3h-1.9a.4.4 0 0 1-.4-.3v-3.9c0-.2.2-.3.4-.3h.1Z" />
+        <path fillRule="evenodd" d="M35.6 5.7c2 0 3.6 1 4.5 3V6h2.2v12.6h-2.2v-2.5a4.7 4.7 0 0 1-4.5 2.8c-3.2 0-5.4-2.6-5.4-6.6 0-4.1 2.2-6.7 5.4-6.7Zm.8 1.5c-2.2 0-3.5 2-3.5 5.2s1.3 5.2 3.5 5.2c2 0 3.6-2 3.6-5.2 0-3.3-1.7-5.2-3.6-5.2Z" clipRule="evenodd" />
+        <path d="M61.2 6h3.9v1.3h-3.9v7.8c0 1.6 1 2.2 2 2.2.6 0 1.2-.2 1.9-.7l.5.6c-1 1-2.1 1.8-3.5 1.8-1.9 0-3.2-1.3-3.2-3.5V7.3h-2.1v-.8A4.9 4.9 0 0 0 60.4 3h.8v3Z" />
+        <path fillRule="evenodd" d="M71.5 5.7c2 0 3.6 1 4.5 3V6h2.2v12.6H76v-2.5a4.7 4.7 0 0 1-4.5 2.8c-3.2 0-5.4-2.6-5.4-6.6 0-4.1 2.2-6.7 5.4-6.7Zm.8 1.5c-2.2 0-3.5 2-3.5 5.2s1.3 5.2 3.5 5.2c2 0 3.6-2 3.6-5.2 0-3.3-1.7-5.2-3.6-5.2Z" clipRule="evenodd" />
+        <path d="M51.6 5.7c2.4 0 3.9 1.7 3.9 4.3v8.7h-2.3v-8c0-2-.9-3.2-2.5-3.2-1.9 0-3.3 1.9-3.3 4.5v6.7H45V6h2.3v2.6c.8-1.9 2.4-3 4.3-3Z" />
+      </g>
+    </svg>
   )
 }

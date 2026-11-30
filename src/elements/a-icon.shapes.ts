@@ -91,6 +91,7 @@ export const ICON_SHAPES = [
   'sparkles',
   'square-check-big',
   'square-menu',
+  'sun-moon',
   'sun',
   'swatch-book',
   'table-2',
@@ -139,6 +140,7 @@ export const ICON_SYNONYMS: Readonly<Record<string, readonly string[]>> = {
   'x': ['close', 'cancel', 'dismiss', 'remove', 'no'],
   'plus': ['add', 'new', 'create'],
   'minus': ['remove', 'subtract'],
+  'sun-moon': ['system theme', 'color scheme'],
   'menu': ['hamburger', 'list', 'more'],
   'dots-vertical': ['more', 'kebab', 'options'],
   'search': ['find', 'magnify', 'lookup'],
@@ -288,6 +290,7 @@ declare module '@antadesign/anta' {
     'sparkles': true
     'square-check-big': true
     'square-menu': true
+    'sun-moon': true
     'sun': true
     'swatch-book': true
     'table-2': true

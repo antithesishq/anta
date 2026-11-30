@@ -151,12 +151,12 @@ const links = [
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    border-bottom: 1px solid var(--border-3);
-    color: var(--text-2-brand);
+    border-bottom: 1px solid var(--border-4-brand);
+    color: var(--text-3-brand);
     font-size: clamp(20px, 1.85cqi, 28px);
     line-height: 1.5;
     text-decoration: none;
-    transition: border-bottom-color 160ms ease-out;
+    transition: color 160ms ease-out, border-bottom-color 160ms ease-out;
   }
 
   .guide-arrow {
@@ -166,18 +166,17 @@ const links = [
     inline-size: 32px;
     block-size: 32px;
     border-radius: 50%;
-    color: var(--text-4);
     translate: 0;
-    transition: color 160ms ease-out, background-color 160ms ease-out, translate 180ms ease-out;
+    transition: background-color 160ms ease-out, translate 180ms ease-out;
   }
 
   .guide-links a:is(:hover, :focus-visible) {
-    border-bottom-color: var(--border-1-brand);
+    border-bottom-color: var(--border-3-brand);
+    color: var(--text-2-brand);
   }
 
   .guide-links a:is(:hover, :focus-visible) .guide-arrow {
     background-color: var(--bg-5-brand);
-    color: var(--text-2-brand);
     translate: -25%;
   }
 

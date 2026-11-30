@@ -439,6 +439,57 @@ for (const engine of engines) {
     assert.deepEqual(errors, [])
   })
 
+  test(`${engine.name()}: homepage Button playground updates its preview and code`, async t => {
+    const { page, errors } = await productionPage(t, engine, { viewport: { width: 1440, height: 900 } })
+    await page.goto('https://anta.test/')
+    const playground = page.getByRole('region', { name: 'Button playground' })
+    await page.locator('astro-island:not([ssr])').filter({ has: playground }).waitFor()
+    const code = playground.locator('code')
+    const preview = playground.getByRole('button', { name: 'Ship it', exact: true })
+    assert.match(await code.textContent(), /tone="#e5489d".*size="large".*icon="send"/)
+    for (const name of ['Button priority', 'Button size']) {
+      const tabs = playground.getByRole('tablist', { name })
+      assert.equal(await tabs.getAttribute('size'), 'small')
+      assert.equal(await tabs.getAttribute('fill'), '')
+      const { height, width, availableWidth } = await tabs.evaluate(strip => {
+        const cell = strip.parentElement
+        const style = getComputedStyle(cell)
+        const { height, width } = strip.getBoundingClientRect()
+        return { height, width, availableWidth: cell.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) }
+      })
+      assert.equal(height, 24)
+      assert.ok(Math.abs(width - availableWidth) < 1)
+    }
+
+    await playground.getByRole('button', { name: 'success', exact: true }).click()
+    const secondary = playground.getByRole('tab', { name: 'secondary' })
+    await secondary.click()
+    assert.ok(await secondary.locator('a-tab-label').evaluate(label => label.scrollWidth > label.clientWidth
+      && getComputedStyle(label).textOverflow === 'ellipsis'))
+    await playground.getByRole('tab', { name: 'small' }).click()
+    await playground.getByRole('button', { name: 'Download', exact: true }).click()
+    assert.equal(await preview.getAttribute('tone'), 'success')
+    assert.equal(await preview.getAttribute('priority'), 'secondary')
+    assert.equal(await preview.getAttribute('size'), 'small')
+    assert.equal(await preview.locator('a-icon').getAttribute('shape'), 'download')
+    await playground.getByRole('switch', { name: 'Show icon' }).click()
+    assert.equal(await preview.locator('a-icon').count(), 0)
+
+    const label = 'Save "this" & ' + 'more '.repeat(22).trim()
+    await playground.getByRole('textbox', { name: 'Button label' }).fill(label)
+    const renamed = playground.getByRole('button', { name: label, exact: true })
+    await playground.getByRole('switch', { name: 'Loading' }).click()
+    assert.equal(await renamed.getAttribute('aria-busy'), 'true')
+    await playground.getByRole('switch', { name: 'Loading' }).click()
+    await playground.getByRole('switch', { name: 'Disabled' }).click()
+    assert.equal(await renamed.getAttribute('aria-disabled'), 'true')
+    await playground.locator('input[type=color]').fill('#2345ab')
+    assert.match(await code.textContent(), /tone="#2345ab".*label="Save &quot;this&quot; &amp; .* disabled/)
+    assert.ok(await code.evaluate(element => getComputedStyle(element).textOverflow === 'ellipsis'
+      && element.scrollWidth > element.clientWidth))
+    assert.deepEqual(errors, [])
+  })
+
   test(`${engine.name()}: wide homepage stays aligned with search when navigation docks`, async t => {
     const { page, errors } = await productionPage(t, engine)
     await page.setViewportSize({ width: 1920, height: 900 })

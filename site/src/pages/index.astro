@@ -1,5 +1,6 @@
 ---
 import { Button, Card, Icon } from '@antadesign/anta'
+import HomeButtonPlayground from '../components/HomeButtonPlayground'
 import DocsLayout from '../layouts/DocsLayout.astro'
 
 const componentsHref = '/reference/index.html'
@@ -64,7 +65,7 @@ const values = [
           <Button href="https://github.com/antadesign/anta" priority="secondary" size="large" round label="GitHub" icon="github-logo" />
         </div>
       </div>
-      <div class="demo-placeholder" aria-hidden="true"></div>
+      <HomeButtonPlayground client:load />
     </section>
 
     <section class="split" aria-labelledby="ready-title">
@@ -155,12 +156,6 @@ const values = [
     flex-wrap: wrap;
     gap: 12px;
     margin-block-start: 24px;
-  }
-
-  .demo-placeholder {
-    min-block-size: clamp(240px, 25cqi, 400px);
-    border: 1px solid var(--border-3);
-    background: linear-gradient(var(--bg-1) 66%, var(--border-3) 66% calc(66% + 1px), var(--bg-4) 0);
   }
 
   .guide-links {
@@ -308,10 +303,6 @@ const values = [
 
     .hero {
       gap: 24px;
-    }
-
-    .demo-placeholder {
-      min-block-size: 180px;
     }
 
     .values {

@@ -419,7 +419,7 @@ for (const engine of engines) {
     const trigger = page.locator('[data-sidebar-search-input]')
     await page.locator('astro-island:not([ssr]) a-dialog').waitFor({ state: 'attached' })
     await page.waitForTimeout(200)
-    assert.equal(await trigger.getAttribute('priority'), 'secondary')
+    assert.equal(await trigger.getAttribute('priority'), 'tertiary')
     assert.equal(await trigger.evaluate(element => getComputedStyle(element.shadowRoot.querySelector('[part="field"]')).backgroundColor), 'rgba(0, 0, 0, 0)')
     const triggerBounds = await trigger.boundingBox()
     await trigger.click()
@@ -428,9 +428,14 @@ for (const engine of engines) {
       const rect = input.getBoundingClientRect()
       return Math.abs(rect.left - bounds.x) < 1 && Math.abs(rect.width - bounds.width) < 1
     }, triggerBounds)
-    await page.waitForFunction(() => document.querySelector('[data-sidebar-search-input]').getAttribute('priority') === null)
+    const expectSearchExpanded = expanded => page.waitForFunction(expanded => (
+      document.querySelector('[data-sidebar-search-input]').shadowRoot.querySelector('button[part="input"]')
+        .getAttribute('aria-expanded') === String(expanded)
+    ), expanded)
+    await expectSearchExpanded(true)
+    assert.equal(await trigger.getAttribute('priority'), 'tertiary')
     await page.keyboard.press('Escape')
-    await page.waitForFunction(() => document.querySelector('[data-sidebar-search-input]').getAttribute('priority') === 'secondary')
+    await expectSearchExpanded(false)
     assert.deepEqual(errors, [])
   })
 

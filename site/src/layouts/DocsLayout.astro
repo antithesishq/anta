@@ -184,7 +184,7 @@ if (hasStructuredBreadcrumbs && title) {
         trigger?.setAttribute('aria-label', `Color mode: ${label}`)
         trigger?.querySelector('a-icon')?.setAttribute('shape', icon)
         for (const item of document.querySelectorAll('#color-mode-menu > a-menu-item')) {
-          const selected = item.getAttribute('value') === mode
+          const selected = item.dataset.colorMode === mode
           item.toggleAttribute('selected', selected)
           item.setAttribute('aria-checked', String(selected))
           item.querySelector('a-icon:last-child').setAttribute('shape', selected ? 'check' : 'blank')
@@ -198,7 +198,7 @@ if (hasStructuredBreadcrumbs && title) {
       })
       document.addEventListener('menuselect', event => {
         if (!event.target.matches?.('#color-mode-menu > a-menu-item')) return
-        const next = event.target.getAttribute('value')
+        const next = event.target.dataset.colorMode
         if (!Object.hasOwn(colorModes, next) || next === mode) return
         mode = next
         try {
@@ -308,7 +308,7 @@ if (hasStructuredBreadcrumbs && title) {
         />
         <Menu id="color-mode-menu" placement="bottom-end" aria-label="Color mode">
           {Object.entries(colorModes).map(([mode, { label, icon }]) => (
-            <MenuItem value={mode} label={label} icon={icon} selectionIndicator="check" selected={mode === 'system'} />
+            <MenuItem data-color-mode={mode} label={label} icon={icon} selectionIndicator="check" selected={mode === 'system'} />
           ))}
         </Menu>
         <div class="package-links">
@@ -408,7 +408,6 @@ if (hasStructuredBreadcrumbs && title) {
           if (query) input.setAttribute('value', query)
           else input.removeAttribute('value')
           input.value = query
-          document.dispatchEvent(new CustomEvent('anta-sidebar-search-value', { detail: query }))
         }
       }
 
@@ -1032,14 +1031,8 @@ if (hasStructuredBreadcrumbs && title) {
     display: none;
   }
 
-  .topbar-search :global(a-input)::part(input),
-  .topbar-search :global(a-input)::part(trailing) {
+  .topbar-search :global(a-input)::part(input) {
     font-size: 13px;
-  }
-
-  .topbar-search :global(a-input:state(filled))::part(trailing),
-  .topbar-search :global(a-input:focus-within)::part(trailing) {
-    display: none;
   }
 
   .color-mode-trigger {
@@ -1168,10 +1161,6 @@ if (hasStructuredBreadcrumbs && title) {
       @media (max-width: 500px) {
         padding-inline: 4px;
       }
-    }
-
-    .topbar-search :global(a-input)::part(trailing) {
-      display: none;
     }
 
     .topbar-start {

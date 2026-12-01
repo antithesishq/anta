@@ -47,7 +47,7 @@ const team = [
   { id: 'leonid', name: 'Leonid Kniazev', description: 'Product Design' },
   { id: 'vehbi', name: 'Vehbi Karaagac', portraitScale: '-1 1' },
   { id: 'pranav', name: 'Pranav Srivatsa', portraitScale: '-1 1' },
-  { id: 'fernando', name: 'Fernando Oliveros', description: 'Engineering Manager', portraitScale: '1.08' },
+  { id: 'fernando', name: 'Fernando Oliveros', description: 'Engineering Manager', portraitHeight: 663 },
 ]
 ---
 
@@ -112,11 +112,12 @@ const team = [
     <section aria-labelledby="team-title">
       <h2 id="team-title">Meet the team</h2>
       <div class="team">
-        {team.map(({ id, name, description, portraitScale }) => (
+        {team.map(({ id, name, description, portraitHeight, portraitScale }) => (
           <HomeTeamCard
             name={name}
             portrait={`/home/team/${id}.webp`}
             description={description}
+            portraitHeight={portraitHeight}
             portraitScale={portraitScale}
           />
         ))}

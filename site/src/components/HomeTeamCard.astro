@@ -4,11 +4,12 @@ import { Card, Text } from '@antadesign/anta'
 interface Props {
   name: string
   portrait: string
+  portraitHeight?: number
   description?: string
   portraitScale?: string
 }
 
-const { name, portrait, description, portraitScale } = Astro.props
+const { name, portrait, portraitHeight = 704, description, portraitScale } = Astro.props
 const hasDescription = description || Astro.slots.has('default')
 ---
 
@@ -18,10 +19,10 @@ const hasDescription = description || Astro.slots.has('default')
       src={portrait}
       alt=""
       width="349"
-      height="704"
+      height={portraitHeight}
       loading="lazy"
       decoding="async"
-      style={portraitScale ? { scale: portraitScale, 'transform-origin': 'bottom center' } : undefined}
+      style={portraitScale ? { scale: portraitScale } : undefined}
     />
   </div>
   <h3 slot="header" class="name" title={name}>{name}</h3>

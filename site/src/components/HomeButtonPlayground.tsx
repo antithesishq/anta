@@ -47,6 +47,9 @@ interface DemoStep {
 }
 
 const demoTimeScale = 3
+const cursorTravel = 270 * demoTimeScale
+const hoverTime = 140
+const pressTime = 120
 const previewButton = '[data-demo-preview]'
 const labelInput = '[data-demo-label]'
 const demoSteps: DemoStep[] = [
@@ -81,6 +84,7 @@ function quoteJsx(value: string) {
 
 export default function HomeButtonPlayground() {
   const root = useRef<HTMLElement>(null)
+  const ignoreHoverUntilExit = useRef(false)
   const [playing, setPlaying] = useState(true)
   const [visible, setVisible] = useState(false)
   const [cursor, setCursor] = useState<{ x: number; y: number; pressed: boolean }>()
@@ -122,9 +126,11 @@ export default function HomeButtonPlayground() {
     setPreview(opening)
     setCursor(undefined)
     let index = 0
+    let highlighted: HTMLElement | undefined
     let timer = window.setTimeout(move, 400 * demoTimeScale)
 
     function move() {
+      highlighted?.removeAttribute('data-demo-interaction')
       const step = demoSteps[index]
       const target = element?.querySelector<HTMLElement>(step.target)
       const bounds = element?.getBoundingClientRect()
@@ -140,14 +146,25 @@ export default function HomeButtonPlayground() {
       const point = { x: x - bounds.left, y: rect.top + rect.height / 2 - bounds.top }
       setCursor({ ...point, pressed: false })
       timer = window.setTimeout(() => {
-        setCursor({ ...point, pressed: true })
-        if (step.changes) setPreview(current => ({ ...current, ...step.changes }))
-        index = (index + 1) % demoSteps.length
-        timer = window.setTimeout(move, (step.hold ?? 200) * demoTimeScale)
-      }, 270 * demoTimeScale)
+        highlighted = target
+        target.setAttribute('data-demo-interaction', 'hover')
+        timer = window.setTimeout(() => {
+          target.setAttribute('data-demo-interaction', 'active')
+          setCursor({ ...point, pressed: true })
+          timer = window.setTimeout(() => {
+            target.setAttribute('data-demo-interaction', 'hover')
+            if (step.changes) setPreview(current => ({ ...current, ...step.changes }))
+            index = (index + 1) % demoSteps.length
+            timer = window.setTimeout(move, (step.hold ?? 200) * demoTimeScale - hoverTime - pressTime)
+          }, pressTime)
+        }, hoverTime)
+      }, cursorTravel)
     }
 
-    return () => window.clearTimeout(timer)
+    return () => {
+      window.clearTimeout(timer)
+      highlighted?.removeAttribute('data-demo-interaction')
+    }
   }, [playing, visible])
 
   function stopForInteraction(event: Event) {
@@ -175,12 +192,24 @@ export default function HomeButtonPlayground() {
       className={styles.playground}
       aria-label="Button playground"
       data-no-search
+      onPointerOver={event => {
+        if (event.pointerType === 'mouse' && !ignoreHoverUntilExit.current) stopForInteraction(event)
+      }}
+      onPointerLeave={() => { ignoreHoverUntilExit.current = false }}
       onPointerDownCapture={stopForInteraction}
       onFocusCapture={stopForInteraction}
     >
       <div className={styles.preview}>
         <div className={styles.demoToggle} data-demo-toggle>
-          <Button priority="tertiary" size="small" label={playing ? 'Pause demo' : 'Play demo'} onClick={() => setPlaying(!playing)} />
+          <Button
+            priority="tertiary"
+            size="small"
+            label={playing ? 'Pause demo' : 'Play demo'}
+            onClick={() => {
+              ignoreHoverUntilExit.current = !playing && root.current?.matches(':hover') === true
+              setPlaying(!playing)
+            }}
+          />
         </div>
         <div className={styles.stage}>
           <Button

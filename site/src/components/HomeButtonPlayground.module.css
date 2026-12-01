@@ -58,6 +58,73 @@
   }
 }
 
+.playground :global(a-button[data-demo-interaction]) {
+  --demo-button-hover: var(--button-bg-secondary-hover);
+  --demo-button-active: var(--button-bg-secondary-active);
+  --demo-button-fg: var(--button-fg-secondary-hover);
+}
+
+.playground :global(a-button[priority="primary"][data-demo-interaction]) {
+  --demo-button-hover: var(--button-bg-primary-hover);
+  --demo-button-active: var(--button-bg-primary-active);
+  --demo-button-fg: var(--button-fg-primary-rest);
+}
+
+.playground :global(a-button[priority="tertiary"][data-demo-interaction]) {
+  --demo-button-hover: var(--button-bg-tertiary-hover);
+  --demo-button-active: var(--button-bg-tertiary-active);
+  --demo-button-fg: var(--button-fg-tertiary-hover);
+}
+
+.playground :global(a-button[data-demo-interaction]:not([disabled], [loading])) {
+  background-color: var(--demo-button-hover);
+  color: var(--demo-button-fg);
+}
+
+.playground :global(a-button[data-demo-interaction="active"]:not([disabled], [loading])) {
+  background-color: var(--demo-button-active);
+}
+
+.playground :global(a-tab[data-demo-interaction]) {
+  color: var(--tab-selected-text);
+}
+
+.playground :global(a-tab[data-demo-interaction="active"]) {
+  background-color: var(--bg-4);
+}
+
+.playground :global(a-switch[data-demo-interaction]:not(:state(checked)))::before {
+  border-color: var(--switch-track-off-stroke-hover);
+}
+
+.playground :global(a-switch[data-demo-interaction="active"]:not(:state(checked)))::before {
+  border-color: var(--switch-track-off-stroke-active);
+}
+
+.playground :global(a-switch[data-demo-interaction]:state(checked))::before {
+  background: var(--switch-track-on-hover);
+}
+
+.playground :global(a-switch[data-demo-interaction="active"]:state(checked))::before {
+  background: var(--switch-track-on-active);
+}
+
+.playground :global(a-input[data-demo-interaction])::part(field) {
+  box-shadow: inset 0 0 0 1px var(--input-border);
+}
+
+.playground :global(a-input[data-demo-interaction="active"])::part(field) {
+  box-shadow: inset 0 0 0 1px var(--focus-ring);
+}
+
+.customSwatch:has(input[data-demo-interaction="hover"]) {
+  filter: brightness(0.9);
+}
+
+.customSwatch:has(input[data-demo-interaction="active"]) {
+  filter: brightness(0.8);
+}
+
 .stage {
   display: grid;
   place-items: center;

@@ -333,5 +333,11 @@
 @container button-playground (max-width: 450px) {
   .controls {
     grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: auto;
+  }
+
+  .cell:not(.labelCell),
+  .toggles {
+    min-block-size: 76px;
   }
 }

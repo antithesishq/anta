@@ -1,4 +1,5 @@
 .playground {
+  position: relative;
   container: button-playground / inline-size;
   min-inline-size: 0;
   border: 1px solid var(--border-3);
@@ -6,11 +7,103 @@
 }
 
 .preview {
+  position: relative;
   display: grid;
   grid-template-rows: minmax(112px, 1fr) auto;
   gap: 12px;
   min-block-size: 216px;
   padding: 14px;
+}
+
+.demoToggle {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-end: 8px;
+}
+
+.cursor {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  left: 0;
+  inline-size: 34px;
+  block-size: 34px;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 2px color-mix(in oklch, black 28%, transparent));
+  transition: transform 270ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.cursor::before {
+  position: absolute;
+  inset: 0 auto auto 0;
+  inline-size: 17px;
+  block-size: 21px;
+  background: var(--text-1);
+  clip-path: polygon(0 0, 100% 60%, 62% 67%, 81% 93%, 63% 100%, 44% 73%, 17% 93%);
+  content: "";
+}
+
+.cursor::after {
+  position: absolute;
+  inset: -9px auto auto -9px;
+  inline-size: 18px;
+  block-size: 18px;
+  border: 2px solid var(--text-2-brand);
+  border-radius: 50%;
+  opacity: 0;
+  scale: 0.55;
+  transition: opacity 120ms ease-out, scale 180ms ease-out;
+  content: "";
+}
+
+.cursor[data-pressed]::after {
+  opacity: 0.8;
+  scale: 1;
+}
+
+.cursorFace {
+  position: absolute;
+  inset: 10px auto auto 12px;
+  inline-size: 22px;
+  block-size: 22px;
+  border: 1.5px solid var(--text-1);
+  border-radius: 50%;
+  background: var(--bg-1);
+  color: var(--text-1);
+  transition: scale 120ms ease-out;
+}
+
+.cursorFace::before {
+  position: absolute;
+  inset: 5px auto auto 4px;
+  inline-size: 3px;
+  block-size: 3px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 7px 0 currentColor;
+  content: "";
+}
+
+.cursorFace::after {
+  position: absolute;
+  inset: 9px auto auto 6px;
+  inline-size: 7px;
+  block-size: 5px;
+  border-block-end: 1.5px solid currentColor;
+  border-radius: 50%;
+  content: "";
+}
+
+.cursor[data-pressed] .cursorFace {
+  scale: 0.88;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cursor,
+  .cursor::after,
+  .cursorFace {
+    transition: none;
+  }
 }
 
 .stage {

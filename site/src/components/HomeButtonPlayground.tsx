@@ -1,5 +1,5 @@
 import { Button, Icon, Input, Switch, Tabs, type ButtonProps, type IconProps, type TabOption } from '@antadesign/anta'
-import { useState } from 'preact/hooks'
+import { useEffect, useRef, useState } from 'preact/hooks'
 import styles from './HomeButtonPlayground.module.css'
 
 type Priority = Extract<ButtonProps['priority'], 'primary' | 'secondary' | 'tertiary'>
@@ -18,20 +18,140 @@ const icons = [
 const priorities: TabOption[] = ['primary', 'secondary', 'tertiary'].map(value => ({ value, label: value }))
 const sizes: TabOption[] = ['small', 'medium', 'large'].map(value => ({ value, label: value }))
 
+interface PreviewState {
+  tone: typeof tones[number] | 'custom'
+  icon?: IconProps['shape']
+  trailing: boolean
+  label: string
+  priority: Priority
+  size: Size
+  loading: boolean
+  disabled: boolean
+}
+
+const opening: PreviewState = {
+  tone: 'neutral',
+  icon: 'send',
+  trailing: false,
+  label: '',
+  priority: 'secondary',
+  size: 'small',
+  loading: false,
+  disabled: false,
+}
+
+interface DemoStep {
+  target: string
+  changes?: Partial<PreviewState>
+  hold?: number
+}
+
+const previewButton = '[data-demo-preview]'
+const labelInput = '[data-demo-label]'
+const demoSteps: DemoStep[] = [
+  { target: previewButton },
+  { target: labelInput, changes: { label: 'Save draft' } },
+  { target: '[aria-label="Button priority"] [value="tertiary"]', changes: { priority: 'tertiary' } },
+  { target: '[aria-label="info"]', changes: { tone: 'info' } },
+  { target: '[aria-label="Button size"] [value="medium"]', changes: { size: 'medium' } },
+  { target: '[aria-label="Check"]', changes: { icon: 'check' } },
+  { target: '[aria-label="Check"]', changes: { icon: undefined } },
+  { target: '[aria-label="Send"]', changes: { icon: 'send' } },
+  { target: '[aria-label="Trailing"]', changes: { trailing: true } },
+  { target: labelInput, changes: { label: 'Ship it' } },
+  { target: '[aria-label="Button priority"] [value="primary"]', changes: { priority: 'primary' } },
+  { target: '[aria-label="Button size"] [value="large"]', changes: { size: 'large' } },
+  { target: '[aria-label="Custom button color"]', changes: { tone: 'custom' }, hold: 480 },
+  { target: previewButton },
+  { target: '[aria-label="Loading"]', changes: { loading: true }, hold: 650 },
+  { target: '[aria-label="Loading"]', changes: { loading: false } },
+  { target: '[aria-label="Disabled"]', changes: { disabled: true }, hold: 500 },
+  { target: '[aria-label="Disabled"]', changes: { disabled: false } },
+  { target: '[aria-label="Trailing"]', changes: { trailing: false } },
+  { target: '[aria-label="neutral"]', changes: { tone: 'neutral' } },
+  { target: '[aria-label="Button priority"] [value="secondary"]', changes: { priority: 'secondary' } },
+  { target: '[aria-label="Button size"] [value="small"]', changes: { size: 'small' } },
+  { target: labelInput, changes: { label: '' }, hold: 500 },
+]
+
 function quoteJsx(value: string) {
   return '"' + value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;') + '"'
 }
 
 export default function HomeButtonPlayground() {
+  const root = useRef<HTMLElement>(null)
+  const [playing, setPlaying] = useState(true)
+  const [visible, setVisible] = useState(false)
+  const [cursor, setCursor] = useState<{ x: number; y: number; pressed: boolean }>()
+  const [preview, setPreview] = useState(opening)
   const [customColor, setCustomColor] = useState('#e5489d')
-  const [tone, setTone] = useState<typeof tones[number] | 'custom'>('custom')
-  const [icon, setIcon] = useState<IconProps['shape'] | undefined>('send')
-  const [trailing, setTrailing] = useState(false)
-  const [label, setLabel] = useState('Ship it')
-  const [priority, setPriority] = useState<Priority>('primary')
-  const [size, setSize] = useState<Size>('large')
-  const [loading, setLoading] = useState(false)
-  const [disabled, setDisabled] = useState(false)
+  const { tone, icon, trailing, label, priority, size, loading, disabled } = preview
+  const updatePreview = (changes: Partial<PreviewState>) => setPreview(current => ({ ...current, ...changes }))
+
+  useEffect(() => {
+    const element = root.current
+    if (!element) return
+
+    const motion = matchMedia('(prefers-reduced-motion: reduce)')
+    const respectMotion = () => {
+      if (motion.matches) setPlaying(false)
+    }
+    respectMotion()
+    motion.addEventListener('change', respectMotion)
+
+    let inView = false
+    const updateVisibility = () => setVisible(inView && !document.hidden)
+    const observer = new IntersectionObserver(([entry]) => {
+      inView = entry.intersectionRatio >= 0.5
+      updateVisibility()
+    }, { threshold: 0.5 })
+    observer.observe(element)
+    document.addEventListener('visibilitychange', updateVisibility)
+    return () => {
+      observer.disconnect()
+      motion.removeEventListener('change', respectMotion)
+      document.removeEventListener('visibilitychange', updateVisibility)
+    }
+  }, [])
+
+  useEffect(() => {
+    const element = root.current
+    if (!playing || !visible || !element) return
+
+    setPreview(opening)
+    setCursor(undefined)
+    let index = 0
+    let timer = window.setTimeout(move, 400)
+
+    function move() {
+      const step = demoSteps[index]
+      const target = element?.querySelector<HTMLElement>(step.target)
+      const bounds = element?.getBoundingClientRect()
+      if (!target || !bounds) return
+
+      const rect = target.getBoundingClientRect()
+      let x = rect.left + rect.width / 2
+      if (target.getAttribute('role') === 'switch') {
+        const style = getComputedStyle(target)
+        const inset = parseFloat(style.paddingInlineEnd) + 13
+        x = style.direction === 'rtl' ? rect.left + inset : rect.right - inset
+      }
+      const point = { x: x - bounds.left, y: rect.top + rect.height / 2 - bounds.top }
+      setCursor({ ...point, pressed: false })
+      timer = window.setTimeout(() => {
+        setCursor({ ...point, pressed: true })
+        if (step.changes) setPreview(current => ({ ...current, ...step.changes }))
+        index = (index + 1) % demoSteps.length
+        timer = window.setTimeout(move, step.hold ?? 200)
+      }, 270)
+    }
+
+    return () => window.clearTimeout(timer)
+  }, [playing, visible])
+
+  function stopForInteraction(event: Event) {
+    if (event.target instanceof Element && !event.target.closest('[data-demo-toggle]')) setPlaying(false)
+  }
 
   const buttonTone = tone === 'custom' ? customColor : tone
   const buttonLabel = label.trim() ? label : undefined
@@ -49,12 +169,23 @@ export default function HomeButtonPlayground() {
     .map(([name, value]) => ({ name, literal: typeof value === 'string' ? quoteJsx(value) : undefined }))
 
   return (
-    <section className={styles.playground} aria-label="Button playground" data-no-search>
+    <section
+      ref={root}
+      className={styles.playground}
+      aria-label="Button playground"
+      data-no-search
+      onPointerDownCapture={stopForInteraction}
+      onFocusCapture={stopForInteraction}
+    >
       <div className={styles.preview}>
+        <div className={styles.demoToggle} data-demo-toggle>
+          <Button priority="tertiary" size="small" label={playing ? 'Pause demo' : 'Play demo'} onClick={() => setPlaying(!playing)} />
+        </div>
         <div className={styles.stage}>
           <Button
+            data-demo-preview
             tone={buttonTone}
-            priority={priority}
+            {...(priority === 'tertiary' ? { priority: 'tertiary' as const } : { priority })}
             size={size}
             icon={trailing ? undefined : icon}
             iconTrailing={trailing ? icon : undefined}
@@ -91,7 +222,7 @@ export default function HomeButtonPlayground() {
                 aria-pressed={value === tone}
                 title={value}
                 selected={value === tone}
-                onClick={() => setTone(value)}
+                onClick={() => updatePreview({ tone: value })}
               />
             ))}
             <div className={styles.customSwatch} data-selected={tone === 'custom' ? '' : undefined}>
@@ -101,10 +232,10 @@ export default function HomeButtonPlayground() {
                 value={customColor}
                 aria-label="Custom button color"
                 title="Custom button color"
-                onClick={() => setTone('custom')}
+                onClick={() => updatePreview({ tone: 'custom' })}
                 onInput={event => {
                   setCustomColor(event.currentTarget.value)
-                  setTone('custom')
+                  updatePreview({ tone: 'custom' })
                 }}
               />
             </div>
@@ -123,7 +254,7 @@ export default function HomeButtonPlayground() {
               tone="brand"
               toneScope="selected"
               checked={trailing}
-              onStateChange={(_, { next }) => setTrailing(next)}
+              onStateChange={(_, { next }) => updatePreview({ trailing: next })}
             />
           </div>
           <div className={styles.choices} role="group" aria-label="Button icon">
@@ -138,7 +269,7 @@ export default function HomeButtonPlayground() {
                 aria-pressed={shape === icon}
                 title={label}
                 selected={shape === icon}
-                onClick={() => setIcon(current => current === shape ? undefined : shape)}
+                onClick={() => setPreview(current => ({ ...current, icon: current.icon === shape ? undefined : shape }))}
               />
             ))}
           </div>
@@ -146,20 +277,20 @@ export default function HomeButtonPlayground() {
 
         <div className={styles.cell}>
           <div className={styles.cellHeading}><span>Label</span></div>
-          <Input aria-label="Button label" size="small" value={label} onValueChange={(_, { value }) => setLabel(value)} />
+          <Input data-demo-label aria-label="Button label" size="small" value={label} onValueChange={(_, { value }) => updatePreview({ label: value })} />
         </div>
 
         <div className={styles.cell}>
           <div className={styles.cellHeading}><span>Priority</span><span className={styles.cellValue}>{priority}</span></div>
           <Tabs label="Button priority" size="small" round fill value={priority} options={priorities} onStateChange={(_, { next }) => {
-            if (next) setPriority(next as Priority)
+            if (next) updatePreview({ priority: next as Priority })
           }} />
         </div>
 
         <div className={styles.cell}>
           <div className={styles.cellHeading}><span>Size</span><span className={styles.cellValue}>{size}</span></div>
           <Tabs label="Button size" size="small" round fill value={size} options={sizes} onStateChange={(_, { next }) => {
-            if (next) setSize(next as Size)
+            if (next) updatePreview({ size: next as Size })
           }} />
         </div>
 
@@ -173,7 +304,7 @@ export default function HomeButtonPlayground() {
             tone="brand"
             toneScope="selected"
             checked={loading}
-            onStateChange={(_, { next }) => setLoading(next)}
+            onStateChange={(_, { next }) => updatePreview({ loading: next })}
           />
           <Switch
             className={styles.toggleRow}
@@ -184,10 +315,20 @@ export default function HomeButtonPlayground() {
             tone="brand"
             toneScope="selected"
             checked={disabled}
-            onStateChange={(_, { next }) => setDisabled(next)}
+            onStateChange={(_, { next }) => updatePreview({ disabled: next })}
           />
         </div>
       </div>
+      {playing && visible && cursor && (
+        <div
+          className={styles.cursor}
+          aria-hidden="true"
+          data-pressed={cursor.pressed ? '' : undefined}
+          style={{ transform: `translate3d(${cursor.x}px, ${cursor.y}px, 0)` }}
+        >
+          <span className={styles.cursorFace} />
+        </div>
+      )}
     </section>
   )
 }

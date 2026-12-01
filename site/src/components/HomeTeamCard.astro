@@ -27,8 +27,10 @@ const placeholder = !name && !hasPortrait && !hasDescription
 
 <style>
   .team-card {
-    --card-padding: clamp(12px, 6cqi, 24px);
+    --card-padding: 0px;
     --card-header-nudge: 0px;
+    background: transparent;
+    box-shadow: none;
     text-align: center;
   }
 
@@ -36,9 +38,7 @@ const placeholder = !name && !hasPortrait && !hasDescription
     display: grid;
     grid-template: minmax(0, 1fr) / minmax(0, 1fr);
     place-items: center;
-    box-sizing: border-box;
     aspect-ratio: 9 / 10;
-    padding: clamp(12px, 7cqi, 24px);
   }
 
   .portrait :global(img) {

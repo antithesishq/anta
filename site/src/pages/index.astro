@@ -96,7 +96,7 @@ const team = [
         {values.map(({ id, title, description, width, height }) => (
           <Card
             className={`value value-${id}`}
-            mediaPosition={id === 'powerful' ? 'top' : 'right'}
+            mediaPosition={id === 'powerful' ? 'bottom' : 'right'}
             round={0}
             role="article"
           >
@@ -300,7 +300,10 @@ const team = [
   }
 
   .value-powerful .value-art {
-    inset: 0 0 auto auto;
+    inset: 0;
+    height: 100%;
+    object-fit: contain;
+    object-position: right bottom;
   }
 
   .value-custom .value-art {

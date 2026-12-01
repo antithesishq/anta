@@ -1,6 +1,7 @@
 ---
 import { Button, Card, Icon } from '@antadesign/anta'
 import HomeButtonPlayground from '../components/HomeButtonPlayground'
+import HomeTeamCard from '../components/HomeTeamCard.astro'
 import DocsLayout from '../layouts/DocsLayout.astro'
 
 const componentsHref = '/reference/index.html'
@@ -97,6 +98,13 @@ const values = [
             {description}
           </Card>
         ))}
+      </div>
+    </section>
+
+    <section aria-labelledby="team-title">
+      <h2 id="team-title">Meet the team</h2>
+      <div class="team">
+        {Array.from({ length: 6 }, () => <HomeTeamCard />)}
       </div>
     </section>
   </div>
@@ -292,6 +300,31 @@ const values = [
     width: calc(100% - 24px);
     margin-inline: auto;
     translate: 0 -50%;
+  }
+
+  .team {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 16px;
+    margin-block-start: 24px;
+  }
+
+  @container (max-width: 1080px) {
+    .team {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  @container (max-width: 544px) {
+    .team {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @container (max-width: 336px) {
+    .team {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 
   @container (max-width: 740px) {

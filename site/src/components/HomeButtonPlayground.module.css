@@ -216,8 +216,8 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-auto-rows: minmax(76px, auto);
   gap: 1px;
-  border-block-start: 1px solid var(--border-5);
-  background: var(--border-5);
+  border-block-start: 1px solid var(--border-3);
+  background: var(--preview-control-divider, var(--border-5));
 }
 
 .cell,

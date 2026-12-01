@@ -43,10 +43,10 @@ const values = [
 ]
 const team = [
   { id: 'vlad', name: 'Vlad Korobov', description: 'Creator, maintainer and\u00a0manager of Anta' },
-  { id: 'ksenia', name: 'Ksenia Toloknova', description: 'Lead designer behind Anta\u00a0system' },
-  { id: 'leonid', name: 'Leonid Kniazev', description: 'Contributing product designer' },
-  { id: 'vehbi', name: 'Vehbi Karaagac', description: 'Software engineer\nfocused on testing', portraitScale: '-1 1' },
-  { id: 'pranav', name: 'Pranav Srivatsa', description: 'Software engineer\nfocused on table', portraitScale: '-1 1' },
+  { id: 'ksenia', name: 'Ksenia Toloknova', description: 'Lead designer behind Anta\u00a0system', portraitWidth: 295 },
+  { id: 'leonid', name: 'Leonid Kniazev', description: 'Contributing product designer', portraitWidth: 298 },
+  { id: 'vehbi', name: 'Vehbi Karaagac', description: 'Software engineer\nfocused on testing', portraitWidth: 287, portraitScale: '-1 1' },
+  { id: 'pranav', name: 'Pranav Srivatsa', description: 'Software engineer\nfocused on table', portraitWidth: 288, portraitScale: '-1 1' },
   { id: 'fernando', name: 'Fernando Oliveros', description: 'Engineering Manager\nfocused on plot', portraitHeight: 663 },
 ]
 ---
@@ -112,11 +112,12 @@ const team = [
     <section aria-labelledby="team-title">
       <h2 id="team-title">Meet the team</h2>
       <div class="team">
-        {team.map(({ id, name, description, portraitHeight, portraitScale }) => (
+        {team.map(({ id, name, description, portraitWidth, portraitHeight, portraitScale }) => (
           <HomeTeamCard
             name={name}
             portrait={`/home/team/${id}.webp`}
             description={description}
+            portraitWidth={portraitWidth}
             portraitHeight={portraitHeight}
             portraitScale={portraitScale}
           />

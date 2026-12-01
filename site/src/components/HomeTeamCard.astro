@@ -4,12 +4,13 @@ import { Card, Text } from '@antadesign/anta'
 interface Props {
   name: string
   portrait: string
+  portraitWidth?: number
   portraitHeight?: number
   description?: string
   portraitScale?: string
 }
 
-const { name, portrait, portraitHeight = 704, description, portraitScale } = Astro.props
+const { name, portrait, portraitWidth = 349, portraitHeight = 704, description, portraitScale } = Astro.props
 const hasDescription = description || Astro.slots.has('default')
 ---
 
@@ -18,7 +19,7 @@ const hasDescription = description || Astro.slots.has('default')
     <img
       src={portrait}
       alt=""
-      width="349"
+      width={portraitWidth}
       height={portraitHeight}
       loading="lazy"
       decoding="async"

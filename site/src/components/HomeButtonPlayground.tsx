@@ -46,6 +46,7 @@ interface DemoStep {
   hold?: number
 }
 
+const demoTimeScale = 3
 const previewButton = '[data-demo-preview]'
 const labelInput = '[data-demo-label]'
 const demoSteps: DemoStep[] = [
@@ -121,7 +122,7 @@ export default function HomeButtonPlayground() {
     setPreview(opening)
     setCursor(undefined)
     let index = 0
-    let timer = window.setTimeout(move, 400)
+    let timer = window.setTimeout(move, 400 * demoTimeScale)
 
     function move() {
       const step = demoSteps[index]
@@ -142,8 +143,8 @@ export default function HomeButtonPlayground() {
         setCursor({ ...point, pressed: true })
         if (step.changes) setPreview(current => ({ ...current, ...step.changes }))
         index = (index + 1) % demoSteps.length
-        timer = window.setTimeout(move, step.hold ?? 200)
-      }, 270)
+        timer = window.setTimeout(move, (step.hold ?? 200) * demoTimeScale)
+      }, 270 * demoTimeScale)
     }
 
     return () => window.clearTimeout(timer)
@@ -324,9 +325,20 @@ export default function HomeButtonPlayground() {
           className={styles.cursor}
           aria-hidden="true"
           data-pressed={cursor.pressed ? '' : undefined}
-          style={{ transform: `translate3d(${cursor.x}px, ${cursor.y}px, 0)` }}
+          style={{
+            '--demo-time-scale': demoTimeScale,
+            transform: `translate3d(${cursor.x}px, ${cursor.y}px, 0)`,
+          }}
         >
-          <span className={styles.cursorFace} />
+          <svg width="22" height="26" viewBox="0 0 22 26">
+            <path
+              d="M1.5 1.5 21 12.5 13.4 14 17.7 22.8 13.8 24.7 9.5 15.8 4 21 Z"
+              fill="black"
+              stroke="white"
+              stroke-width="1.5"
+              stroke-linejoin="round"
+            />
+          </svg>
         </div>
       )}
     </section>

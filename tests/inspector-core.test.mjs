@@ -447,11 +447,13 @@ test('jsonText refuses a symbol key, as it does undefined', () => {
 })
 
 test('jsonText stops at its character limit, so repeated references cannot blow up', () => {
+  // 40 nested [x, x] pairs are 2^40 copies; without the limit this never finishes.
   let x = [1]
   for (let i = 0; i < 40; i++) x = [x, x]
-  const started = performance.now()
-  assert.equal(core.jsonText(core.describe(x)).reason, 'Too large to copy as JSON: over 1,000,000 characters')
-  assert.ok(performance.now() - started < 5000, 'the limit bounds the work')
+  assert.equal(core.jsonText(core.describe(x), 10_000).reason, 'Too large to copy as JSON: over 10,000 characters')
+  // The default limit, reached cheaply with one long string.
+  assert.equal(core.jsonText(core.describe('a'.repeat(1_000_000))).reason, 'Too large to copy as JSON: over 1,000,000 characters')
+  assert.equal(core.jsonText(core.describe('a'.repeat(999_998))).text.length, 1_000_000)
   assert.equal(core.jsonText(core.describe([1, 2, 3]), 7).text, '[1,2,3]')
   assert.equal(core.jsonText(core.describe([1, 2, 3]), 6).reason, 'Too large to copy as JSON: over 6 characters')
   assert.equal(core.jsonText(core.describe({ key: 'value' }), 15).text, '{"key":"value"}')
@@ -1157,12 +1159,10 @@ test('search stops after a limit of rows inside repeated references, so they can
   const small = core.searchNodes(core.describe([[['needle']], [['needle']]].map((x, _, all) => all[0]), opts), /needle/)
   assert.deepEqual(small, { matches: small.matches, complete: true })
   assert.equal(small.matches.length, 2)
-  // n nested [x, x] pairs are 2^n rows; the search stops at the limit.
+  // n nested [x, x] pairs are 2^n rows; without the limit this never finishes.
   let x = ['needle']
   for (let i = 0; i < 40; i++) x = [x, x]
-  const started = performance.now()
-  const big = core.searchNodes(core.describe(x, opts), /needle/)
-  assert.ok(performance.now() - started < 5000, 'the limit bounds the work')
+  const big = core.searchNodes(core.describe(x, opts), /needle/, 1_000)
   assert.equal(big.complete, false)
   assert.ok(big.matches.length > 1, 'matches before the limit are kept')
   // Rows outside repeated references never count against it.

@@ -393,13 +393,17 @@ const team = [
 
   @container home-values (max-width: 740px) {
     .value-powerful {
+      --card-direction: row-reverse;
       grid-row: auto;
     }
 
     .value-powerful > :global(a-card-media) {
-      flex: none;
+      flex: 0 0 40%;
       min-block-size: 120px;
-      aspect-ratio: 2.4;
+    }
+
+    .value-powerful > :global(a-card-content) {
+      flex: 1;
     }
   }
 

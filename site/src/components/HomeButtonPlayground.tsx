@@ -6,6 +6,7 @@ type Priority = Extract<ButtonProps['priority'], 'primary' | 'secondary' | 'tert
 type Size = NonNullable<ButtonProps['size']>
 
 const tones = ['neutral', 'brand', 'info', 'success', 'warning', 'critical'] as const
+const backgrounds = ['bg-1', 'bg-2', 'bg-3', 'bg-4'] as const
 const icons = [
   { shape: 'check', label: 'Check' },
   { shape: 'x', label: 'Close' },
@@ -90,6 +91,7 @@ export default function HomeButtonPlayground() {
   const [mouseOver, setMouseOver] = useState(false)
   const [cursor, setCursor] = useState<{ x: number; y: number; pressed: boolean }>()
   const [preview, setPreview] = useState(opening)
+  const [background, setBackground] = useState<typeof backgrounds[number]>('bg-1')
   const [customColor, setCustomColor] = useState('#e5489d')
   const { tone, icon, trailing, label, priority, size, loading, disabled } = preview
   const updatePreview = (changes: Partial<PreviewState>) => setPreview(current => ({ ...current, ...changes }))
@@ -168,7 +170,8 @@ export default function HomeButtonPlayground() {
     }
   }, [running])
 
-  function stopForInteraction() {
+  function stopForInteraction(event: Event) {
+    if (event.target instanceof Element && event.target.closest('[data-preview-background-picker]')) return
     setPlaying(false)
   }
 
@@ -204,7 +207,23 @@ export default function HomeButtonPlayground() {
       onPointerDownCapture={stopForInteraction}
       onFocusCapture={stopForInteraction}
     >
-      <div className={styles.preview}>
+      <div className={styles.preview} style={{ '--preview-background': `var(--${background})` }}>
+        <div className={styles.backgroundPicker} role="group" aria-label="Preview background" data-preview-background-picker>
+          {backgrounds.map(surface => (
+            <Button
+              key={surface}
+              className={styles.backgroundSwatch}
+              style={{ backgroundColor: `var(--${surface})` }}
+              size="small"
+              round
+              icon="check"
+              aria-label={surface}
+              aria-pressed={surface === background}
+              title={surface}
+              onClick={() => setBackground(surface)}
+            />
+          ))}
+        </div>
         <div className={styles.stage}>
           <Button
             data-demo-preview

@@ -7,11 +7,35 @@
 }
 
 .preview {
+  position: relative;
   display: grid;
   grid-template-rows: minmax(112px, 1fr) auto;
   gap: 12px;
   min-block-size: 216px;
   padding: 14px;
+  background: var(--preview-background);
+}
+
+.backgroundPicker {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-end: 8px;
+  display: flex;
+  gap: 4px;
+}
+
+.backgroundSwatch {
+  border: 1px solid var(--border-3);
+  color: var(--text-2);
+  box-shadow: none;
+}
+
+.backgroundSwatch:is(:hover, [aria-pressed="true"]) {
+  border-color: var(--border-2);
+}
+
+.backgroundSwatch[aria-pressed="false"] :global(a-icon) {
+  visibility: hidden;
 }
 
 .cursor {

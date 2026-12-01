@@ -330,11 +330,11 @@ const team = [
   .team {
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 24px 8px;
+    gap: 24px 4px;
     margin-block-start: 24px;
   }
 
-  @container (max-width: 1080px) {
+  @container (width < 840px) {
     .team {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }

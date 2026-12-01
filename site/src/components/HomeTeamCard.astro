@@ -54,6 +54,10 @@ const hasDescription = description || Astro.slots.has('default')
     object-fit: contain;
   }
 
+  :global(.dark) .portrait img {
+    opacity: 0.9;
+  }
+
   .name {
     margin: clamp(8px, 4cqi, 16px) 0 0;
     overflow: hidden;

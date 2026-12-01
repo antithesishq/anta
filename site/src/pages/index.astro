@@ -421,4 +421,15 @@ const team = [
       min-block-size: 124px;
     }
   }
+
+  @media (width < 480px) {
+    .value-powerful {
+      --card-direction: column-reverse;
+    }
+
+    .value-powerful > :global(a-card-media) {
+      flex: none;
+      aspect-ratio: 2.4;
+    }
+  }
 </style>

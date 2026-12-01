@@ -95,6 +95,7 @@ export const to_repr = Symbol.for('anta.to-repr')
 const INACCESSIBLE: unique symbol = Symbol('inaccessible')
 type Inaccessible = typeof INACCESSIBLE
 const INACCESSIBLE_TEXT = '<inaccessible>'
+const GETTER_TEXT = '<getter>'
 
 /** Converts a path segment to a string, even when its conversion throws. @internal */
 export function safe_string(value: unknown): string {
@@ -325,7 +326,7 @@ export type Token = { text: string; type: SpanType }
 export type NodeKind =
   | 'string' | 'number' | 'bigint' | 'boolean' | 'null' | 'undefined' | 'symbol'
   | 'array' | 'typed-array' | 'set' | 'map' | 'object' | 'date' | 'error' | 'regexp' | 'function' | 'blob'
-  | 'custom' | 'circular' | 'empty-slots' | 'inaccessible' | 'map-entry'
+  | 'custom' | 'circular' | 'empty-slots' | 'inaccessible' | 'accessor' | 'map-entry'
 
 /**
  * One entry in a group. `key` is tokens for a property or string key, or a node for a non-string Map key.
@@ -623,8 +624,15 @@ class Node implements InspectNode {
       const index = +key
       const skipped = index - last - 1
       if (skipped > 0) yield { value: this.#leaf('empty-slots', [...this.path, last + 1], { type: 'index', index: last + 1 }, [{ text: empty_slots_text(skipped), type: 'empty_slot' }]) }
-      const element = guard(() => arr[index])
-      yield { value: element === INACCESSIBLE ? this.#inaccessible([...this.path, index], { type: 'index', index }) : this.#child(element, [...this.path, index], { type: 'index', index }) }
+      // Through the descriptor, as properties are read, so an accessor's getter never runs.
+      const desc = guard(() => find_descriptor(arr, key))
+      const path = [...this.path, index]
+      const at: InspectorPathSegment = { type: 'index', index }
+      yield {
+        value: desc === INACCESSIBLE ? this.#inaccessible(path, at)
+          : desc && !('value' in desc) ? this.#leaf('accessor', path, at, [{ text: GETTER_TEXT, type: 'inaccessible' }])
+          : this.#child(desc?.value, path, at),
+      }
       last = index
     }
     const length = guard(() => arr.length)
@@ -1189,6 +1197,7 @@ export type RowState = {
 
 const LEAF_KINDS: ReadonlySet<NodeKind> = new Set([
   'string', 'number', 'bigint', 'boolean', 'null', 'undefined', 'symbol', 'circular', 'empty-slots', 'inaccessible',
+  'accessor',
 ])
 
 // A string opens when it has more than one line or doesn't fit its summary.
@@ -1523,21 +1532,57 @@ export function nodeAt(root: InspectNode, key: string): InspectNode | undefined 
   return node
 }
 
+// The node `id` names and a test for the ids below it, or undefined when `id`
+// names nothing. A range, such as `r~g1~0-99`, isn't a node, and its rows keep
+// their parent's prefix (`r/0`, `r~g1~0-9`), so a range tests by position: the
+// smaller ranges within its bounds, and the subtrees of its children.
+function subtree_of(root: InspectNode, id: string): { node?: InspectNode; inside: (other: string) => boolean } | undefined {
+  const range = /^(.*)~g(\d+)~(\d+)-(\d+)$/.exec(id)
+  if (!range) {
+    const node = nodeAt(root, id)
+    return node && { node, inside: other => inside(other, id) }
+  }
+  const [, parent, part_index, first, last] = range
+  const start = Number(first)
+  const end = Number(last)
+  const part = nodeAt(root, parent)?.parts[Number(part_index)]
+  if (part?.type !== 'group' || start > end || !part.group.childAt(end)) return undefined
+  const children = new Set<string>()
+  for (let i = start; i <= end; i++) {
+    const segments = part.group.childAt(i)!.value.segments
+    children.add(parent + segmentKey(segments[segments.length - 1]))
+  }
+  const ranges = `${parent}~g${part_index}~`
+  return {
+    inside: other => {
+      if (other.startsWith(ranges)) {
+        const bounds = /^(\d+)-(\d+)$/.exec(other.slice(ranges.length))
+        return !!bounds && other !== id && start <= Number(bounds[1]) && Number(bounds[2]) <= end
+      }
+      // A child's key ends at the next step; escaped keys never hold `/` or `~`.
+      const step = other.startsWith(`${parent}/`) ? /^\/[^/~]*/.exec(other.slice(parent.length)) : null
+      return !!step && children.has(parent + step[0])
+    },
+  }
+}
+
 /**
  * Opens or closes a row and everything below it in an open set
  * (`RowState.open`), returning the new set. Opening works breadth-first, one
  * node at a time, and stops once the subtree shows `limit` rows, so one action
  * reads only what it shows; strings and cycles stay closed. Closing also closes
- * every open descendant, so reopening the row shows its children closed.
+ * every open descendant, so reopening the row shows its children closed. `id`
+ * can name a range row as well as a value's row.
  */
 export function deepOpen(root: InspectNode, state: RowState, id: string, open: boolean, limit = 500): Set<string> {
-  const result = new Set([...(state.open ?? [])].filter(other => other !== id && !inside(other, id)))
-  const node = nodeAt(root, id)
-  if (!open || !node) return result
+  const subtree = subtree_of(root, id)
+  const within = subtree?.inside ?? ((other: string) => inside(other, id))
+  const result = new Set([...(state.open ?? [])].filter(other => other !== id && !within(other)))
+  if (!open || !subtree) return result
   result.add(id)
-  if (node.kind === 'string') return result
+  if (subtree.node?.kind === 'string') return result
   for (;;) {
-    const rows = visibleRows(root, { ...state, open: result }).filter(row => inside(row.id, id))
+    const rows = visibleRows(root, { ...state, open: result }).filter(row => within(row.id))
     if (rows.length >= limit) break
     let next: Openable | undefined
     for (const row of rows) if (opens_deep(row) && (!next || row.depth < next.depth)) next = row
@@ -1649,7 +1694,7 @@ export function keyText(child: InspectChild): string | undefined {
  * `Array(3)`. Never a container's preview of its children. @internal
  */
 export function valueText(node: InspectNode): string | undefined {
-  if (node.kind === 'empty-slots' || node.kind === 'map-entry') return undefined
+  if (node.kind === 'empty-slots' || node.kind === 'map-entry' || node.kind === 'accessor') return undefined
   if (node.kind === 'string') return node.text
   return tokens_text(LEAF_KINDS.has(node.kind) ? node.summary(80) : label(node))
 }
@@ -1738,7 +1783,7 @@ export function inspectorSearch(value: unknown, matcher: InspectorMatcher, optio
  * empty slots, and reads that failed.
  */
 export function copyText(node: InspectNode, options: Options = {}): string | undefined {
-  if (node.kind === 'circular' || node.kind === 'empty-slots' || node.kind === 'inaccessible') return undefined
+  if (node.kind === 'circular' || node.kind === 'empty-slots' || node.kind === 'inaccessible' || node.kind === 'accessor') return undefined
   if (node.kind === 'string') return node.text
   // A function copies its source, from the engine's native toString, so its own toString never runs.
   if (node.kind === 'function') {
@@ -1837,7 +1882,7 @@ const KIND_NAMES: Record<NodeKind, string> = {
   'undefined': 'undefined', 'symbol': 'a symbol', 'array': 'an array', 'typed-array': 'a typed array', 'set': 'a Set',
   'map': 'a Map', 'map-entry': 'a Map entry', 'object': 'an object', 'date': 'a Date', 'error': 'an error', 'regexp': 'a RegExp',
   'function': 'a function', 'blob': 'a Blob', 'custom': 'a custom type', 'circular': 'a circular reference',
-  'empty-slots': 'an empty slot', 'inaccessible': 'an unreadable value',
+  'empty-slots': 'an empty slot', 'inaccessible': 'an unreadable value', 'accessor': 'a getter',
 }
 
 export const DEFAULT_REPR_CHAR_LIMIT = 50000

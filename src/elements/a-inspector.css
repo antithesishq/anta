@@ -192,9 +192,27 @@
     text-decoration: underline;
   }
 
-  /* The ancestor a circular row jumped to, briefly. */
+  /* The ancestor a circular row jumped to, briefly: the highlight holds, then
+     fades. Two identical animations alternate by name, so jumping to the same
+     row again restarts it; the JSX sets no timer. */
   a-inspector a-tree-item[data-revealed] > a-tree-row {
-    background-color: color-mix(in oklch, var(--text-1-brand) 22%, transparent);
+    --inspector-revealed: color-mix(in oklch, var(--text-1-brand) 22%, transparent);
+
+    animation: inspector-revealed-even 1.5s;
+  }
+
+  a-inspector a-tree-item[data-revealed="odd"] > a-tree-row {
+    animation-name: inspector-revealed-odd;
+  }
+
+  @keyframes inspector-revealed-even {
+    0%, 70% { background-color: var(--inspector-revealed); }
+    100% { background-color: transparent; }
+  }
+
+  @keyframes inspector-revealed-odd {
+    0%, 70% { background-color: var(--inspector-revealed); }
+    100% { background-color: transparent; }
   }
 
 

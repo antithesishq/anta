@@ -1,6 +1,7 @@
+import { useValueMirror } from "../anta_helpers"
 import type { BaseProps } from "../general_types"
 import { copyText, deepOpen, describe, expandToPath, inspectorPathKey, jsonText, label, matcherTest, nodeAt, openIds, searchNodes, visibleTree, type InspectNode, type InspectorMatcher, type InspectorPath, type InspectorSearchResult, type InspectTreeRow, type NodeKind, type Token } from "../inspector-core"
-import { useLayoutEffect, useMemo, useState } from "../jsx-runtime"
+import { useMemo, useState } from "../jsx-runtime"
 import { Menu } from "./Menu"
 import { MenuItemCopy } from "./MenuItemCopy"
 import { matchQueryRegex } from "./select-options"
@@ -108,10 +109,9 @@ type View = {
   /** Keys for the copy items. A new key remounts an item, which clears its ✓
    *  feedback; MenuItemCopy otherwise keeps it for two seconds, across menus. */
   copyKeys: CopyKeys
-  /** The last jump from a cycle to the row it refers to. */
+  /** The last jump from a cycle to the row it refers to. CSS highlights the
+   *  row and fades it; `n` alternates its animation so a repeat jump replays. */
   reveal: { id: string; n: number } | null
-  /** The row a jump highlights, until the highlight fades. */
-  revealed: string | null
 }
 const NO_SEARCH: InspectorSearchResult = { matches: [], complete: true }
 
@@ -126,10 +126,7 @@ const remount = (keys: CopyKeys, keep?: keyof CopyKeys): CopyKeys => ({
 // Block rows without a previewBudget render this much of a summary; CSS cuts
 // it at the row's edge.
 const BLOCK_SUMMARY_LIMIT = 300
-// How long a jump from a cycle highlights its row.
-const REVEAL_MS = 1500
 const NO_PAGES: ReadonlyMap<string, number> = new Map()
-// A row's depth from its path key: one `/` per step from the root.
 // A search step needs an event to cancel, as a click's request has.
 const revealEvent = () => new CustomEvent("statechange", { cancelable: true })
 
@@ -235,12 +232,13 @@ export const Inspector = ({
   const rowState = { style: "tree" as const, expandDepth, chunkSize, previewBudget, summaryLimit, textPageSize }
   // Open rows are path keys, so they outlive the value: replacing it keeps the
   // rows whose paths still exist open. `expandDepth` applies to the first value.
+  // Releasing `open` keeps the last keys it applied, as other controlled props do.
   const controlled = open !== undefined
-  const [internalOpen, setInternalOpen] = useState<string[]>(() => defaultOpen ?? openIds(root, rowState))
-  const openKeys = controlled ? open : internalOpen
+  const [initialOpen] = useState(() => defaultOpen ?? openIds(root, rowState))
+  const [openKeys, setInternalOpen] = useValueMirror<string[]>(open, initialOpen)
   const [pages, setPages] = useState<ReadonlyMap<string, number>>(NO_PAGES)
   // The copy menu and a cycle's jump belong to one value; a new value starts fresh.
-  const fresh: View = { root, menuRow: null, copyKeys: NO_COPY_KEYS, reveal: null, revealed: null }
+  const fresh: View = { root, menuRow: null, copyKeys: NO_COPY_KEYS, reveal: null }
   const [view, setView] = useState<View>(fresh)
   const current = view.root === root ? view : fresh
   const update = (change: (view: View) => Partial<View>) =>
@@ -249,13 +247,6 @@ export const Inspector = ({
       return { ...base, ...change(base) }
     })
 
-  // The highlight after a jump fades on its own.
-  const revealN = current.reveal?.n
-  useLayoutEffect(() => {
-    if (revealN === undefined) return
-    const timer = setTimeout(() => update(() => ({ revealed: null })), REVEAL_MS)
-    return () => clearTimeout(timer)
-  }, [revealN])
 
   // Search: the matches are recomputed when the query or the value changes.
   // `searchIndex` is the current match, null until the first step.
@@ -303,7 +294,7 @@ export const Inspector = ({
   const rows = visibleTree(current.root, state)
 
   const toItem = (row: InspectTreeRow): TreeItem => {
-    const revealed = current.revealed === row.id ? "" : undefined
+    const revealed = current.reveal?.id === row.id ? (current.reveal.n % 2 ? "odd" : "even") : undefined
     if (row.type === "more") {
       const { group } = row
       return {
@@ -351,7 +342,7 @@ export const Inspector = ({
       actions: ROW_ACTIONS,
       // A cycle jumps to the row it refers to and highlights it briefly.
       onClick: target === undefined ? undefined : () =>
-        update(({ reveal }) => ({ reveal: { id: target, n: (reveal?.n ?? 0) + 1 }, revealed: target })),
+        update(({ reveal }) => ({ reveal: { id: target, n: (reveal?.n ?? 0) + 1 } })),
       "data-type": "node",
       "data-kind": row.kind,
       "data-target": target,

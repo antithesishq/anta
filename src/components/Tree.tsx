@@ -3,7 +3,7 @@
 // renders from `options`, so it never inspects children and keeps the roving Tab
 // stop private. The `a-tree` element handles every click and key and writes no
 // DOM; this wrapper renders what it reports. See src/elements/a-tree.ts.
-import { nativeStateChange, optionPresentationAttrs } from "../anta_helpers"
+import { nativeStateChange, optionPresentationAttrs, useValueMirror } from "../anta_helpers"
 import type { ATreeItemAttributes, BaseProps, OptionPresentationProps } from "../general_types"
 import type { IconShape } from "../elements/a-icon.shapes"
 import { useId, useMemo, useRef, useState } from "../jsx-runtime"
@@ -223,8 +223,8 @@ export const Tree = ({
   ...rest
 }: TreeProps) => {
   const controlled = open !== undefined
-  const [internalOpen, setInternalOpen] = useState<string[]>(() => defaultOpen ?? NO_IDS)
-  const openIds = controlled ? open : internalOpen
+  // Releasing `open` keeps the last list it applied, as other controlled props do.
+  const [openIds, setInternalOpen] = useValueMirror<string[]>(open, defaultOpen ?? NO_IDS)
   const openSet = useMemo(() => new Set(openIds), [openIds])
   // The roving Tab stop, kept current from the element's `navigate`.
   const [active, setActive] = useState<string | null>(null)

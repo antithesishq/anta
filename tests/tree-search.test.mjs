@@ -70,3 +70,13 @@ test('hits for highlighting: every hit of a string or RegExp, the whole text for
   assert.deepEqual(queryHits('a.md', text => text.endsWith('.ts')), [])
   assert.deepEqual(queryHits('abc', null), [])
 })
+
+test('an empty Unicode match steps a whole code point, so astral text cannot hang it', () => {
+  assert.deepEqual(queryHits('😀', /(?:)/u), [])
+  assert.deepEqual(queryHits('😀', /(?:)/v), [])
+  assert.deepEqual(queryHits('a😀b', /x*/u), [])
+  assert.deepEqual(queryHits('😀ab😀', /b*/u), [[3, 4]])
+  assert.deepEqual(queryHits('😀ab😀', /a|\b/v), [[2, 3]])
+  // Without the flag, the regex works in code units and finds the same hits.
+  assert.deepEqual(queryHits('😀ab', /b*/), [[3, 4]])
+})

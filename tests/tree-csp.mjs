@@ -115,7 +115,10 @@ const jsxApp = `
     window.requestFocus = (id, n) => setFocus({ id, n })
     const [current, setCurrent] = useState(undefined)
     window.setCurrent = setCurrent
-    const state = props.controlled
+    // Releasing control drops \`open\`; the tree keeps what it last applied.
+    const [owned, setOwned] = useState(!!props.controlled)
+    window.release = () => setOwned(false)
+    const state = owned
       ? { open, onStateChange: (event, detail) => {
         window.log.push(detail)
         if (props.latest) setOpen(open => applyOpenRequest(open, detail))
@@ -653,6 +656,20 @@ for (const engine of engines) {
     await page.waitForFunction(() => !document.querySelector('a-tree-item[item-id="src/lib"]'))
     assert.equal(await page.locator('a-tree-item[item-id="src"]').getAttribute('state'), 'closed')
   })
+
+  for (const open of [['src', 'src/lib'], []]) {
+    test.fast(`${name}: releasing open=${JSON.stringify(open)} keeps it, and the tree takes over`, async t => {
+      const page = await pageFor(t, engine, { kind: 'jsx', props: { controlled: true, open } })
+      const before = await shown(page)
+      await page.evaluate(() => window.release())
+      // The uncontrolled defaultOpen (['src']) must not replace what was applied.
+      await page.waitForTimeout(50)
+      assert.deepEqual(await shown(page), before)
+      // Now uncontrolled, a click applies itself.
+      await row(page, 'src').locator('a-tree-value').click()
+      await page.waitForFunction(open => !!document.querySelector('a-tree-item[item-id="src/index.ts"]') !== open.includes('src'), open)
+    })
+  }
 
   test.fast(`${name}: closing an ancestor by its state attribute moves the cursor to it`, async t => {
     const page = await pageFor(t, engine)

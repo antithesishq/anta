@@ -52,6 +52,10 @@ test('formats objects, class instances, and inherited properties', () => {
 
 test('never calls getters', () => {
   assert.equal(repr({ get boom() { throw new Error('getter ran') } }), '{}')
+  // An array element defined by a getter shows its place without running it.
+  const array = [1, 2, 3]
+  Object.defineProperty(array, 1, { get() { throw new Error('getter ran') }, enumerable: true })
+  assert.equal(repr(array), '[1,<getter>,3]')
 })
 
 test('formats Map, Set, Error, RegExp, and typed arrays', () => {
@@ -165,7 +169,10 @@ test('prints <inaccessible> for reads that throw', () => {
   assert.equal(repr(revocable.proxy), '<inaccessible>')
   assert.equal(repr({ [core.to_repr](v) { v.span('X', 'class_name'); boom() } }), 'X<inaccessible>')
   assert.equal(repr(Object.defineProperty(pin(new Error('m')), 'message', { get: boom })), 'Error(<inaccessible>){stack:"Error: m"}')
-  assert.equal(repr(Object.defineProperty([1, 2], 1, { get: boom })), '[1,<inaccessible>]')
+  // An accessor element never runs, so it isn't a failed read; see 'never calls getters'.
+  assert.equal(repr(Object.defineProperty([1, 2], 1, { get: boom })), '[1,<getter>]')
+  // Elements and named properties both read through descriptors, so both fail.
+  assert.equal(repr(new Proxy([1, 2], { getOwnPropertyDescriptor: boom })), '[<inaccessible>]{<inaccessible>}')
   assert.equal(repr({ ok: 1, bad: new Proxy({}, { has: boom }), after: 2 }), '{ok:1,bad:<inaccessible>,after:2}')
 })
 
@@ -919,6 +926,23 @@ test('deepOpen opens and closes a whole subtree, within a cap', () => {
   assert.equal(roomy.filter(row => row.open && row.depth === 1).length, 5, 'opened rows until 30 showed')
 })
 
+test('deepOpen opens and closes a range row and everything in it', () => {
+  // 101 items show as two ranges; the range's rows keep the array's prefix.
+  const root = core.describe(Array.from({ length: 101 }, (_, i) => ({ i })))
+  const opened = core.deepOpen(root, { style: 'tree', open: new Set(['r']) }, 'r~g1~0-99', true)
+  assert.ok(opened.has('r~g1~0-99') && opened.has('r/0') && opened.has('r/99'), 'the range and its items did not open')
+  assert.ok(!opened.has('r/100') && !opened.has('r~g1~100-100'), 'the deep open left its range')
+  // Closing the range closes what's in it, and nothing past it.
+  const outside = new Set([...opened, 'r~g1~100-100', 'r/100'])
+  assert.deepEqual([...core.deepOpen(root, { style: 'tree', open: outside }, 'r~g1~0-99', false)], ['r', 'r~g1~100-100', 'r/100'])
+  // Nested ranges open, within the outer range's bounds, until the 500-row cap.
+  const big = core.describe(Array.from({ length: 1001 }, (_, i) => i))
+  const nested = [...core.deepOpen(big, { style: 'tree', open: new Set(['r']) }, 'r~g1~0-999', true)]
+  assert.deepEqual(nested, ['r', 'r~g1~0-999', 'r~g1~0-99', 'r~g1~100-199', 'r~g1~200-299', 'r~g1~300-399', 'r~g1~400-499'])
+  // A range id that names nothing opens nothing.
+  assert.deepEqual([...core.deepOpen(root, { style: 'tree', open: new Set(['r']) }, 'r~g1~0-500', true)], ['r'])
+})
+
 test('a deep open leaves nothing closed below it, within the cap', () =>
   hegel.test(tc => {
     const root = core.describe(make(tc.draw(recipes({ hostile: true }), 'recipe')).value)
@@ -1229,6 +1253,13 @@ test('search calls no getters, and a throwing proxy is inaccessible', () => {
   assert.deepEqual(searchKeys({ value, proxy }, /found/), ['r/.value/.plain value'])
   assert.equal(reads, 0)
   assert.deepEqual(searchKeys({ proxy }, /inaccessible/), ['r/.proxy value'])
+  // Array elements are read through descriptors too.
+  const array = ['found']
+  Object.defineProperty(array, 1, { get() { reads++; return 'found' }, enumerable: true })
+  assert.deepEqual(searchKeys(array, /found|getter/), ['r/0 value'])
+  assert.equal(core.jsonText(core.describe(array)).reason, 'Not JSON: contains a getter at [1]')
+  assert.equal(core.copyText(core.describe(array)), '["found",<getter>]')
+  assert.equal(reads, 0)
 })
 
 test('a global RegExp gives the same matches on every row', () => {

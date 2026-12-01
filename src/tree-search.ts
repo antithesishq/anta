@@ -57,10 +57,18 @@ export function queryHits(text: string, query: TreeSearchQuery): [number, number
   const regex = pattern.regex
   regex.lastIndex = 0
   for (let m = regex.exec(text); m; m = regex.exec(text)) {
-    if (m[0].length === 0) { regex.lastIndex++; continue }
+    if (m[0].length === 0) { regex.lastIndex = nextIndex(text, regex.lastIndex, regex); continue }
     hits.push([m.index, m.index + m[0].length])
   }
   return hits
+}
+
+// Past an empty match. A Unicode regex (`u` or `v`) snaps an index inside a
+// surrogate pair back to its start, so it steps a whole code point; one unit
+// would match the same empty string forever.
+function nextIndex(text: string, index: number, regex: RegExp): number {
+  const unicode = regex.flags.includes('u') || regex.flags.includes('v')
+  return unicode && (text.codePointAt(index) ?? 0) > 0xffff ? index + 2 : index + 1
 }
 
 /**

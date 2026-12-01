@@ -137,6 +137,9 @@ Baseline: the `repr()` export shared for the Inspector project in November 2026.
     `circular_ref[]` for the root, as the notebook did.
 30. **Copy function copies a function's source.** The Inspector's copy menu takes it from the engine's native
     `Function.prototype.toString`, so the function's own `toString` never runs. The notebook had no copy menu.
+31. **An array element defined by a getter prints `<getter>`.** Elements are read through their property descriptors,
+    as object properties are, so the getter never runs and the element keeps its place. The notebook read elements by
+    index, which ran the getter. Search never matches the element, and Copy JSON refuses it.
 
 ## Kept identical on purpose
 

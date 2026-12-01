@@ -64,6 +64,13 @@ const app = `
     const value = { big: Array.from({ length: 100000 }, (_, i) => (i === 900 || i === 50000 ? 'needle' : i)) }
     render(React.createElement(Inspector, { value, searchable: true, 'aria-label': 'Big' }), mount())
   }
+  // An Inspector whose app later stops passing \`open\`.
+  function Releasable({ open }) {
+    const [owned, setOwned] = useState(true)
+    window.release = () => setOwned(false)
+    return React.createElement(Inspector, { value: sample(), 'aria-label': 'Run', ...(owned ? { open } : {}) })
+  }
+  window.renderReleasable = open => render(React.createElement(Releasable, { open }), mount())
   // 40 nested [x, x] pairs: 2^40 rows if every copy were searched in full.
   window.renderSharedSearch = () => {
     let value = ['needle']
@@ -361,11 +368,17 @@ for (const engine of engines) {
     await press('Home', 'r')
     await press('PageDown', 'r/.self')
     // Enter on a cycle reveals its ancestor, makes it the active row, and
-    // highlights it briefly.
+    // highlights it briefly. CSS fades the highlight; a second jump replays it.
+    const highlight = () => page.locator('a-tree-item[item-id="r"] > a-tree-row')
+      .evaluate(row => row.getAnimations().map(animation => animation.animationName))
     await press('Enter', 'r')
     assert.equal(await page.locator('a-tree-item[item-id="r"][data-revealed]').count(), 1, 'the revealed row is not highlighted')
     assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('item-id')), 'r', 'the reveal did not move focus')
-    await until(page, async () => await page.locator('a-tree-item[data-revealed]').count() === 0, 'the highlight never faded')
+    assert.deepEqual(await highlight(), ['inspector-revealed-odd'])
+    await until(page, async () => (await highlight()).length === 0, 'the highlight never faded')
+    await press('End', 'r/.self')
+    await press('Enter', 'r')
+    assert.deepEqual(await highlight(), ['inspector-revealed-even'], 'a second jump did not replay the highlight')
     await page.keyboard.press(' ')
     await until(page, async () => (await ids(page)).length === 1, 'Space did not close the root')
     await press('ArrowUp', 'r')
@@ -500,6 +513,21 @@ for (const engine of engines) {
     // The open menu sits below r/.results, so right-click a row above it.
     await openMenu('r/.name')
     assert.deepEqual(await green(), [], 'feedback carried into the menu for another row')
+  })
+
+  test.fast(`${name}: Alt+click and Alt+Enter on a range row open and close everything in it`, async t => {
+    const page = await pageFor(t, engine)
+    await renderInspector(page, { value: Array.from({ length: 7 }, (_, i) => ({ i })), chunkSize: 6 })
+    await until(page, async () => (await ids(page)).includes('r~g1~0-5'), 'the list did not show its ranges')
+    await page.locator(rowText('r~g1~0-5')).click({ modifiers: ['Alt'] })
+    await until(page, async () => (await ids(page)).includes('r/5/.i'), 'Alt+click on a range did not open its items')
+    assert.equal(await isOpen(page, 'r~g1~6-6'), false, 'the deep open left its range')
+    await page.locator('a-tree-item[item-id="r~g1~0-5"]').focus()
+    await page.keyboard.press('Alt+Enter')
+    await until(page, async () => !(await ids(page)).includes('r/0'), 'Alt+Enter on a range did not close it')
+    await page.keyboard.press('ArrowRight')
+    await until(page, () => isOpen(page, 'r~g1~0-5'), 'Right did not reopen the range')
+    assert.equal(await isOpen(page, 'r/0'), false, 'a deep close leaves the range\'s items closed')
   })
 
   test.fast(`${name}: Alt+click and Alt+Enter open and close a whole subtree`, async t => {
@@ -904,6 +932,18 @@ for (const engine of engines) {
     // The closed row reads `Box {box: 1}`: its type matched, and `box` inside is its child's own match.
     assert.deepEqual(await marks(page, 'r/.x'), ['Box'])
   })
+
+  for (const open of [['r', 'r/.results'], []]) {
+    test.fast(`${name}: releasing open=${JSON.stringify(open)} keeps the rows it opened`, async t => {
+      const page = await pageFor(t, engine)
+      await page.evaluate(open => window.renderReleasable(open), open)
+      const before = await ids(page)
+      await page.evaluate(() => window.release())
+      // expandDepth's default would open the root's children; the applied keys win.
+      await page.waitForTimeout(50)
+      assert.deepEqual(await ids(page), before)
+    })
+  }
 
   test.fast(`${name}: search stops early on heavily repeated references, and says so`, async t => {
     const page = await pageFor(t, engine)

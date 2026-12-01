@@ -20,7 +20,9 @@ before(async () => {
         export { Button } from './src/components/Button';
         export { ButtonCopy } from './src/components/ButtonCopy';
         export { MenuItemCopy } from './src/components/MenuItemCopy';
-        export { useCopyElementProps } from './src/components/copy-props';`,
+        export { useCopyElementProps } from './src/components/copy-props';
+        export { Inspector } from './src/components/Inspector';
+        export { Tree } from './src/components/Tree';`,
       resolveDir: process.cwd(),
     },
     bundle: true, write: false, platform: 'node', format: 'cjs',
@@ -45,6 +47,22 @@ for (const browserShim of [false, true]) test(`Copy presets support state/memo-o
     runtime.configure(h, undefined, {useState: initial => [initial, () => {}], useMemo: factory => factory()})
     assert.equal(runtime.ButtonCopy({copy:'Value',label:'Copy'}).type, 'a-button')
     assert.equal(runtime.MenuItemCopy({copy:'Value',label:'Copy'}).type, 'a-menu-item')
+  } finally { if (browserShim) delete globalThis.window }
+})
+
+for (const browserShim of [false, true]) test(`Tree and Inspector render without lifecycle hooks (window shim: ${browserShim})`, () => {
+  if (browserShim) globalThis.window = {}
+  try {
+    let id = 0
+    runtime.configure(h, undefined, {
+      useState: initial => [typeof initial === 'function' ? initial() : initial, () => {}],
+      useMemo: factory => factory(), useRef: current => ({ current }), useId: () => `id${++id}`,
+    })
+    const cycle = { name: 'run' }
+    cycle.self = cycle
+    assert.equal(runtime.Inspector({ value: 1, 'aria-label': 'One' }).type, 'a-inspector')
+    assert.equal(runtime.Inspector({ value: cycle, searchable: true, 'aria-label': 'Run' }).type, 'a-inspector')
+    assert.equal(runtime.Tree({ items: [{ id: 'a', label: 'A', children: [] }], 'aria-label': 'Files' }).type, 'a-tree')
   } finally { if (browserShim) delete globalThis.window }
 })
 

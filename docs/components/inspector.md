@@ -484,6 +484,8 @@ An error shows its name and message, and opens to its `cause`, the inner
 `errors` of an `AggregateError`, and its `stack`. Summaries leave the stack out.
 A value that contains itself shows `Circular Ref(...)`; select it to jump to the
 row it refers to. An object that appears in several places opens in each.
+Getters never run: an object leaves out its getter properties, and an array
+element defined by a getter shows `<getter>`.
 
 ```tsx
 import { Inspector } from '@antadesign/anta'

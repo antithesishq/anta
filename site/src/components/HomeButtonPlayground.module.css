@@ -16,11 +16,23 @@
   background: var(--preview-background);
 }
 
-.backgroundPicker {
+.previewHeader {
   position: absolute;
   inset-block-start: 8px;
-  inset-inline-end: 8px;
+  inset-inline: 14px 8px;
   display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.previewLabel {
+  color: var(--text-5);
+}
+
+.backgroundPicker {
+  display: flex;
+  flex: 0 0 auto;
   gap: 4px;
 }
 

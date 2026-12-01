@@ -1,4 +1,4 @@
-import { Button, Icon, Input, Switch, Tabs, type ButtonProps, type IconProps, type TabOption } from '@antadesign/anta'
+import { Button, Icon, Input, Switch, Tabs, Text, type ButtonProps, type IconProps, type TabOption } from '@antadesign/anta'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import styles from './HomeButtonPlayground.module.css'
 
@@ -208,21 +208,24 @@ export default function HomeButtonPlayground() {
       onFocusCapture={stopForInteraction}
     >
       <div className={styles.preview} style={{ '--preview-background': `var(--${background})` }}>
-        <div className={styles.backgroundPicker} role="group" aria-label="Preview background" data-preview-background-picker>
-          {backgrounds.map(surface => (
-            <Button
-              key={surface}
-              className={styles.backgroundSwatch}
-              style={{ backgroundColor: `var(--${surface})` }}
-              size="small"
-              round
-              icon="check"
-              aria-label={surface}
-              aria-pressed={surface === background}
-              title={surface}
-              onClick={() => setBackground(surface)}
-            />
-          ))}
+        <div className={styles.previewHeader}>
+          <Text className={styles.previewLabel} size="small" priority="quaternary" aria-disabled="true">Button demo · key options</Text>
+          <div className={styles.backgroundPicker} role="group" aria-label="Preview background" data-preview-background-picker>
+            {backgrounds.map(surface => (
+              <Button
+                key={surface}
+                className={styles.backgroundSwatch}
+                style={{ backgroundColor: `var(--${surface})` }}
+                size="small"
+                round
+                icon="check"
+                aria-label={surface}
+                aria-pressed={surface === background}
+                title={surface}
+                onClick={() => setBackground(surface)}
+              />
+            ))}
+          </div>
         </div>
         <div className={styles.stage}>
           <Button

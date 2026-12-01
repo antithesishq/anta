@@ -101,6 +101,8 @@ export default function HomeButtonPlayground() {
     const element = root.current
     if (!element) return
 
+    setMouseOver(matchMedia('(any-hover: hover)').matches && element.matches(':hover'))
+
     const motion = matchMedia('(prefers-reduced-motion: reduce)')
     const respectMotion = () => {
       if (motion.matches) setPlaying(false)
@@ -134,10 +136,17 @@ export default function HomeButtonPlayground() {
       highlighted?.removeAttribute('data-demo-interaction')
       const index = nextStep.current ?? 0
       nextStep.current = index
+      const following = (index + 1) % demoSteps.length
       const step = demoSteps[index]
       const target = element?.querySelector<HTMLElement>(step.target)
       const bounds = element?.getBoundingClientRect()
-      if (!target || !bounds) return
+      if (!bounds) return
+      if (!target) {
+        setCursor(undefined)
+        nextStep.current = following
+        timer = window.setTimeout(move, cursorTravel)
+        return
+      }
 
       const rect = target.getBoundingClientRect()
       let x = rect.left + rect.width / 2
@@ -157,7 +166,7 @@ export default function HomeButtonPlayground() {
           timer = window.setTimeout(() => {
             target.setAttribute('data-demo-interaction', 'hover')
             if (step.changes) setPreview(current => ({ ...current, ...step.changes }))
-            nextStep.current = (index + 1) % demoSteps.length
+            nextStep.current = following
             timer = window.setTimeout(move, (step.hold ?? 200) * demoTimeScale - hoverTime - pressTime)
           }, pressTime)
         }, hoverTime)

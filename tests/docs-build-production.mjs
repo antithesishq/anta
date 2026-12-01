@@ -447,6 +447,7 @@ for (const engine of engines) {
     await page.goto('https://anta.test/')
     const playground = page.getByRole('region', { name: 'Button playground' })
     await page.locator('astro-island:not([ssr])').filter({ has: playground }).waitFor()
+    assert.equal(await page.locator('.hero-actions').getByRole('button', { name: 'GitHub' }).getAttribute('href'), 'https://github.com/antithesishq/anta')
     const code = playground.locator('code')
     const preview = playground.getByRole('button', { name: 'Preview button', exact: true })
     assert.match(await code.textContent(), /tone="neutral".*size="medium".*icon="send"/)
@@ -499,6 +500,46 @@ for (const engine of engines) {
     assert.match(await code.textContent(), /tone="#2345ab".*label="Save &quot;this&quot; &amp; .* disabled/)
     assert.ok(await code.evaluate(element => getComputedStyle(element).textOverflow === 'ellipsis'
       && element.scrollWidth > element.clientWidth))
+    assert.deepEqual(errors, [])
+  })
+
+  if (engine === chromium) test('chromium: homepage autoplay waits for a resting pointer', async t => {
+    const { page, errors } = await productionPage(t, engine, { viewport: { width: 1440, height: 900 } })
+    const hydration = Promise.withResolvers()
+    await page.route('**/_astro/HomeButtonPlayground.*.js', async route => {
+      await hydration.promise
+      await route.fallback()
+    })
+    await page.goto('https://anta.test/', { waitUntil: 'commit' })
+    const playground = page.getByRole('region', { name: 'Button playground' })
+    try {
+      await playground.hover({ position: { x: 20, y: 40 } })
+      assert.equal(await page.locator('astro-island[ssr]').filter({ has: playground }).count(), 1)
+      assert.equal(await playground.evaluate(node => node.matches(':hover')), true)
+    } finally {
+      hydration.resolve()
+    }
+    await page.locator('astro-island:not([ssr])').filter({ has: playground }).waitFor()
+    const cursor = playground.locator('[aria-hidden="true"][class*="cursor"]')
+
+    await assert.rejects(cursor.waitFor({ timeout: 2000 }), { name: 'TimeoutError' })
+    await page.mouse.move(0, 0)
+    await cursor.waitFor()
+    assert.deepEqual(errors, [])
+  })
+
+  test(`${engine.name()}: homepage autoplay skips missing controls`, async t => {
+    const { page, errors } = await productionPage(t, engine, { viewport: { width: 1440, height: 900 } })
+    await page.goto('https://anta.test/')
+    const playground = page.getByRole('region', { name: 'Button playground' })
+    const cursor = playground.locator('[aria-hidden="true"][class*="cursor"]')
+    await cursor.waitFor()
+    await playground.locator('[data-demo-label]').evaluate(input => input.removeAttribute('data-demo-label'))
+    await cursor.waitFor({ state: 'hidden' })
+    await page.waitForFunction(() =>
+      document.querySelector('[aria-label="Button playground"] code')?.textContent.includes('priority="tertiary"'),
+    )
+    assert.doesNotMatch(await playground.locator('code').textContent(), /Save draft/)
     assert.deepEqual(errors, [])
   })
 

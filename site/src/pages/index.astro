@@ -69,7 +69,7 @@ const team = [
             round
             label="Explore components"
           />
-          <Button href="https://github.com/antadesign/anta" priority="secondary" size="large" round label="GitHub" icon="github-logo" />
+          <Button href="https://github.com/antithesishq/anta" priority="secondary" size="large" round label="GitHub" icon="github-logo" />
         </div>
       </div>
       <HomeButtonPlayground client:load />
@@ -249,18 +249,24 @@ const team = [
     --card-padding: 20px;
     --card-header-nudge: 0px;
     min-block-size: 156px;
+    font-size: clamp(18px, 1.85cqi, 24px);
+  }
+
+  .value > :global(a-card-content) {
+    font-size: inherit;
   }
 
   .value :global(a-card-body) {
     flex: 0 0 auto;
     color: var(--text-3);
+    font-size: var(--font-size-medium);
     overflow-wrap: break-word;
     text-wrap: balance;
   }
 
   .value h3 {
     color: var(--text-1);
-    font: 500 clamp(18px, 1.55vw, 24px) / 1.2 var(--sans-serif);
+    font: 500 1em / 1.2 var(--sans-serif);
   }
 
   .value > :global(a-card-media) {

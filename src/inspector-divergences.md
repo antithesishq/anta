@@ -142,6 +142,10 @@ Baseline: the `repr()` export shared for the Inspector project in November 2026.
 31. **An array element defined by a getter prints `<getter>`.** Elements are read through their property descriptors,
     as object properties are, so the getter never runs and the element keeps its place. The notebook read elements by
     index, which ran the getter. Search never matches the element, and Copy JSON refuses it.
+32. **A custom type's `iterable_like` list opens a page at a time in the Inspector.** The list may come from a generator
+    that never ends, so the Inspector never reads it to the end: an open list shows `chunkSize` items, then a Show more
+    row, instead of ranges. Search covers the pages shown, and Copy stops at 1,000,000 characters. `repr()` is unchanged
+    and writes the list up to `char_limit`, as the notebook did.
 
 ## Kept identical on purpose
 

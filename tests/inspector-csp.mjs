@@ -25,7 +25,7 @@ const app = `
   import { render } from 'preact'
   import { Inspector } from '${source}/components/Inspector'
   import { Tree } from '${source}/components/Tree'
-  import { describe, visibleTree, openIds, deepOpen, inspectorExpandToPath } from '${source}/inspector-core'
+  import { describe, visibleTree, openIds, deepOpen, inspectorExpandToPath, to_repr } from '${source}/inspector-core'
   import { inspectorKinds, rootPrimitives } from '${fixtures}/inspector/kinds'
 
   function sample() {
@@ -71,6 +71,12 @@ const app = `
     return React.createElement(Inspector, { value: sample(), 'aria-label': 'Run', ...(owned ? { open } : {}) })
   }
   window.renderReleasable = open => render(React.createElement(Releasable, { open }), mount())
+  // A custom type whose list never ends.
+  window.renderStream = () => {
+    function* endless() { for (let i = 0; ; i++) yield i }
+    class Stream { [to_repr](v) { v.iterable_like('Stream', endless()) } }
+    render(React.createElement(Inspector, { value: new Stream(), searchable: true, chunkSize: 10, 'aria-label': 'Stream' }), mount())
+  }
   // 40 nested [x, x] pairs: 2^40 rows if every copy were searched in full.
   window.renderSharedSearch = () => {
     let value = ['needle']
@@ -944,6 +950,17 @@ for (const engine of engines) {
       assert.deepEqual(await ids(page), before)
     })
   }
+
+  test.fast(`${name}: a custom list that never ends shows a page at a time, and search says more may follow`, async t => {
+    const page = await pageFor(t, engine)
+    await page.evaluate(() => window.renderStream())
+    const items = async () => (await ids(page)).filter(id => id.startsWith('r/(1.')).length
+    await until(page, async () => await items() === 10, 'the first page did not show')
+    await page.locator('a-tree-item[item-id="r~g1+"] > a-tree-row').click()
+    await until(page, async () => await items() === 20, 'Show more did not add a page')
+    await searchField(page).fill('1')
+    await until(page, async () => /^[\d,]+\+ matches$/.test(await countText(page)), `count is ${await countText(page)}`)
+  })
 
   test.fast(`${name}: search stops early on heavily repeated references, and says so`, async t => {
     const page = await pageFor(t, engine)

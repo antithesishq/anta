@@ -474,16 +474,26 @@ export class InspectGroup {
   readonly close: string
   /** Omit the brackets when there are no children, as for extra properties on an array. */
   readonly hideWhenEmpty: boolean
+  /** The children come from an iterable of unknown length, such as a custom
+   *  type's `iterable_like`, which may never end. Such a group is shown a page
+   *  at a time and never counted. */
+  readonly paged: boolean
   #source: () => Iterator<InspectChild>
   #iterator: Iterator<InspectChild> | undefined
   #cache: InspectChild[] = []
   #done = false
 
-  constructor(open: string, close: string, hideWhenEmpty: boolean, source: () => Iterator<InspectChild>) {
+  constructor(open: string, close: string, hideWhenEmpty: boolean, source: () => Iterator<InspectChild>, paged = false) {
     this.open = open
     this.close = close
     this.hideWhenEmpty = hideWhenEmpty
+    this.paged = paged
     this.#source = source
+  }
+
+  /** How many children have been read so far, without reading more. */
+  read(): number {
+    return this.#cache.length
   }
 
   /** The child at `index`, reading only as far as needed. */
@@ -501,7 +511,8 @@ export class InspectGroup {
     return this.#cache[index]
   }
 
-  /** How many children the group has. Reads them all, once; they're cached. */
+  /** How many children the group has. Reads them all, once; they're cached.
+   *  Never call it on a `paged` group, which may not end. */
   count(): number {
     let n = this.#cache.length
     while (this.childAt(n) !== undefined) n++
@@ -736,8 +747,8 @@ class Node implements InspectNode {
     }
   }
 
-  #group(open: string, close: string, source: () => Iterator<InspectChild>, hide_when_empty = false): InspectPart {
-    return { type: 'group', group: new InspectGroup(open, close, hide_when_empty, source) }
+  #group(open: string, close: string, source: () => Iterator<InspectChild>, hide_when_empty = false, paged = false): InspectPart {
+    return { type: 'group', group: new InspectGroup(open, close, hide_when_empty, source, paged) }
   }
   #keyable(it: object, skip_indices = false): InspectPart {
     return this.#group('{', '}', () => this.#properties(it, true, skip_indices), true)
@@ -959,7 +970,8 @@ class Node implements InspectNode {
       iterable_like(name, iter) {
         tokens().push({ text: name, type: 'class_name' })
         const part = parts.length
-        parts.push(node.#group('[', ']', () => node.#elements(iter, index => ({ type: 'part', part, index }))))
+        // An iterable may never end, so it's shown a page at a time.
+        parts.push(node.#group('[', ']', () => node.#elements(iter, index => ({ type: 'part', part, index })), false, true))
       },
       get stopped() { return false },
     }
@@ -1169,7 +1181,9 @@ export type RowState = {
   /**
    * A group with more children than this shows them in ranges of `chunkSize`.
    * Ranges nest by tens until a level has at most 10: 100,000 children show as
-   * ranges of 10,000, then 1,000, then 100. Defaults to 100.
+   * ranges of 10,000, then 1,000, then 100. Defaults to 100. A custom type's
+   * `iterable_like` list, which may not end, shows this many items per page
+   * instead.
    */
   chunkSize?: number
   /** Characters per page of an open string. Defaults to 5,000. */
@@ -1260,6 +1274,11 @@ export function label(node: InspectNode): Token[] {
   }
 }
 
+/** Items per page of a `paged` group: `chunkSize`, or 100 when it has no limit. @internal */
+export function paged_page_size(chunk_size: number): number {
+  return Number.isFinite(chunk_size) && chunk_size >= 1 ? Math.floor(chunk_size) : 100
+}
+
 /**
  * The range sizes a group of `length` children shows, largest first: none when
  * it fits in one range, else ranges of `chunkSize` times a power of ten, the
@@ -1299,6 +1318,7 @@ export function visibleRows(root: InspectNode, state: RowState = {}): InspectRow
   const expand_depth = state.expandDepth ?? 0
   const pages = state.pages ?? new Map<string, number>()
   const chunk_size = state.chunkSize ?? 100
+  const page_size = paged_page_size(chunk_size)
   const text_page_size = state.textPageSize ?? 5000
   const budget = state.previewBudget ?? 80
   const summary_limit = state.summaryLimit ?? budget
@@ -1396,6 +1416,21 @@ export function visibleRows(root: InspectNode, state: RowState = {}): InspectRow
         append(open_token)
         line = undefined
         const group_id = `${id}~g${p}`
+        if (group.paged) {
+          // A page at a time, then a row that shows the next page.
+          const { items, more } = group.children(0, Math.max(1, pages.get(group_id) ?? 1) * page_size)
+          items.forEach((child, i) => {
+            const segments = child.value.segments
+            visit(child.value, id + segmentKey(segments[segments.length - 1]), depth + 1, key_of(child), inner, child_path_text(node, path_text, child))
+            if (!tree && (more || i < items.length - 1)) {
+              const last = rows.at(-1)!
+              if (last.type !== 'more' && last.type !== 'chunk') last.tokens.push({ text: ',', type: 'comma' })
+            }
+          })
+          if (more) rows.push({ type: 'more', id: `${group_id}+`, depth: depth + 1, group: group_id, shown: items.length, unit: 'children' })
+          append(close_token)
+          return
+        }
         const length = group.count()
         const levels = chunkLevels(length, chunk_size)
         // Children `start`..`end` at `level`: the children themselves, or
@@ -1502,7 +1537,9 @@ function* child_nodes(node: InspectNode): Generator<InspectNode> {
   for (const part of node.parts) {
     if (part.type === 'value') yield part.node
     else if (part.type === 'group') {
-      for (let i = 0; ; i++) {
+      // A paged group may not end: only the children shown so far have keys.
+      const end = part.group.paged ? part.group.read() : Infinity
+      for (let i = 0; i < end; i++) {
         const child = part.group.childAt(i)
         if (!child) break
         yield child.value
@@ -1629,6 +1666,14 @@ export function expandToPath(root: InspectNode, open: readonly string[], path: I
         return
       }
       if (part.type !== 'group') return
+      // A paged group may not end, so look up the one place its step names;
+      // it has no ranges. Show its page with `RowState.pages`.
+      if (part.group.paged) {
+        if (segment.type !== 'part' || segment.part !== p) return
+        const child = part.group.childAt(segment.index)
+        if (child && segmentKey(child.value.segments[child.value.segments.length - 1]) === step) next = child.value
+        return
+      }
       for (let position = 0; ; position++) {
         const child = part.group.childAt(position)
         if (!child) return
@@ -1660,6 +1705,9 @@ export type SearchOptions = {
   numericBase?: Options['numeric_base']
   /** List symbol-keyed properties, as the Inspector does. Defaults to true. */
   symbolKeys?: boolean
+  /** The Inspector's `chunkSize`, which sets the page of a custom type's list
+   *  that's searched. Defaults to 100. */
+  chunkSize?: number
 }
 
 /** A matcher as a test. A RegExp's `g` and `y` flags are dropped, so repeated tests don't depend on `lastIndex`. @internal */
@@ -1702,8 +1750,9 @@ export function valueText(node: InspectNode): string | undefined {
 export type InspectorSearchResult = {
   /** The matching rows, in the order the Inspector shows them fully open. */
   matches: InspectorMatch[]
-  /** False when the search stopped early at its limit on repeated references,
-   *  so more matches may exist past `matches`. */
+  /** False when more matches may exist past `matches`: the search stopped at
+   *  its limit on repeated references, or a custom type's list has items past
+   *  the pages shown, which the search doesn't read. */
   complete: boolean
 }
 
@@ -1715,20 +1764,27 @@ export const REPEAT_SEARCH_LIMIT = 50_000
  * are cached in their groups, so the Inspector shares them with its rows.
  * `complete` is false when the search stopped at `limit`. @internal
  */
-export function searchNodes(root: InspectNode, matcher: InspectorMatcher, limit = REPEAT_SEARCH_LIMIT): InspectorSearchResult {
+export function searchNodes(
+  root: InspectNode, matcher: InspectorMatcher, limit = REPEAT_SEARCH_LIMIT,
+  view: { pages?: ReadonlyMap<string, number>; chunkSize?: number } = {},
+): InspectorSearchResult {
   const test = matcherTest(matcher)
   const matches: InspectorMatch[] = []
+  const pages = view.pages ?? new Map<string, number>()
+  const page_size = paged_page_size(view.chunkSize ?? 100)
   // A cycle comes back as a `circular` node, which has no children, so the
   // walk ends there. A repeated reference is searched where each copy appears,
   // as the rows show it, but n nested `[x, x]` pairs make 2^n rows. Rows inside
   // a second or later copy count against `limit`, and the search stops there.
   const seen = new Set<object>()
   let budget = limit
-  let complete = true
+  let stopped = false
+  // A paged group with items past its shown pages leaves the search partial.
+  let partial = false
   const visit = (node: InspectNode, key: string | undefined, repeat: boolean) => {
-    if (!complete) return
+    if (stopped) return
     if (repeat && --budget < 0) {
-      complete = false
+      stopped = true
       return
     }
     if (key !== undefined && test(key)) matches.push({ path: node.segments, field: 'key' })
@@ -1743,19 +1799,25 @@ export function searchNodes(root: InspectNode, matcher: InspectorMatcher, limit 
       if (seen.has(identity)) inner = true
       else seen.add(identity)
     }
-    for (const part of node.parts) {
+    node.parts.forEach((part, p) => {
       if (part.type === 'value') visit(part.node, undefined, inner)
-      else if (part.type === 'group') {
+      else if (part.type === 'group' && part.group.paged) {
+        // Only the pages shown, as the rows have them: the list may not end.
+        const shown = Math.max(1, pages.get(`${inspectorPathKey(node.segments)}~g${p}`) ?? 1) * page_size
+        const { items, more } = part.group.children(0, shown)
+        for (const child of items) visit(child.value, keyText(child), inner)
+        if (more) partial = true
+      } else if (part.type === 'group') {
         for (let i = 0; ; i++) {
           const child = part.group.childAt(i)
           if (!child) break
           visit(child.value, keyText(child), inner)
         }
       }
-    }
+    })
   }
   visit(root, undefined, false)
-  return { matches, complete }
+  return { matches, complete: !stopped && !partial }
 }
 
 /**
@@ -1768,32 +1830,41 @@ export function searchNodes(root: InspectNode, matcher: InspectorMatcher, limit 
  * search down its branch, and a repeated reference is searched where each copy
  * appears. Rows inside a second or later copy are limited to 50,000; past
  * that, the search stops with the matches found so far and `complete: false`,
- * so a value that repeats the same object many times can't hang it. Pass
- * `!complete` as `TreeSearchBar`'s `partial`. Getters are never called. Open a match's ancestors with
- * `inspectorExpandToPath`.
+ * so a value that repeats the same object many times can't hang it. A custom
+ * type's `iterable_like` list may never end, so only its first page, of
+ * `chunkSize` items, is searched, and `complete` is false when more follow.
+ * Pass `!complete` as `TreeSearchBar`'s `partial`. Getters are never called.
+ * Open a match's ancestors with `inspectorExpandToPath`.
  */
 export function inspectorSearch(value: unknown, matcher: InspectorMatcher, options: SearchOptions = {}): InspectorSearchResult {
-  return searchNodes(describe(value, { numeric_base: options.numericBase, symbol_keys: options.symbolKeys ?? true, iterator_labels: true, map_entry_rows: true, function_labels: true, cycle_labels: true }), matcher)
-}
-
-/**
- * The text to copy for a node: a string's raw text, or the full `repr()` text
- * of anything else. Undefined for nodes with no value of their own: cycles,
- * empty slots, and reads that failed.
- */
-export function copyText(node: InspectNode, options: Options = {}): string | undefined {
-  if (node.kind === 'circular' || node.kind === 'empty-slots' || node.kind === 'inaccessible' || node.kind === 'accessor') return undefined
-  if (node.kind === 'string') return node.text
-  // A function copies its source, from the engine's native toString, so its own toString never runs.
-  if (node.kind === 'function') {
-    const source = guard(() => function_to_string.call(Node.primitive(node)))
-    return typeof source === 'string' ? source : undefined
-  }
-  return serialize(node, { ...options, char_limit: Infinity }).map(token => token.text).join('')
+  return searchNodes(describe(value, { numeric_base: options.numericBase, symbol_keys: options.symbolKeys ?? true, iterator_labels: true, map_entry_rows: true, function_labels: true, cycle_labels: true }), matcher, undefined, { chunkSize: options.chunkSize })
 }
 
 /** The longest JSON `jsonText` builds, in characters. @internal */
 export const JSON_CHAR_LIMIT = 1_000_000
+
+/** The longest text `copyText` builds, in characters. @internal */
+export const COPY_CHAR_LIMIT = 1_000_000
+
+/**
+ * The text to copy for a node: a string's raw text, or the full `repr()` text
+ * of anything else, or the reason it can't be: longer than `limit`, as a
+ * custom type's list that never ends would be. Undefined for nodes with no
+ * value of their own: cycles, empty slots, getters, and reads that failed.
+ */
+export function copyText(node: InspectNode, options: Options = {}, limit = COPY_CHAR_LIMIT): { text: string } | { reason: string } | undefined {
+  if (node.kind === 'circular' || node.kind === 'empty-slots' || node.kind === 'inaccessible' || node.kind === 'accessor') return undefined
+  if (node.kind === 'string') return { text: node.text! }
+  // A function copies its source, from the engine's native toString, so its own toString never runs.
+  if (node.kind === 'function') {
+    const source = guard(() => function_to_string.call(Node.primitive(node)))
+    return typeof source === 'string' ? { text: source } : undefined
+  }
+  // Within the limit, so a list that never ends stops; one cut short ends in an ellipsis.
+  const tokens = serialize(node, { ...options, char_limit: limit })
+  if (tokens.at(-1)?.type === 'ellipsis') return { reason: `Too large to copy: over ${limit.toLocaleString('en-US')} characters` }
+  return { text: tokens.map(token => token.text).join('') }
+}
 
 /**
  * A node as compact JSON, or the reason it can't be: the first part that isn't

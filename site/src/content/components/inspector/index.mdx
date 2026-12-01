@@ -798,6 +798,11 @@ or show a domain value in its familiar form.
 | `span(text, type)` | One piece of text in a token color, such as `'number'` | `1m 32.5s` |
 | `visit(value)` | Another value, shown like any other | |
 
+A list from `iterable_like` can come from a generator that never ends, so it
+opens a page of `chunkSize` items at a time, with a **Show more** row for the
+next page, instead of ranges. Search covers the pages shown, and its count
+shows `+` while more may follow. **Copy** stops at 1,000,000 characters.
+
 A method that throws shows `<inaccessible>`. The key is
 `Symbol.for('anta.to-repr')`, so separately loaded copies of Anta recognize the
 same method.

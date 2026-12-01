@@ -42,7 +42,9 @@ export interface InspectorProps extends Omit<BaseProps, "children"> {
   /** An array, object, Map, or Set with more children than this shows them
    *  in ranges, such as `[0…99]`, that open like any row. Ranges nest by tens
    *  until a level has at most 10: 100,000 items show as ranges of 10,000,
-   *  then 1,000, then 100. A range reads its children only when it opens.
+   *  then 1,000, then 100. A range reads its children only when it opens. A
+   *  custom type's `iterable_like` list, which may never end, shows this many
+   *  items a page at a time instead.
    *  @defaultValue 100 */
   chunkSize?: number
   /** Characters in a closed row's one-line summary, counting the space after
@@ -260,7 +262,11 @@ export const Inspector = ({
     () => !searchable || !query.trim() ? null : searchMatcher ? searchMatcher(query) : matchQueryRegex(query),
     [searchable, query, searchMatcher],
   )
-  const search = useMemo(() => matcher ? searchNodes(root, matcher) : NO_SEARCH, [root, matcher])
+  // A custom type's list is searched only as far as its pages are shown.
+  const search = useMemo(
+    () => matcher ? searchNodes(root, matcher, undefined, { pages, chunkSize }) : NO_SEARCH,
+    [root, matcher, pages, chunkSize],
+  )
   const matches = search.matches
   const matchFields = useMemo(
     () => new Map(matches.map(match => [inspectorPathKey(match.path), match.field])),
@@ -430,8 +436,9 @@ export const Inspector = ({
         <MenuItemCopy
           key={`value-${current.copyKeys.value}`}
           label={menuNode ? copyLabel(menuNode.kind) : "Copy value"}
-          copy={valueText ?? ""}
-          disabled={waiting || valueText === undefined}
+          copy={valueText && "text" in valueText ? valueText.text : ""}
+          disabled={waiting || !valueText || "reason" in valueText}
+          hint={valueText && "reason" in valueText ? valueText.reason : undefined}
           onCopied={() => update(({ copyKeys }) => ({ copyKeys: remount(copyKeys, "value") }))}
         />
         <MenuItemCopy

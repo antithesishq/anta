@@ -870,21 +870,21 @@ test('copy text is a string\'s raw text, or the whole repr of anything else', ()
   value.self = value
   const root = core.describe(value)
   const rows = tree(value, { expandDepth: 2 })
-  const copy = label => core.copyText(core.nodeAt(root, rows.find(row => line(row).startsWith(label)).id))
+  const copy = label => core.copyText(core.nodeAt(root, rows.find(row => line(row).startsWith(label)).id))?.text
   assert.equal(copy('log:'), 'a\n"b"')
   assert.equal(copy('n:'), '42')
   assert.equal(copy('list:'), '[1,{x:2}]')
   assert.equal(copy('error:'), 'Error("m"){stack:"Error: m"}')
   assert.equal(copy('self:'), undefined)
   assert.equal(copy('<1 empty slot>'), undefined)
-  assert.equal(core.copyText(core.describe('x'.repeat(60000))).length, 60000)
+  assert.equal(core.copyText(core.describe('x'.repeat(60000))).text.length, 60000)
   assert.equal(core.nodeAt(root, 'r/.log~line:0'), undefined)
   assert.equal(core.nodeAt(root, 'nope'), undefined)
   // A to_repr that calls visit() makes an inline value, which the generators never produce.
   const wrapped = core.describe({ [core.to_repr](v) { v.span('W(', 'class_name'); v.visit({ a: 1 }); v.span(')', 'class_name') } })
   const inline = core.visibleRows(wrapped, { style: 'tree', expandDepth: 1 }).find(row => row.depth === 1)
   assert.equal(inline.id, 'r/(1.0)')
-  assert.equal(core.copyText(core.nodeAt(wrapped, inline.id)), '{a:1}')
+  assert.equal(core.copyText(core.nodeAt(wrapped, inline.id)).text, '{a:1}')
 })
 
 test('nodeAt finds the node every row shows, by its key', () =>
@@ -924,6 +924,33 @@ test('deepOpen opens and closes a whole subtree, within a cap', () => {
   assert.ok(shown.every(row => !row.open))
   const roomy = core.visibleRows(wide, { style: 'tree', open: core.deepOpen(wide, { style: 'tree' }, 'r', true, 30) })
   assert.equal(roomy.filter(row => row.open && row.depth === 1).length, 5, 'opened rows until 30 showed')
+})
+
+test('a custom list that never ends opens a page at a time, and nothing reads it to the end', () => {
+  function* endless() { for (let i = 0; ; i++) yield i }
+  class Stream { [core.to_repr](v) { v.iterable_like('Stream', endless()) } }
+  const opts = { symbol_keys: true, iterator_labels: true, map_entry_rows: true }
+  const root = core.describe(new Stream(), opts)
+  // The first page, then a row that shows the next.
+  const rows = core.visibleRows(root, { style: 'tree', expandDepth: 1 })
+  assert.equal(rows.filter(row => row.type === 'node' && row.depth === 1).length, 100)
+  assert.deepEqual(rows.at(-1), { type: 'more', id: 'r~g1+', depth: 1, group: 'r~g1', shown: 100, unit: 'children' })
+  const two = core.visibleRows(root, { style: 'tree', expandDepth: 1, pages: new Map([['r~g1', 2]]) })
+  assert.equal(two.filter(row => row.type === 'node' && row.depth === 1).length, 200)
+  // Search reads only the pages shown, and says more may follow.
+  assert.deepEqual(core.searchNodes(root, /^150$/), { matches: [], complete: false })
+  const paged = core.searchNodes(root, /^150$/, undefined, { pages: new Map([['r~g1', 2]]) })
+  assert.deepEqual(paged.matches.map(match => core.inspectorPathKey(match.path)), ['r/(1.150)'])
+  assert.equal(core.inspectorSearch(new Stream(), /^5$/).complete, false)
+  // Copy value stops at its limit and says why.
+  assert.deepEqual(core.copyText(root, {}, 1000), { reason: 'Too large to copy: over 1,000 characters' })
+  assert.equal(core.repr(new Stream(), { char_limit: 20 }).length <= 20, true)
+  // Paths reach a listed item, and a key past what's read names nothing.
+  assert.deepEqual(core.inspectorExpandToPath(new Stream(), [], [{ type: 'part', part: 1, index: 5 }]), ['r'])
+  assert.equal(core.nodeAt(root, 'r/(1.100000)'), undefined)
+  // A short custom list shows whole, with no row for more.
+  class Few { [core.to_repr](v) { v.iterable_like('Few', [1, 2, 3]) } }
+  assert.ok(!core.visibleRows(core.describe(new Few()), { style: 'tree', expandDepth: 1 }).some(row => row.type === 'more'))
 })
 
 test('deepOpen opens and closes a range row and everything in it', () => {
@@ -1258,7 +1285,7 @@ test('search calls no getters, and a throwing proxy is inaccessible', () => {
   Object.defineProperty(array, 1, { get() { reads++; return 'found' }, enumerable: true })
   assert.deepEqual(searchKeys(array, /found|getter/), ['r/0 value'])
   assert.equal(core.jsonText(core.describe(array)).reason, 'Not JSON: contains a getter at [1]')
-  assert.equal(core.copyText(core.describe(array)), '["found",<getter>]')
+  assert.equal(core.copyText(core.describe(array)).text, '["found",<getter>]')
   assert.equal(reads, 0)
 })
 
@@ -1412,7 +1439,7 @@ test('a cycle reads Circular Ref(path) with cycle_labels, and a function copies 
   let calls = 0
   const greet = function greet(name) { return `hi ${name}` }
   greet.toString = () => { calls++; return 'nope' }
-  assert.equal(core.copyText(core.describe(greet)), 'function greet(name) { return `hi ${name}` }')
+  assert.equal(core.copyText(core.describe(greet)).text, 'function greet(name) { return `hi ${name}` }')
   assert.equal(calls, 0)
 })
 

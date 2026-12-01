@@ -672,6 +672,11 @@ or show a domain value in its familiar form.
 | `span(text, type)` | One piece of text in a token color, such as `'number'` | `1m 32.5s` |
 | `visit(value)` | Another value, shown like any other | |
 
+A list from `iterable_like` can come from a generator that never ends, so it
+opens a page of `chunkSize` items at a time, with a **Show more** row for the
+next page, instead of ranges. Search covers the pages shown, and its count
+shows `+` while more may follow. **Copy** stops at 1,000,000 characters.
+
 A method that throws shows `<inaccessible>`. The key is
 `Symbol.for('anta.to-repr')`, so separately loaded copies of Anta recognize the
 same method.
@@ -754,7 +759,7 @@ before the tree, outside its `role="tree"`.
 |------|------|---------|-------------|
 | `value` | unknown | — | The value to show. Any JavaScript value works, including cycles, Maps, errors, and proxies; nothing is read until its row is shown. Rows show a snapshot: what's been read stays until `value` is a different object, so pass a new value to show a change made in place. |
 | `aria-label?` | string | — | Accessible name for the tree. Give every Inspector one, such as the name of the value it shows, so screen readers can tell several apart. |
-| `chunkSize?` | number | 100 | An array, object, Map, or Set with more children than this shows them in ranges, such as `[0…99]`, that open like any row. Ranges nest by tens until a level has at most 10: 100,000 items show as ranges of 10,000, then 1,000, then 100. A range reads its children only when it opens. |
+| `chunkSize?` | number | 100 | An array, object, Map, or Set with more children than this shows them in ranges, such as `[0…99]`, that open like any row. Ranges nest by tens until a level has at most 10: 100,000 items show as ranges of 10,000, then 1,000, then 100. A range reads its children only when it opens. A custom type's `iterable_like` list, which may never end, shows this many items a page at a time instead. |
 | `current?` | InspectorPath | — | The row to reveal, by path: it's scrolled into view and marked `data-current`. Open its ancestors with `inspectorExpandToPath` so it's shown. Focus doesn't move. |
 | `defaultOpen?` | string[] | — | Rows open on first render, as path keys, uncontrolled. When omitted, `expandDepth` decides. Replacing `value` keeps the open rows whose paths still exist. |
 | `expandDepth?` | number | 1, or 0 with `layout="inline" | Levels open when the value first renders. `0` starts with the value closed to a one-line summary. Strings always start closed. |

@@ -439,6 +439,130 @@ for (const engine of engines) {
     assert.deepEqual(errors, [])
   })
 
+  test(`${engine.name()}: homepage Button playground updates its preview and code`, async t => {
+    const { page, errors } = await productionPage(t, engine, {
+      viewport: { width: 1440, height: 900 },
+      reducedMotion: 'reduce',
+    })
+    await page.goto('https://anta.test/')
+    const playground = page.getByRole('region', { name: 'Button playground' })
+    await page.locator('astro-island:not([ssr])').filter({ has: playground }).waitFor()
+    assert.equal(await page.locator('.hero-actions').getByRole('button', { name: 'GitHub' }).getAttribute('href'), 'https://github.com/antithesishq/anta')
+    const code = playground.locator('code')
+    const preview = playground.getByRole('button', { name: 'Preview button', exact: true })
+    assert.match(await code.textContent(), /tone="neutral".*size="medium".*icon="send"/)
+    for (const name of ['Button priority', 'Button size']) {
+      const tabs = playground.getByRole('tablist', { name })
+      assert.equal(await tabs.getAttribute('size'), 'small')
+      assert.equal(await tabs.getAttribute('fill'), '')
+      const { height, width, availableWidth } = await tabs.evaluate(strip => {
+        const cell = strip.parentElement
+        const style = getComputedStyle(cell)
+        const { height, width } = strip.getBoundingClientRect()
+        return { height, width, availableWidth: cell.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) }
+      })
+      assert.equal(height, 24)
+      assert.ok(Math.abs(width - availableWidth) < 1)
+    }
+
+    await playground.getByRole('button', { name: 'success', exact: true }).click()
+    const secondary = playground.getByRole('tab', { name: 'secondary' })
+    await secondary.click()
+    assert.ok(await secondary.locator('a-tab-label').evaluate(label => label.scrollWidth > label.clientWidth
+      && getComputedStyle(label).textOverflow === 'ellipsis'))
+    await playground.getByRole('tab', { name: 'small' }).click()
+    const download = playground.getByRole('button', { name: 'Download', exact: true })
+    await download.click()
+    assert.equal(await preview.getAttribute('tone'), 'success')
+    assert.equal(await preview.getAttribute('priority'), 'secondary')
+    assert.equal(await preview.getAttribute('size'), 'small')
+    assert.equal(await preview.locator(':scope > a-icon:first-child').getAttribute('shape'), 'download')
+    await playground.getByRole('switch', { name: 'Trailing' }).click()
+    assert.equal(await preview.locator(':scope > a-icon:last-child').getAttribute('shape'), 'download')
+    assert.match(await code.textContent(), /iconTrailing="download"/)
+    await download.click()
+    assert.equal(await preview.locator('a-icon').count(), 0)
+    assert.doesNotMatch(await code.textContent(), /icon(?:Trailing)?=/)
+    await download.click()
+    assert.equal(await preview.locator(':scope > a-icon:last-child').getAttribute('shape'), 'download')
+
+    const label = 'Save "this" & ' + 'more '.repeat(22).trim()
+    await playground.getByRole('textbox', { name: 'Button label' }).fill(label)
+    const renamed = playground.getByRole('button', { name: label, exact: true })
+    const loading = playground.getByRole('switch', { name: 'Loading' })
+    await loading.getByText('Loading', { exact: true }).click()
+    assert.equal(await renamed.getAttribute('aria-busy'), 'true')
+    await loading.click()
+    assert.equal(await renamed.getAttribute('aria-busy'), null)
+    await playground.getByRole('switch', { name: 'Disabled' }).getByText('Disabled', { exact: true }).click()
+    assert.equal(await renamed.getAttribute('aria-disabled'), 'true')
+    await playground.locator('input[type=color]').fill('#2345ab')
+    assert.match(await code.textContent(), /tone="#2345ab".*label="Save &quot;this&quot; &amp; .* disabled/)
+    assert.ok(await code.evaluate(element => getComputedStyle(element).textOverflow === 'ellipsis'
+      && element.scrollWidth > element.clientWidth))
+    assert.deepEqual(errors, [])
+  })
+
+  if (engine === chromium) test('chromium: homepage autoplay waits for a resting pointer', async t => {
+    const { page, errors } = await productionPage(t, engine, { viewport: { width: 1440, height: 900 } })
+    const hydration = Promise.withResolvers()
+    await page.route('**/_astro/HomeButtonPlayground.*.js', async route => {
+      await hydration.promise
+      await route.fallback()
+    })
+    await page.goto('https://anta.test/', { waitUntil: 'commit' })
+    const playground = page.getByRole('region', { name: 'Button playground' })
+    try {
+      await playground.hover({ position: { x: 20, y: 40 } })
+      assert.equal(await page.locator('astro-island[ssr]').filter({ has: playground }).count(), 1)
+      assert.equal(await playground.evaluate(node => node.matches(':hover')), true)
+    } finally {
+      hydration.resolve()
+    }
+    await page.locator('astro-island:not([ssr])').filter({ has: playground }).waitFor()
+    const cursor = playground.locator('[aria-hidden="true"][class*="cursor"]')
+
+    await assert.rejects(cursor.waitFor({ timeout: 2000 }), { name: 'TimeoutError' })
+    await page.mouse.move(0, 0)
+    await cursor.waitFor()
+    assert.deepEqual(errors, [])
+  })
+
+  test(`${engine.name()}: homepage autoplay skips missing controls`, async t => {
+    const { page, errors } = await productionPage(t, engine, { viewport: { width: 1440, height: 900 } })
+    await page.goto('https://anta.test/')
+    const playground = page.getByRole('region', { name: 'Button playground' })
+    const cursor = playground.locator('[aria-hidden="true"][class*="cursor"]')
+    await cursor.waitFor()
+    await playground.locator('[data-demo-label]').evaluate(input => input.removeAttribute('data-demo-label'))
+    await cursor.waitFor({ state: 'hidden' })
+    await page.waitForFunction(() =>
+      document.querySelector('[aria-label="Button playground"] code')?.textContent.includes('priority="tertiary"'),
+    )
+    assert.doesNotMatch(await playground.locator('code').textContent(), /Save draft/)
+    assert.deepEqual(errors, [])
+  })
+
+  test(`${engine.name()}: wide homepage stays aligned with search when navigation docks`, async t => {
+    const { page, errors } = await productionPage(t, engine)
+    await page.setViewportSize({ width: 1920, height: 900 })
+    await page.goto('https://anta.test/')
+    await page.locator('.topbar-search astro-island:not([ssr])').waitFor()
+    const left = selector => page.locator(selector).evaluate(element => element.getBoundingClientRect().left)
+    const homeLeft = await left('.home')
+
+    await page.locator('.mobile-menu-toggle').click()
+    await page.waitForFunction(() => document.body.dataset.menuPinned === 'true'
+      && document.querySelector('.sidebar').getBoundingClientRect().right === 214)
+    assert.equal(await left('.home'), homeLeft)
+    assert.ok(Math.abs(await left('[data-sidebar-search-input]') - homeLeft) < 1)
+
+    await page.locator('.guide-links a[href="/install/"]').click()
+    await page.waitForURL('https://anta.test/install/')
+    await page.waitForFunction(() => document.querySelector('main').getBoundingClientRect().left === 214)
+    assert.deepEqual(errors, [])
+  })
+
   test(`${engine.name()}: header search follows the prose column when navigation docks or collapses`, async t => {
     const { page, errors } = await productionPage(t, engine)
     const assertAligned = async () => {
@@ -450,7 +574,7 @@ for (const engine of engines) {
     }
     for (const width of [1600, 1920]) {
       await page.setViewportSize({ width, height: 900 })
-      for (const path of ['/', '/install/', '/theming/']) {
+      for (const path of ['/install/', '/theming/']) {
         await page.goto(`https://anta.test${path}`)
         await page.locator('.topbar-search astro-island:not([ssr])').waitFor()
         await page.waitForLoadState('networkidle')
@@ -517,7 +641,8 @@ for (const engine of engines) {
   test(`${engine.name()}: desktop docking animates the prose and search together`, async t => {
     const { page, errors } = await productionPage(t, engine)
     await page.setViewportSize({ width: 1920, height: 900 })
-    await page.goto('https://anta.test/')
+    await page.addInitScript(() => localStorage.setItem('anta-sidebar', 'collapsed'))
+    await page.goto('https://anta.test/install/')
     await page.waitForLoadState('networkidle')
     const menu = page.locator('.mobile-menu-toggle')
     for (const target of [214, 0]) {

@@ -1,0 +1,89 @@
+---
+import { Card, Text } from '@antadesign/anta'
+
+interface Props {
+  name: string
+  portrait: string
+  portraitWidth?: number
+  portraitHeight?: number
+  description?: string
+  portraitScale?: string
+}
+
+const { name, portrait, portraitWidth = 349, portraitHeight = 704, description, portraitScale } = Astro.props
+const hasDescription = description || Astro.slots.has('default')
+---
+
+<Card className="team-card" round={0} role="article">
+  <div slot="media" class="portrait">
+    <img
+      src={portrait}
+      alt=""
+      width={portraitWidth}
+      height={portraitHeight}
+      loading="lazy"
+      decoding="async"
+      style={portraitScale ? { scale: portraitScale } : undefined}
+    />
+  </div>
+  <h3 slot="header" class="name" title={name}>{name}</h3>
+  <Text className="description" size="small" priority="tertiary" truncate={hasDescription ? 2 : false}>
+    <slot>{description}</slot>
+  </Text>
+</Card>
+
+<style>
+  .team-card {
+    --card-padding: 0px;
+    --card-header-nudge: 0px;
+    background: transparent;
+    box-shadow: none;
+    text-align: center;
+  }
+
+  .portrait {
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    place-items: center;
+    aspect-ratio: 5 / 8;
+  }
+
+  .portrait img {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: contain;
+  }
+
+  :global(.dark) .portrait img {
+    opacity: 0.85;
+    mix-blend-mode: exclusion;
+  }
+
+  .name {
+    margin: clamp(8px, 4cqi, 16px) 0 0;
+    overflow: hidden;
+    color: var(--text-1);
+    font: 300 clamp(16px, 9cqi, 30px) / 1.2 var(--serif);
+    text-overflow: ellipsis;
+    text-wrap: nowrap;
+    white-space: nowrap;
+  }
+
+  .description {
+    min-block-size: 2lh;
+    margin-block-start: 2px;
+    font-size: clamp(var(--font-size-small), 5.3cqi, var(--font-size-large));
+    white-space: pre-line;
+  }
+
+  @container card (width < 163px) {
+    .name {
+      font-size: clamp(12px, 10cqi, 16px);
+    }
+
+    .description {
+      font-size: clamp(10px, 7.7cqi, var(--font-size-small));
+      letter-spacing: normal;
+    }
+  }
+</style>

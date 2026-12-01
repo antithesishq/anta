@@ -9,9 +9,9 @@
 .preview {
   position: relative;
   display: grid;
-  grid-template-rows: minmax(147px, 1fr);
+  grid-template-rows: minmax(var(--preview-stage-height, 147px), 1fr);
   gap: 12px;
-  padding: 14px;
+  padding: var(--preview-padding, 14px);
   background: var(--preview-background);
 }
 
@@ -237,6 +237,11 @@
 
 .cell > :global(a-tabs) {
   align-self: center;
+}
+
+.labelCell {
+  grid-template: var(--preview-label-grid, 24px auto / minmax(0, 1fr));
+  column-gap: 12px;
 }
 
 .cellHeading,

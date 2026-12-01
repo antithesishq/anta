@@ -41,12 +41,12 @@ const values = [
   },
 ]
 const team = [
-  { id: 'vlad', name: 'Vlad Korobov', description: 'Creator, maintainer and\u00a0manager of Anta' },
+  { id: 'vlad', name: 'Vlad Korobov', description: 'Creator, maintainer\nand manager of Anta' },
   { id: 'ksenia', name: 'Ksenia Toloknova', description: 'Lead product designer\nfocused on systematization', portraitWidth: 295 },
   { id: 'leonid', name: 'Leonid Kniazev', description: 'Product designer\nfocused on application', portraitWidth: 298 },
   { id: 'vehbi', name: 'Vehbi Karaagac', description: 'Software engineer\nfocused on testing', portraitWidth: 287, portraitScale: '-1 1' },
   { id: 'pranav', name: 'Pranav Srivatsa', description: 'Software engineer\nfocused on table', portraitWidth: 275, portraitScale: '-1 1' },
-  { id: 'fernando', name: 'Fernando Oliveros', description: 'Engineering Manager\nfocused on plot', portraitHeight: 663 },
+  { id: 'fernando', name: 'Fernando Oliveros', description: 'Software engineer\nfocused on plot', portraitHeight: 663 },
 ]
 ---
 
@@ -340,15 +340,9 @@ const team = [
     }
   }
 
-  @container (max-width: 544px) {
+  @container (max-width: 500px) {
     .team {
       grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-
-  @container (max-width: 336px) {
-    .team {
-      grid-template-columns: minmax(0, 1fr);
     }
   }
 
@@ -359,6 +353,9 @@ const team = [
 
     .hero {
       --preview-code-display: none;
+      --preview-stage-height: 100px;
+      --preview-padding: 28px 14px 12px;
+      --preview-label-grid: auto / auto minmax(0, 1fr);
       gap: 24px;
     }
 

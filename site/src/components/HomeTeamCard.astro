@@ -75,4 +75,14 @@ const hasDescription = description || Astro.slots.has('default')
     font-size: clamp(var(--font-size-small), 5.3cqi, var(--font-size-large));
     white-space: pre-line;
   }
+
+  @container card (width < 163px) {
+    .name {
+      font-size: clamp(12px, 10cqi, 16px);
+    }
+
+    .description {
+      font-size: clamp(10px, 7.7cqi, var(--font-size-small));
+    }
+  }
 </style>

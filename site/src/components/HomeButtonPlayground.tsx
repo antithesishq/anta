@@ -321,7 +321,7 @@ export default function HomeButtonPlayground() {
           </div>
         </div>
 
-        <div className={styles.cell}>
+        <div className={`${styles.cell} ${styles.labelCell}`}>
           <div className={styles.cellHeading}><span>Label</span></div>
           <Input data-demo-label aria-label="Button label" size="small" value={label} onValueChange={(_, { value }) => updatePreview({ label: value })} />
         </div>

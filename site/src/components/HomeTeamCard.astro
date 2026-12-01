@@ -5,15 +5,24 @@ interface Props {
   name: string
   portrait: string
   description?: string
+  portraitScale?: string
 }
 
-const { name, portrait, description } = Astro.props
+const { name, portrait, description, portraitScale } = Astro.props
 const hasDescription = description || Astro.slots.has('default')
 ---
 
 <Card className="team-card" round={0} role="article">
   <div slot="media" class="portrait">
-    <img src={portrait} alt="" width="349" height="704" loading="lazy" decoding="async" />
+    <img
+      src={portrait}
+      alt=""
+      width="349"
+      height="704"
+      loading="lazy"
+      decoding="async"
+      style={portraitScale ? { scale: portraitScale, 'transform-origin': 'bottom center' } : undefined}
+    />
   </div>
   <h3 slot="header" class="name" title={name}>{name}</h3>
   <Text className="description" size="small" priority="tertiary" truncate={hasDescription ? 2 : false}>

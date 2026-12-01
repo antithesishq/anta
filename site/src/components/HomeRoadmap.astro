@@ -66,6 +66,11 @@ const milestones = [
 </section>
 
 <script>
+  document.addEventListener('astro:page-load', () => {
+    const roadmap = document.querySelector<HTMLElement>('[data-roadmap-scroll]')
+    if (roadmap) roadmap.scrollLeft = roadmap.scrollWidth
+  })
+
   document.addEventListener('keydown', event => {
     const target = event.target
     if (!(target instanceof HTMLElement) || !target.hasAttribute('data-roadmap-scroll')) return
@@ -84,6 +89,7 @@ const milestones = [
   }
 
   .roadmap-scroll {
+    container-type: inline-size;
     margin-block-start: 24px;
     overflow-x: auto;
   }
@@ -97,10 +103,12 @@ const milestones = [
     --roadmap-gap: 16px;
     display: grid;
     grid-auto-flow: column;
-    grid-auto-columns: min(320px, 86%);
+    grid-auto-columns: min(320px, 86cqi);
     gap: var(--roadmap-gap);
+    inline-size: max-content;
     margin: 0;
-    padding: 1px 1px 8px;
+    padding-block: 1px 8px;
+    padding-inline: 1px 8px;
     list-style: none;
   }
 

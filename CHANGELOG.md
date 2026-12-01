@@ -37,7 +37,6 @@ changes are not listed.
 
 ### Fixed
 
-- Closing a [Menu](/menu/) with Escape returns focus to the first visible control in its trigger, not a hidden one.
 - [Select](/select/) and other button-backed Inputs show the Antithesis focus ring only for keyboard focus.
 - [Slider](/slider/) keeps committed drag values within the current bounds when they change mid-drag.
 

@@ -729,6 +729,25 @@ for (const engine of engines) {
     assert.deepEqual((await log(page)).filter(entry => typeof entry === 'string' && entry.startsWith('open:')), ['open:README.md', 'open:README.md'])
   })
 
+  // The menu returns focus to the first control in the tree: here the first
+  // row's hidden action, which focus() can't reach. The tree takes it back.
+  test.fast(`${name}: Escape from a menu opened on a later row's ⋯ returns focus to that row`, async t => {
+    const page = await pageFor(t, engine, { kind: 'jsx' })
+    await settle(page)
+    await focusTree(page)
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('ArrowDown')
+    assert.equal(await focused(page), 'src/lib')
+    // Right opens the closed row, then moves through its actions.
+    for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight')
+    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('aria-label')), 'More actions')
+    await page.keyboard.press('Enter')
+    await page.waitForFunction(() => document.querySelector('a-menu-item')?.textContent.includes('Rename src/lib'))
+    await page.keyboard.press('Escape')
+    await page.waitForFunction(() => !document.querySelector('a-menu').isOpen)
+    await page.waitForFunction(() => document.activeElement?.getAttribute('item-id') === 'src/lib')
+  })
+
   // Found by Bombadil: with the pointer over another row, its actions show, and
   // a closing menu handed focus to them instead of the row it opened on.
   test.fast(`${name}: closing a menu returns focus to its row, even with another row's actions showing`, async t => {

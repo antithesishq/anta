@@ -60,6 +60,8 @@ export class ATreeElement extends HTMLElementBase {
   #observer?: MutationObserver
   // Set while the element sends its own `contextmenu`, from a key or an action.
   #menuFromUs = false
+  // The menu after the tree that this tree opened, until it closes.
+  #watchedMenu: Element | null = null
   // Set from a press until the task ends, so focus from a click is the user's.
   #pressing = false
   // Whether focus is in the tree, kept from focus events so a re-render that
@@ -230,8 +232,8 @@ export class ATreeElement extends HTMLElementBase {
     this.#focusWithin = true
     const item = this.#itemOf(event)
     // The keys reach a row's actions only from that row. Focus landing on
-    // another row's action without a press, as a closing menu hands it to the
-    // first visible control in the tree, goes back to the active row instead.
+    // another row's action without a press, as when a closing menu returns it
+    // to the first control in the tree, goes back to the active row instead.
     const current = this.#currentItem()
     if (item && current && item !== current && !this.#pressing) {
       const actions = this.#actions(item)
@@ -407,6 +409,7 @@ export class ATreeElement extends HTMLElementBase {
   #sendMenu(item: ATreeItemElement, from: Element, clientX: number, clientY: number) {
     const id = item.getItemId()
     if (id !== null) this.#send<TreeItemMenuDetail>('itemmenu', { id })
+    this.#watchMenu()
     this.#menuFromUs = true
     try {
       from.dispatchEvent(new this.view.MouseEvent('contextmenu', {
@@ -444,6 +447,31 @@ export class ATreeElement extends HTMLElementBase {
     this.#setActive(item, { scroll: false })
     const id = item.getItemId()
     if (id !== null) this.#send<TreeItemMenuDetail>('itemmenu', { id })
+    this.#watchMenu()
+  }
+
+  // When the menu this tree opened closes, focus left inside the tree, as on a
+  // row's action, goes back to the active row. On Escape the menu returns focus
+  // to the first control in the tree, and focus() on a hidden row action does
+  // nothing, so where focus ends would otherwise depend on which rows show their
+  // actions. Focus that left the tree, as for a click elsewhere, stays put.
+  #watchMenu() {
+    const menu = this.nextElementSibling
+    if (menu?.localName !== 'a-menu' || !menu.hasAttribute('context') || this.#watchedMenu === menu) return
+    this.#watchedMenu = menu
+    const onChange = (event: Event) => {
+      if (event.target !== menu || (event as CustomEvent<{ next?: string }>).detail?.next !== 'closed') return
+      // After the menu's own close, which hands focus back first; a vetoed close keeps watching.
+      queueMicrotask(() => {
+        if ((menu as Element & { isOpen?: boolean }).isOpen) return
+        menu.removeEventListener('statechange', onChange)
+        if (this.#watchedMenu === menu) this.#watchedMenu = null
+        const current = this.#currentItem()
+        const focused = this.doc.activeElement
+        if (current && focused && focused !== this && focused !== current && this.contains(focused)) this.#focusItem(current)
+      })
+    }
+    menu.addEventListener('statechange', onChange)
   }
 
   // ─── Helpers ──────────────────────────────────────────────────────────────

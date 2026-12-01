@@ -47,7 +47,6 @@ export default function HomeButtonPlayground() {
   const attributes = props
     .filter(([, value]) => value !== undefined && value !== false)
     .map(([name, value]) => ({ name, literal: typeof value === 'string' ? quoteJsx(value) : undefined }))
-  const code = `<Button ${attributes.map(({ name, literal }) => literal ? `${name}=${literal}` : name).join(' ')} />`
 
   return (
     <section className={styles.playground} aria-label="Button playground" data-no-search>
@@ -65,7 +64,7 @@ export default function HomeButtonPlayground() {
             disabled={disabled}
           />
         </div>
-        <code className={styles.code} title={code} data-no-copy>
+        <code className={styles.code} data-no-copy>
           {'<'}<span className={styles.codeTag}>Button</span>
           {attributes.map(({ name, literal }) => (
             <span key={name}>

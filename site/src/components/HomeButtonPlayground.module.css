@@ -35,32 +35,26 @@
 
 .cursor svg {
   display: block;
+  transform-origin: 1.5px 1.5px;
 }
 
-.cursor::after {
-  position: absolute;
-  inset: -9px auto auto -9px;
-  inline-size: 18px;
-  block-size: 18px;
-  border: 2px solid var(--text-2-brand);
-  border-radius: 50%;
-  opacity: 0;
-  scale: 0.55;
-  transition:
-    opacity calc(120ms * var(--demo-time-scale)) ease-out,
-    scale calc(180ms * var(--demo-time-scale)) ease-out;
-  content: "";
+.cursor[data-pressed] svg {
+  animation: cursor-click 240ms ease-in-out;
 }
 
-.cursor[data-pressed]::after {
-  opacity: 0.8;
-  scale: 1;
+@keyframes cursor-click {
+  45% {
+    scale: 0.85;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cursor,
-  .cursor::after {
+  .cursor {
     transition: none;
+  }
+
+  .cursor[data-pressed] svg {
+    animation: none;
   }
 }
 

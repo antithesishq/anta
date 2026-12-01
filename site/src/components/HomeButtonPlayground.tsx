@@ -209,7 +209,7 @@ export default function HomeButtonPlayground() {
     >
       <div className={styles.preview} style={{ '--preview-background': `var(--${background})` }}>
         <div className={styles.previewHeader}>
-          <Text className={styles.previewLabel} size="small" priority="quaternary" aria-disabled="true">Button component demo · key options</Text>
+          <Text className={styles.previewLabel} size="small" priority="quaternary" aria-disabled="true">Button component demo, key options</Text>
           <div className={styles.backgroundPicker} role="group" aria-label="Preview background" data-preview-background-picker>
             {backgrounds.map(surface => (
               <Button

@@ -112,6 +112,7 @@ export default function HomeButtonPlayground() {
               size="small"
               round
               tone="brand"
+              toneScope="selected"
               checked={trailing}
               onStateChange={(_, { next }) => setTrailing(next)}
             />

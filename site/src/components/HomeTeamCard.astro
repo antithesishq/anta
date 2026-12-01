@@ -13,7 +13,7 @@ const hasDescription = description || Astro.slots.has('default')
 
 <Card className="team-card" round={0} role="article">
   <div slot="media" class="portrait">
-    <img src={portrait} alt="" width="481" height="720" loading="lazy" decoding="async" />
+    <img src={portrait} alt="" width="349" height="704" loading="lazy" decoding="async" />
   </div>
   <h3 slot="header" class="name" title={name}>{name}</h3>
   <Text className="description" size="small" priority="tertiary" truncate={hasDescription ? 2 : false}>

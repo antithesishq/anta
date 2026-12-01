@@ -2,26 +2,22 @@
 import { Card, Text } from '@antadesign/anta'
 
 interface Props {
-  name?: string
+  name: string
+  portrait: string
+  description?: string
 }
 
-const { name } = Astro.props
-const hasPortrait = Astro.slots.has('portrait')
-const hasDescription = Astro.slots.has('default')
-const placeholder = !name && !hasPortrait && !hasDescription
+const { name, portrait, description } = Astro.props
+const hasDescription = description || Astro.slots.has('default')
 ---
 
-<Card className="team-card" round={0} role="article" aria-hidden={placeholder ? true : undefined}>
+<Card className="team-card" round={0} role="article">
   <div slot="media" class="portrait">
-    {hasPortrait ? <slot name="portrait" /> : <span class="portrait-placeholder" aria-hidden="true"></span>}
+    <img src={portrait} alt="" width="481" height="720" loading="lazy" decoding="async" />
   </div>
-  <Fragment slot="header">
-    {name
-      ? <h3 class="name" title={name}>{name}</h3>
-      : <div class="name name-placeholder" aria-hidden="true"></div>}
-  </Fragment>
+  <h3 slot="header" class="name" title={name}>{name}</h3>
   <Text className="description" size="small" priority="tertiary" truncate={hasDescription ? 2 : false}>
-    {hasDescription ? <slot /> : <span class="description-placeholder" aria-hidden="true"></span>}
+    <slot>{description}</slot>
   </Text>
 </Card>
 
@@ -41,21 +37,14 @@ const placeholder = !name && !hasPortrait && !hasDescription
     aspect-ratio: 9 / 10;
   }
 
-  .portrait :global(img) {
+  .portrait img {
     inline-size: 100%;
     block-size: 100%;
     object-fit: contain;
   }
 
-  .portrait-placeholder {
-    inline-size: 58%;
-    block-size: 84%;
-    border-radius: 3px;
-    background: var(--bg-3);
-  }
-
   .name {
-    margin: 0;
+    margin: clamp(8px, 4cqi, 16px) 0 0;
     overflow: hidden;
     color: var(--text-1);
     font: 300 clamp(16px, 9cqi, 30px) / 1.2 var(--serif);
@@ -64,33 +53,9 @@ const placeholder = !name && !hasPortrait && !hasDescription
     white-space: nowrap;
   }
 
-  .name-placeholder {
-    display: grid;
-    place-items: center;
-    block-size: 1lh;
-  }
-
   .description {
     min-block-size: 2lh;
-  }
-
-  .description-placeholder {
-    display: grid;
-    grid-template-rows: repeat(2, 1lh);
-    place-items: center;
-  }
-
-  .name-placeholder::before,
-  .description-placeholder::before,
-  .description-placeholder::after {
-    content: '';
-    inline-size: 72%;
-    block-size: 0.42em;
-    border-radius: 999px;
-    background: var(--bg-4);
-  }
-
-  .description-placeholder::after {
-    inline-size: 50%;
+    margin-block-start: 6px;
+    font-size: clamp(var(--font-size-small), 5.3cqi, var(--font-size-large));
   }
 </style>

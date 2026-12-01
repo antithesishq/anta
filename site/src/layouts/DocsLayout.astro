@@ -637,7 +637,7 @@ if (hasStructuredBreadcrumbs && title) {
 
       document.addEventListener('click', (e) => {
         const target = (e.target as HTMLElement)?.closest?.('code, .copyable') as HTMLElement | null
-        if (!target) return
+        if (!target || target.hasAttribute('data-no-copy')) return
         if (target.tagName === 'CODE' && target.parentElement?.tagName === 'PRE') return
         const text = target.textContent ?? ''
         if (!text) return

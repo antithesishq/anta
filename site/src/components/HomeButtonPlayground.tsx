@@ -35,17 +35,19 @@ export default function HomeButtonPlayground() {
 
   const buttonTone = tone === 'custom' ? customColor : tone
   const buttonLabel = label.trim() ? label : undefined
-  const code = [
-    '<Button',
-    `tone=${quoteJsx(buttonTone)}`,
-    `priority=${quoteJsx(priority)}`,
-    `size=${quoteJsx(size)}`,
-    icon && `${trailing ? 'iconTrailing' : 'icon'}=${quoteJsx(icon)}`,
-    buttonLabel ? `label=${quoteJsx(buttonLabel)}` : 'aria-label="Preview button"',
-    loading && 'loading',
-    disabled && 'disabled',
-    '/>',
-  ].filter(Boolean).join(' ')
+  const props: [name: string, value: string | boolean | undefined][] = [
+    ['tone', buttonTone],
+    ['priority', priority],
+    ['size', size],
+    [trailing ? 'iconTrailing' : 'icon', icon],
+    buttonLabel ? ['label', buttonLabel] : ['aria-label', 'Preview button'],
+    ['loading', loading],
+    ['disabled', disabled],
+  ]
+  const attributes = props
+    .filter(([, value]) => value !== undefined && value !== false)
+    .map(([name, value]) => ({ name, literal: typeof value === 'string' ? quoteJsx(value) : undefined }))
+  const code = `<Button ${attributes.map(({ name, literal }) => literal ? `${name}=${literal}` : name).join(' ')} />`
 
   return (
     <section className={styles.playground} aria-label="Button playground" data-no-search>
@@ -63,7 +65,15 @@ export default function HomeButtonPlayground() {
             disabled={disabled}
           />
         </div>
-        <code className={styles.code} title={code}>{code}</code>
+        <code className={styles.code} title={code} data-no-copy>
+          {'<'}<span className={styles.codeTag}>Button</span>
+          {attributes.map(({ name, literal }) => (
+            <span key={name}>
+              {' '}{name}{literal && (<>{'='}<span className={styles.codeString}>{literal}</span></>)}
+            </span>
+          ))}
+          {' />'}
+        </code>
       </div>
       <div className={styles.controls}>
         <div className={styles.cell}>
@@ -155,14 +165,28 @@ export default function HomeButtonPlayground() {
         </div>
 
         <div className={styles.toggles}>
-          <div className={styles.toggleRow}>
-            <span>Loading</span>
-            <Switch aria-label="Loading" size="small" round tone="brand" toneScope="selected" checked={loading} onStateChange={(_, { next }) => setLoading(next)} />
-          </div>
-          <div className={styles.toggleRow}>
-            <span>Disabled</span>
-            <Switch aria-label="Disabled" size="small" round tone="brand" toneScope="selected" checked={disabled} onStateChange={(_, { next }) => setDisabled(next)} />
-          </div>
+          <Switch
+            className={styles.toggleRow}
+            label="Loading"
+            labelPosition="start"
+            size="small"
+            round
+            tone="brand"
+            toneScope="selected"
+            checked={loading}
+            onStateChange={(_, { next }) => setLoading(next)}
+          />
+          <Switch
+            className={styles.toggleRow}
+            label="Disabled"
+            labelPosition="start"
+            size="small"
+            round
+            tone="brand"
+            toneScope="selected"
+            checked={disabled}
+            onStateChange={(_, { next }) => setDisabled(next)}
+          />
         </div>
       </div>
     </section>

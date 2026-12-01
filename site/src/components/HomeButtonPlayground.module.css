@@ -37,11 +37,22 @@
   color: var(--text-2);
   background: var(--bg-3);
   border-radius: 0;
-  font-size: var(--font-size-code-block-medium);
+  font-size: 12px;
   line-height: 1.25;
   text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
+  cursor: text;
+  user-select: text;
+}
+
+.codeTag {
+  color: var(--text-2-warning);
+  font-weight: 600;
+}
+
+.codeString {
+  color: var(--text-2-success);
 }
 
 .controls {
@@ -74,17 +85,24 @@
 
 .cellHeading,
 .toggleRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px;
   color: var(--text-1);
   font-size: var(--font-size-small);
   text-transform: uppercase;
 }
 
+.cellHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.toggleRow {
+  align-content: center;
+}
+
 .cellHeading > span:first-child,
-.toggleRow > span {
+.toggleRow > :global(a-switch-label) {
   font-weight: 500;
   letter-spacing: 0.1ch;
 }

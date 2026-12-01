@@ -332,7 +332,8 @@ export default function HomeButtonPlayground() {
         >
           <svg width="22" height="22" viewBox="0 0 22 22">
             <path
-              d="M1.5 1.5 21 12.5 10.5 14.5 4 21 Z"
+              d="M0 0 8 18 0 14 -8 18 Z"
+              transform="translate(1.5 1.5) rotate(-40)"
               fill="black"
               stroke="white"
               stroke-width="1.5"

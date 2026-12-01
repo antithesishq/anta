@@ -330,9 +330,9 @@ export default function HomeButtonPlayground() {
             transform: `translate3d(${cursor.x}px, ${cursor.y}px, 0)`,
           }}
         >
-          <svg width="22" height="26" viewBox="0 0 22 26">
+          <svg width="22" height="22" viewBox="0 0 22 22">
             <path
-              d="M1.5 1.5 21 12.5 13.4 14 17.7 22.8 13.8 24.7 9.5 15.8 4 21 Z"
+              d="M1.5 1.5 21 12.5 10.5 14.5 4 21 Z"
               fill="black"
               stroke="white"
               stroke-width="1.5"

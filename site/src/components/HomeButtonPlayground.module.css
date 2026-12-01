@@ -7,18 +7,11 @@
 }
 
 .preview {
-  position: relative;
   display: grid;
   grid-template-rows: minmax(112px, 1fr) auto;
   gap: 12px;
   min-block-size: 216px;
   padding: 14px;
-}
-
-.demoToggle {
-  position: absolute;
-  inset-block-start: 8px;
-  inset-inline-end: 8px;
 }
 
 .cursor {

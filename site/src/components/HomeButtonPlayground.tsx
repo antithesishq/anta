@@ -84,7 +84,6 @@ function quoteJsx(value: string) {
 
 export default function HomeButtonPlayground() {
   const root = useRef<HTMLElement>(null)
-  const ignoreHoverUntilExit = useRef(false)
   const [playing, setPlaying] = useState(true)
   const [visible, setVisible] = useState(false)
   const [cursor, setCursor] = useState<{ x: number; y: number; pressed: boolean }>()
@@ -167,8 +166,8 @@ export default function HomeButtonPlayground() {
     }
   }, [playing, visible])
 
-  function stopForInteraction(event: Event) {
-    if (event.target instanceof Element && !event.target.closest('[data-demo-toggle]')) setPlaying(false)
+  function stopForInteraction() {
+    setPlaying(false)
   }
 
   const buttonTone = tone === 'custom' ? customColor : tone
@@ -192,25 +191,13 @@ export default function HomeButtonPlayground() {
       className={styles.playground}
       aria-label="Button playground"
       data-no-search
-      onPointerOver={event => {
-        if (event.pointerType === 'mouse' && !ignoreHoverUntilExit.current) stopForInteraction(event)
+      onPointerEnter={event => {
+        if (event.pointerType === 'mouse') stopForInteraction()
       }}
-      onPointerLeave={() => { ignoreHoverUntilExit.current = false }}
       onPointerDownCapture={stopForInteraction}
       onFocusCapture={stopForInteraction}
     >
       <div className={styles.preview}>
-        <div className={styles.demoToggle} data-demo-toggle>
-          <Button
-            priority="tertiary"
-            size="small"
-            label={playing ? 'Pause demo' : 'Play demo'}
-            onClick={() => {
-              ignoreHoverUntilExit.current = !playing && root.current?.matches(':hover') === true
-              setPlaying(!playing)
-            }}
-          />
-        </div>
         <div className={styles.stage}>
           <Button
             data-demo-preview

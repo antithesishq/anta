@@ -370,6 +370,17 @@ const team = [
       max-width: none;
       margin-block-start: 12px;
     }
+
+    .hero-actions > :global(a[role="button"]) {
+      --font-size-large: var(--font-size-medium);
+      --line-height-large: var(--line-height-medium);
+      --text-compensation-large: var(--text-compensation-medium);
+      min-height: 28px;
+    }
+
+    .hero-actions :global(a-icon) {
+      --icon-size: 16px;
+    }
   }
 
   @container (max-width: 740px) {

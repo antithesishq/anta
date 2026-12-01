@@ -1,21 +1,442 @@
 ---
+import { Button, Card, Icon } from '@antadesign/anta'
+import HomeButtonPlayground from '../components/HomeButtonPlayground'
+import HomeRoadmap from '../components/HomeRoadmap.astro'
+import HomeTeamCard from '../components/HomeTeamCard.astro'
 import DocsLayout from '../layouts/DocsLayout.astro'
-import { Text } from '@antadesign/anta'
-import { Code } from 'astro-expressive-code/components'
+
+const links = [
+  { label: 'Installation', href: '/install/' },
+  { label: 'Theming', href: '/theming/' },
+  { label: 'Colors', href: '/colors/' },
+  { label: 'Accessibility', href: '/accessibility/' },
+]
+const values = [
+  {
+    id: 'powerful',
+    title: 'Powerful components',
+    description: 'Rich functionality and sensible defaults that get you 85% of the way out of the box. Semantic HTML, plain CSS, minimal DOM nesting, and no unnecessary wrappers or abstractions.',
+    width: 960,
+    height: 957,
+  },
+  {
+    id: 'custom',
+    title: 'Customization',
+    description: 'Theming, design tokens, and the flexibility to make every component your own. Built on web standards, with declarative, typed wrappers for different frameworks.',
+    width: 840,
+    height: 182,
+  },
+  {
+    id: 'correct',
+    title: 'Correctness',
+    description: 'Predictable behavior across interactions, component states, and edge cases. Proper contrast, keyboard navigation, focus states, and screen reader support.',
+    width: 860,
+    height: 279,
+  },
+  {
+    id: 'ai',
+    title: 'AI enablement',
+    description: 'Helping AI agents generate high-quality, consistent interfaces using typed APIs and clear documentation.',
+    width: 800,
+    height: 276,
+  },
+]
+const team = [
+  { id: 'vlad', name: 'Vlad Korobov', description: 'Creator, maintainer\nand manager of Anta' },
+  { id: 'ksenia', name: 'Ksenia Toloknova', description: 'Lead product designer\nfocused on systematization', portraitWidth: 295 },
+  { id: 'leonid', name: 'Leonid Kniazev', description: 'Product designer\nfocused on application', portraitWidth: 298 },
+  { id: 'vehbi', name: 'Vehbi Karaagac', description: 'Software engineer\nfocused on testing', portraitWidth: 287, portraitScale: '-1 1' },
+  { id: 'pranav', name: 'Pranav Srivatsa', description: 'Software engineer\nfocused on table', portraitWidth: 275, portraitScale: '-1 1' },
+  { id: 'fernando', name: 'Fernando Oliveros', description: 'Software engineer\nfocused on plot', portraitHeight: 663 },
+]
 ---
 
-<DocsLayout title="Overview" author="Vlad Korobov" hideSidebar>
-  <h1>A customizable component system for web applications</h1>
+<DocsLayout title="Overview" author="Vlad Korobov" hideSidebar hideToc>
+  <div class="home full-bleed">
+    <section class="hero split" aria-labelledby="home-title">
+      <div>
+        <h1 id="home-title">A design system for web apps</h1>
+        <p class="intro">
+          Anta provides feature-rich components that work out of the box.
+          Customization ranges from props and inline styles to token-based themes and custom CSS.
+        </p>
+        <div class="hero-actions">
+          <Button
+            href="/button/"
+            priority="primary"
+            tone="brand"
+            size="large"
+            round
+            label="Explore components"
+          />
+          <Button href="https://github.com/antithesishq/anta" priority="secondary" size="large" round label="GitHub" icon="github-logo" />
+        </div>
+      </div>
+      <HomeButtonPlayground client:load />
+    </section>
 
-  <Text>
-    <p>Built and used at <a href="https://antithesis.com">Antithesis</a>, with opinionated defaults and flexible customization.</p>
-    <p>Themed with plain CSS, classes, or inline styles. No CSS-in-JS runtime.</p>
-    <p>Architected with Web Components and typed React/Preact wrappers.</p>
-  </Text>
-  <h2>Use with an AI assistant</h2>
-  <Code
-    lang="text"
-    code="Use Anta (@antadesign/anta) for the UI. Read https://anta.design/llms.txt, then follow the installation guide and relevant component docs. Use the documented APIs and styling conventions."
-    wrap
-  />
+    <section class="split" aria-labelledby="ready-title">
+      <h2 id="ready-title">Start building with Anta</h2>
+      <ul class="guide-links" role="list">
+        {links.map(({ label, href }) => (
+          <li>
+            <a href={href}>
+              {label}
+              <span class="guide-arrow">
+                <Icon shape="arrow-right" size={20} />
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section aria-labelledby="values-title">
+      <h2 id="values-title">Things we care about</h2>
+      <div class="values split">
+        {values.map(({ id, title, description, width, height }) => (
+          <Card
+            className={`value value-${id}`}
+            mediaPosition={id === 'powerful' ? 'bottom' : 'right'}
+            round={0}
+            role="article"
+          >
+            <img slot="media" class="value-art" src={`/home/${id}.webp`} alt="" width={width} height={height} loading="lazy" decoding="async" />
+            <h3 slot="header">{title}</h3>
+            {description}
+          </Card>
+        ))}
+      </div>
+    </section>
+
+    <HomeRoadmap />
+
+    <section aria-labelledby="team-title">
+      <h2 id="team-title">Meet the team</h2>
+      <div class="team">
+        {team.map(({ id, name, description, portraitWidth, portraitHeight, portraitScale }) => (
+          <HomeTeamCard
+            name={name}
+            portrait={`/home/team/${id}.webp`}
+            description={description}
+            portraitWidth={portraitWidth}
+            portraitHeight={portraitHeight}
+            portraitScale={portraitScale}
+          />
+        ))}
+      </div>
+    </section>
+  </div>
 </DocsLayout>
+
+<style>
+  .home {
+    display: grid;
+    gap: clamp(40px, 5cqi, 80px);
+    /* Match the wide-desktop search inset from the 960px prose column and 214px TOC rail. */
+    width: min(100%, 1174px);
+  }
+
+  .split {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 16px;
+  }
+
+  h1,
+  h2,
+  h3,
+  p {
+    margin: 0;
+  }
+
+  h1,
+  h2,
+  .guide-links a {
+    font-family: var(--serif);
+    font-weight: 300;
+    line-height: 1.12;
+  }
+
+  h1 {
+    max-width: 14ch;
+    font-size: clamp(36px, 3.2cqi, 48px);
+    text-wrap: balance;
+  }
+
+  h2 {
+    font-size: clamp(26px, 2.4cqi, 36px);
+  }
+
+  .intro {
+    max-width: 43ch;
+    margin-block-start: 20px;
+    color: var(--text-2);
+    font-size: var(--font-size-large);
+    text-wrap: balance;
+  }
+
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-block-start: 16px;
+  }
+
+  .guide-links {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .guide-links a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border-bottom: 1px solid color-mix(in oklch, currentColor 25%, transparent);
+    color: var(--text-3-brand);
+    font-size: clamp(20px, 1.85cqi, 28px);
+    line-height: 1.5;
+    text-decoration: none;
+    transition: color 160ms ease-out, border-bottom-color 160ms ease-out;
+  }
+
+  .guide-arrow {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 32px;
+    block-size: 32px;
+    border-radius: 50%;
+    translate: 0;
+    transition: background-color 160ms ease-out, translate 180ms ease-out;
+  }
+
+  .guide-links a:is(:hover, :focus-visible) {
+    border-bottom-color: currentColor;
+    color: var(--text-2-brand);
+  }
+
+  .guide-links a:is(:hover, :focus-visible) .guide-arrow {
+    background-color: var(--bg-5-brand);
+    translate: -25%;
+  }
+
+  .guide-links a:active .guide-arrow {
+    translate: 0;
+  }
+
+  .guide-links a:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .guide-links a,
+    .guide-arrow {
+      transition: none;
+    }
+  }
+
+  .values {
+    container: home-values / inline-size;
+    grid-auto-rows: 1fr;
+    margin-block-start: 24px;
+  }
+
+  .value {
+    --card-padding: 20px;
+    --card-header-nudge: 0px;
+    min-block-size: 156px;
+    font-size: clamp(18px, 1.85cqi, 24px);
+  }
+
+  .value > :global(a-card-content) {
+    font-size: inherit;
+  }
+
+  .value :global(a-card-body) {
+    flex: 0 0 auto;
+    color: var(--text-3);
+    font-size: var(--font-size-medium);
+    overflow-wrap: break-word;
+    text-wrap: balance;
+  }
+
+  .value h3 {
+    color: var(--text-1);
+    font: 500 1em / 1.2 var(--sans-serif);
+  }
+
+  .value > :global(a-card-media) {
+    position: relative;
+    overflow: clip;
+  }
+
+  .value[media-position="right"] > :global(a-card-media) {
+    flex: 0 0 52%;
+  }
+
+  .value-art {
+    position: absolute;
+    inset: auto 0 12px;
+    display: block;
+    width: 100%;
+    height: auto;
+    opacity: 0.85;
+  }
+
+  :global(.dark) .value-art {
+    mix-blend-mode: exclusion;
+  }
+
+  :global(.dark) .value-powerful .value-art {
+    opacity: 0.75;
+  }
+
+  .value-powerful {
+    grid-row: span 3;
+  }
+
+  .value-powerful > :global(a-card-media) {
+    flex: 1 1 0;
+    min-block-size: 240px;
+  }
+
+  .value-powerful > :global(a-card-content) {
+    flex: none;
+  }
+
+  .value-powerful .value-art {
+    inset: 0;
+    height: 100%;
+    object-fit: contain;
+    object-position: right bottom;
+  }
+
+  .value-custom .value-art {
+    inset-inline-end: auto;
+    bottom: 22px;
+    width: 114%;
+    max-width: none;
+  }
+
+  .value-correct .value-art {
+    inset: 50% auto auto 52%;
+    width: 156%;
+    max-width: none;
+    transform: translate(-50%, -50%) rotate(50deg);
+  }
+
+  .value-ai .value-art {
+    inset: 50% 0 auto;
+    width: calc(100% - 24px);
+    margin-inline: auto;
+    translate: 0 -50%;
+  }
+
+  .team {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 24px 4px;
+    margin-block-start: 24px;
+  }
+
+  @container (width < 840px) {
+    .team {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  @container (max-width: 500px) {
+    .team {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @container (max-width: 960px) {
+    .home > .split {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .hero {
+      --preview-code-display: none;
+      --preview-stage-height: 100px;
+      --preview-padding: 28px 14px 12px;
+      --preview-label-grid: auto / auto minmax(0, 1fr);
+      --preview-control-background: var(--bg-2);
+      gap: 24px;
+    }
+
+    h1 {
+      max-width: none;
+      font-size: clamp(28px, 4cqi, 34px);
+    }
+
+    .intro {
+      max-width: none;
+      margin-block-start: 12px;
+    }
+
+    .hero-actions > :global(a[role="button"]) {
+      --font-size-large: var(--font-size-medium);
+      --line-height-large: var(--line-height-medium);
+      --text-compensation-large: var(--text-compensation-medium);
+      min-height: 28px;
+    }
+
+    .hero-actions :global(a-icon) {
+      --icon-size: 16px;
+    }
+  }
+
+  @container (max-width: 740px) {
+    .values {
+      grid-template-columns: minmax(0, 1fr);
+      grid-auto-rows: auto;
+    }
+  }
+
+  @container home-values (max-width: 740px) {
+    .value-powerful {
+      --card-direction: row-reverse;
+      grid-row: auto;
+    }
+
+    .value-powerful > :global(a-card-media) {
+      flex: 0 0 40%;
+      min-block-size: 120px;
+    }
+
+    .value-powerful > :global(a-card-content) {
+      flex: 1;
+    }
+  }
+
+  @container home-values (max-width: 520px) {
+    .value {
+      --card-padding: 16px;
+    }
+
+    .value[media-position="right"] {
+      --card-direction: column;
+    }
+
+    .value[media-position="right"] > :global(a-card-media) {
+      flex: none;
+      min-block-size: 124px;
+    }
+  }
+
+  @media (width < 480px) {
+    .value-powerful {
+      --card-direction: column-reverse;
+    }
+
+    .value-powerful > :global(a-card-media) {
+      flex: none;
+      aspect-ratio: 2.4;
+    }
+  }
+</style>

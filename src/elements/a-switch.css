@@ -57,7 +57,6 @@
     display: inline-grid;
     grid-template-columns: auto minmax(0, 1fr);
     align-items: start;
-    column-gap: var(--switch-gap);
     min-inline-size: 0;
     vertical-align: middle;
     cursor: pointer;
@@ -69,6 +68,10 @@
     font-family: var(--sans-serif);
     font-size: var(--font-size-medium);
     line-height: var(--line-height-medium);
+
+    &:has(> a-switch-label, > a-switch-hint) {
+      column-gap: var(--switch-gap);
+    }
 
     &::before,
     &::after {

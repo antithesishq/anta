@@ -29,10 +29,13 @@ changes are not listed.
   Inspector is built on Tree, and its search uses the same search field. In a
   [hand-built tree](/tree/#web-component), `data-opens-menu` marks an action that opens the context menu; behavior
   never reads ARIA attributes.
+- [Icon](/icon/) has a `sun-moon` shape for system color mode.
 
 ### Fixed
 
 - Closing a [Menu](/menu/) with Escape returns focus to the first visible control in its trigger, not a hidden one.
+- [Select](/select/) and other button-backed Inputs show the Antithesis focus ring only for keyboard focus.
+- [Slider](/slider/) keeps committed drag values within the current bounds when they change mid-drag.
 
 ## 0.3.39 — November 22, 2026
 

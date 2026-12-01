@@ -16,9 +16,10 @@ before(async () => {
         import { configure } from './src/jsx-runtime'
         import SidebarSearch from './site/src/components/SidebarSearch'
         import './src/elements/a-input'
+        import './src/elements/a-tooltip'
         configure(h)
         render(h(SidebarSearch), document.body)
-        window.initialShortcut = document.querySelector('[data-sidebar-search-shortcut]').textContent
+        window.initialShortcut = document.querySelector('a-input > a-tooltip').textContent
       `,
       resolveDir: process.cwd(),
     },
@@ -38,7 +39,7 @@ before(async () => {
 
 after(async () => browser?.close())
 
-test('search shortcut uses the platform modifier and stays mounted through focus and value updates', async t => {
+test('search shortcut tooltip uses the platform modifier', async t => {
   for (const [platform, legacy, userAgent, expected] of [
     ['macOS', 'MacIntel', '', '⌘+K or /'],
     [null, 'MacIntel', '', '⌘+K or /'],
@@ -60,43 +61,30 @@ test('search shortcut uses the platform modifier and stays mounted through focus
     }, { platform, legacy, userAgent })
     await page.addScriptTag({ content: script })
     assert.equal(await page.evaluate(() => initialShortcut), '/', 'No guessed Ctrl label before platform detection')
-    const hint = page.locator('[data-sidebar-search-shortcut]')
-    await page.waitForFunction(expected => document.querySelector('[data-sidebar-search-shortcut]')?.textContent === expected, expected)
-    await page.locator('a-input').evaluate(input => input.focus())
-    assert.equal(await hint.textContent(), expected)
-    await page.evaluate(() => document.activeElement.blur())
-    await hint.waitFor({ state: 'attached' })
-    assert.equal(await hint.textContent(), expected)
-    await page.evaluate(() => document.dispatchEvent(new CustomEvent('anta-sidebar-search-value', { detail: 'query' })))
-    assert.equal(await hint.textContent(), expected)
-    await page.evaluate(() => document.dispatchEvent(new CustomEvent('anta-sidebar-search-value', { detail: '' })))
-    await hint.waitFor({ state: 'attached' })
-    assert.equal(await hint.textContent(), expected)
+    await page.waitForFunction(expected => document.querySelector('a-input > a-tooltip')?.textContent === expected, expected)
+    assert.equal(await page.locator('a-input > [slot="trailing"]').count(), 0)
   }
 })
 
-test('the search trigger is secondary only while empty and inactive', async t => {
+test('the search trigger stays tertiary and dismisses its tooltip when the dialog opens', async t => {
   const context = await browser.newContext()
   t.after(() => context.close())
   const page = await context.newPage()
   await page.addScriptTag({ content: script })
   const input = page.locator('[data-sidebar-search-input]')
-  await page.waitForFunction(() => document.querySelector('[data-sidebar-search-shortcut]').textContent !== '/')
-  assert.equal(await input.getAttribute('priority'), 'secondary')
-  for (const [event, detail, priority] of [
-    ['anta-search-state', { open: true }, null],
-    ['anta-search-state', { open: false }, 'secondary'],
-    ['anta-sidebar-search-value', 'button', null],
-    ['anta-search-state', { open: true }, null],
-    ['anta-search-state', { open: false }, null],
-    ['anta-sidebar-search-value', '', 'secondary'],
-  ]) {
-    await page.evaluate(({ event, detail }) => document.dispatchEvent(new CustomEvent(event, { detail })), { event, detail })
-    await page.waitForFunction(priority => document.querySelector('[data-sidebar-search-input]').getAttribute('priority') === priority, priority)
+  const tooltip = input.locator('a-tooltip')
+  await page.waitForFunction(() => document.querySelector('a-input > a-tooltip')?.textContent !== '/')
+  await input.evaluate(element => { element.value = 'button' })
+  for (const open of [true, false]) {
+    await page.evaluate(open => document.dispatchEvent(new CustomEvent('anta-search-state', { detail: { open } })), open)
+    await tooltip.waitFor({ state: open ? 'detached' : 'attached' })
+    assert.equal(await input.locator('button[part="input"]').getAttribute('aria-expanded'), String(open))
+    assert.equal(await input.getAttribute('priority'), 'tertiary')
+    assert.equal(await input.evaluate(element => element.value), 'button')
   }
 })
 
-test('the trailing shortcut reaches the search trigger without focusing away its click target', async t => {
+test('the shortcut tooltip opens on hover and focus without intercepting a click on the search trigger', async t => {
   const context = await browser.newContext()
   t.after(() => context.close())
   const page = await context.newPage()
@@ -109,10 +97,22 @@ test('the trailing shortcut reaches the search trigger without focusing away its
       if (event.target.closest('[data-search-trigger]')) window.searchClicks++
     })
   })
-  const shortcut = page.locator('[data-sidebar-search-shortcut]')
-  await shortcut.waitFor({ state: 'visible' })
-  await shortcut.click()
+  const input = page.locator('[data-sidebar-search-input]')
+  const tooltip = input.locator('a-tooltip')
+  const popover = tooltip.locator(':popover-open')
+  assert.equal(await tooltip.getAttribute('delay'), '0')
+  assert.equal(await tooltip.getAttribute('follow'), '')
+  await page.keyboard.press('Tab')
+  await popover.waitFor({ state: 'visible' })
+  await input.locator('button[part="input"]').blur()
+  await popover.waitFor({ state: 'hidden' })
+  await input.hover({ position: { x: 32, y: 12 } })
+  await popover.waitFor({ state: 'visible' })
+  const start = await popover.boundingBox()
+  await input.hover({ position: { x: 96, y: 12 } })
+  const end = await popover.boundingBox()
+  assert.ok(end.x > start.x)
+  await input.click()
   assert.equal(await page.evaluate(() => window.searchClicks), 1)
   assert.equal(await page.evaluate(() => document.activeElement.localName), 'body')
-  await shortcut.waitFor({ state: 'visible' })
 })

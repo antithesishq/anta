@@ -224,7 +224,7 @@
 .toggleRow {
   min-inline-size: 0;
   padding-inline: 12px;
-  background: var(--bg-1);
+  background: var(--preview-control-background, var(--bg-1));
 }
 
 .cell {

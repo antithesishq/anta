@@ -1,0 +1,203 @@
+---
+import { Card, Tag } from '@antadesign/anta'
+
+const statuses = {
+  shipped: { label: 'Shipped', tone: 'success' },
+  current: { label: 'In progress', tone: 'brand' },
+  planned: { label: 'Planned', tone: 'neutral' },
+} as const
+
+const milestones = [
+  {
+    quarter: '2026 Q2',
+    status: 'shipped',
+    title: 'Core components and playgrounds',
+    description: 'We launched the docs site and interactive playgrounds. The first stable releases introduced core components like Button, Input, and Menu.',
+  },
+  {
+    quarter: '2026 Q3',
+    status: 'shipped',
+    title: 'Themes, charts, and docs',
+    description: 'We added more components, introduced the Antune and Antithesis themes, and released Plot for interactive charts. The npm package began shipping docs that coding agents can read offline.',
+  },
+  {
+    quarter: '2026 Q4',
+    status: 'current',
+    title: 'Reliable components and rich tables',
+    description: 'We’re improving component reliability and building Virtual Scroll and a rich Table component.',
+  },
+  {
+    quarter: '2027 Q1',
+    status: 'planned',
+    title: 'More table and plot capabilities',
+    description: 'We plan to add more Table features and plot types, improve documentation and AI workflows, and add reusable UI patterns.',
+  },
+  {
+    quarter: '2027 Q2',
+    status: 'planned',
+    title: 'Support for more frameworks',
+    description: 'We plan to bring Anta to more frontend frameworks.',
+  },
+] as const
+---
+
+<section aria-labelledby="roadmap-title">
+  <h2 id="roadmap-title">It is in progress, but it keeps getting better.</h2>
+  <div class="roadmap-scroll" role="region" aria-label="Quarterly roadmap" tabindex="0" data-roadmap-scroll>
+    <ol class="roadmap" role="list">
+      {milestones.map(({ quarter, status, title, description }) => (
+        <li class="milestone" data-status={status} aria-current={status === 'current' ? 'step' : undefined}>
+          <Card className="milestone-card" round={0}>
+            <div class="milestone-copy">
+              <Tag tone={statuses[status].tone} label={statuses[status].label} />
+              <h3>{title}</h3>
+              <p>{description}</p>
+            </div>
+          </Card>
+          <div class="quarter-stem" aria-hidden="true"></div>
+          <div class="quarter">
+            <span class="quarter-marker" aria-hidden="true"></span>
+            {quarter}
+          </div>
+        </li>
+      ))}
+    </ol>
+  </div>
+</section>
+
+<script>
+  document.addEventListener('keydown', event => {
+    const target = event.target
+    if (!(target instanceof HTMLElement) || !target.hasAttribute('data-roadmap-scroll')) return
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+
+    event.preventDefault()
+    target.scrollBy(event.key === 'ArrowLeft' ? -48 : 48, 0)
+  })
+</script>
+
+<style>
+  h2 {
+    margin: 0;
+    font: 300 clamp(26px, 2.4cqi, 36px) / 1.12 var(--serif);
+  }
+
+  .roadmap-scroll {
+    margin-block-start: 24px;
+    overflow-x: auto;
+  }
+
+  .roadmap-scroll:focus-visible {
+    outline: 1px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  .roadmap {
+    --roadmap-gap: 16px;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: min(320px, 86%);
+    gap: var(--roadmap-gap);
+    margin: 0;
+    padding: 1px 1px 8px;
+    list-style: none;
+  }
+
+  .milestone {
+    --milestone-marker: var(--border-3);
+    --milestone-line: var(--border-3);
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+  }
+
+  .milestone[data-status="shipped"],
+  .milestone[data-status="current"] {
+    --milestone-marker: var(--border-2-brand);
+  }
+
+  .milestone[data-status="shipped"] {
+    --milestone-line: var(--milestone-marker);
+  }
+
+  .milestone[data-status="current"] .milestone-card {
+    --card-border: var(--milestone-marker);
+  }
+
+  .milestone[data-status="current"] {
+    --milestone-line: linear-gradient(90deg, var(--milestone-marker) 16px, var(--border-3) 16px);
+  }
+
+  .milestone-card {
+    --card-padding: 16px;
+    flex: 1;
+  }
+
+  .milestone-copy {
+    display: grid;
+    justify-items: start;
+    gap: 8px;
+  }
+
+  .milestone-copy h3,
+  .milestone-copy p {
+    margin: 0;
+  }
+
+  .milestone-copy h3 {
+    color: var(--text-1);
+    font: 500 var(--font-size-large) / var(--line-height-large) var(--sans-serif);
+  }
+
+  .milestone-copy p {
+    color: var(--text-3);
+    overflow-wrap: break-word;
+  }
+
+  .quarter-stem {
+    flex: none;
+    inline-size: 1px;
+    block-size: 22px;
+    margin-inline-start: 16px;
+    background: var(--border-3);
+  }
+
+  .quarter {
+    position: relative;
+    padding-block-start: 14px;
+    padding-inline-start: 16px;
+    color: var(--text-3);
+    font-size: var(--font-size-small);
+    line-height: var(--line-height-small);
+  }
+
+  .quarter::before {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: 0 calc(-1 * var(--roadmap-gap));
+    block-size: 1px;
+    background: var(--milestone-line);
+    content: "";
+  }
+
+  .milestone:last-child .quarter::before {
+    inset-inline-end: 0;
+  }
+
+  .quarter-marker {
+    position: absolute;
+    inset-block-start: -6px;
+    inset-inline-start: 10px;
+    inline-size: 13px;
+    block-size: 13px;
+    border: 2px solid var(--milestone-marker);
+    border-radius: 50%;
+    background: var(--bg-1);
+  }
+
+  .milestone[data-status="current"] .quarter-marker,
+  .milestone[data-status="current"] .quarter-stem {
+    background: var(--milestone-marker);
+  }
+</style>

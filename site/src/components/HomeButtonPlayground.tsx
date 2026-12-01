@@ -36,7 +36,7 @@ const opening: PreviewState = {
   trailing: false,
   label: '',
   priority: 'secondary',
-  size: 'small',
+  size: 'medium',
   loading: false,
   disabled: false,
 }
@@ -58,7 +58,6 @@ const demoSteps: DemoStep[] = [
   { target: labelInput, changes: { label: 'Save draft' } },
   { target: '[aria-label="Button priority"] [value="tertiary"]', changes: { priority: 'tertiary' } },
   { target: '[aria-label="info"]', changes: { tone: 'info' } },
-  { target: '[aria-label="Button size"] [value="medium"]', changes: { size: 'medium' } },
   { target: '[aria-label="Check"]', changes: { icon: 'check' } },
   { target: '[aria-label="Check"]', changes: { icon: undefined } },
   { target: '[aria-label="Send"]', changes: { icon: 'send' } },
@@ -75,8 +74,9 @@ const demoSteps: DemoStep[] = [
   { target: '[aria-label="Trailing"]', changes: { trailing: false } },
   { target: '[aria-label="neutral"]', changes: { tone: 'neutral' } },
   { target: '[aria-label="Button priority"] [value="secondary"]', changes: { priority: 'secondary' } },
-  { target: '[aria-label="Button size"] [value="small"]', changes: { size: 'small' } },
-  { target: labelInput, changes: { label: '' }, hold: 500 },
+  { target: labelInput, changes: { label: '' } },
+  { target: '[aria-label="Button size"] [value="small"]', changes: { size: 'small' }, hold: 150 },
+  { target: '[aria-label="Button size"] [value="medium"]', changes: { size: 'medium' }, hold: 500 },
 ]
 
 function quoteJsx(value: string) {

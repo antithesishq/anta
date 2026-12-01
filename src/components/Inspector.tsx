@@ -4,7 +4,7 @@ import { copyText, deepOpen, describe, expandToPath, inspectorPathKey, jsonText,
 import { useMemo, useState } from "../jsx-runtime"
 import { Menu } from "./Menu"
 import { MenuItemCopy } from "./MenuItemCopy"
-import { matchQueryRegex } from "./select-options"
+import { matchQueryRegex } from "../match-query"
 import { applyOpenRequest, Tree, type TreeAction, type TreeItem } from "./Tree"
 import { treeHighlight } from "./tree-search"
 import { TreeSearchBar } from "./TreeSearchBar"

@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { queryHits, treeSearch } from '../src/tree-search.ts'
+import { build } from 'esbuild'
+
+// Bundled first: the search modules import each other without file
+// extensions, as all of src does, which Node can't resolve on its own.
+const bundle = await build({
+  entryPoints: [new URL('../src/tree-search.ts', import.meta.url).pathname],
+  bundle: true, write: false, format: 'esm', platform: 'neutral',
+})
+const { queryHits, treeSearch } = await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString('base64')}`)
 
 const files = [
   { id: 'src', label: 'src', children: [

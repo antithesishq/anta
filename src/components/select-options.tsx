@@ -1,8 +1,7 @@
 // Shared option/search helpers for the Select family — `Select`, `SelectFaceted`,
-// `InputAutocomplete`. Kept in one focused module (imported only by those three,
-// and by `Inspector` for the filter regex) rather than the broad `anta_helpers`,
-// so option normalization, the filter regex, the match predicate, and
-// match-highlighting can't drift between the components.
+// `InputAutocomplete`. Kept in one focused module (imported only by those three)
+// rather than the broad `anta_helpers`, so option normalization, the filter regex,
+// the match predicate, and match-highlighting can't drift between the components.
 import type { OptionValue, SelectOption } from './Select'
 
 /** Coerce a bare string option to `{ value, label }`; pass an object through.
@@ -13,8 +12,8 @@ import type { OptionValue, SelectOption } from './Select'
 export const normalizeOpt = <V extends OptionValue = string>(o: string | SelectOption<V>): SelectOption<V> =>
   typeof o === 'string' ? { value: o as unknown as V, label: o } : o
 
-// The filter regex lives in the framework-free Tree search module, shared with Tree and Inspector search.
-import { matchQueryRegex } from '../tree-search'
+// The filter regex is shared with Tree and Inspector search.
+import { matchQueryRegex } from '../match-query'
 export { matchQueryRegex }
 
 /** Whether an option matches the built-in query regex, testing value / label /

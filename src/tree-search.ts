@@ -1,17 +1,7 @@
-// Search over Tree items, and the built-in search rule the Select family and
-// the Inspector share. Framework-free, so the unit tests import it directly:
-// `treeHighlight`, which renders hits, is in components/tree-search.tsx.
+// Search over Tree items. Framework-free: `treeHighlight`, which renders hits,
+// is in components/tree-search.tsx.
 import type { TreeItem } from './components/Tree'
-
-/** The built-in filter regex: case-insensitive, with each run of whitespace in the
- *  query matching any gap (`\s+`). Returns null for an empty query — the signal to
- *  match everything and to skip match-highlighting. */
-export function matchQueryRegex(query: string): RegExp | null {
-  const q = query.trim()
-  if (!q) return null
-  const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  return new RegExp(q.split(/\s+/).map(escape).join('\\s+'), 'i')
-}
+import { matchQueryRegex } from './match-query'
 
 /**
  * What a Tree search looks for. A string matches literally, ignoring case,

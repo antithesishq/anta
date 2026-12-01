@@ -180,7 +180,7 @@ jobs:
             echo 'slider=false' >> "$GITHUB_OUTPUT"
           fi
           changed=$(git diff --name-only "$TEST_BASE_SHA"...HEAD -- \
-            src/components/{InputAutocomplete,Input,Menu,MenuItem,Button,Icon,Select}.tsx src/components/select-options.tsx \
+            src/components/{InputAutocomplete,Input,Menu,MenuItem,Button,Icon,Select}.tsx src/components/select-options.tsx src/match-query.ts \
             'src/elements/a-input*' 'src/elements/a-menu*' 'src/elements/a-button.*' 'src/elements/a-icon*' \
             src/elements/{index,focus,key-activation,shadow-aria,copy-behavior,input-focus-modality,input-trailing-actions}.ts src/elements/a-loader.css \
             src/{jsx-runtime,native-event-props,input-events,anta_helpers,button-content,element-base,general_types,index,bundle}.ts \
@@ -195,7 +195,7 @@ jobs:
           fi
           changed=$(git diff --name-only "$TEST_BASE_SHA"...HEAD -- \
             src/components/{Select,SelectFaceted,Input,Menu,MenuItem,MenuGroup,MenuSeparator,Button,Icon,Tooltip,Tag}.tsx \
-            'src/components/select-*' src/components/Select.css 'src/elements/a-select*' 'src/elements/a-input*' 'src/elements/a-menu*' \
+            'src/components/select-*' src/match-query.ts src/components/Select.css 'src/elements/a-select*' 'src/elements/a-input*' 'src/elements/a-menu*' \
             'src/elements/a-button.*' 'src/elements/a-icon*' 'src/elements/a-checkbox.*' 'src/elements/a-radio*' 'src/elements/a-tooltip.*' 'src/elements/a-tag.*' \
             src/elements/{index,focus,key-activation,shadow-aria}.ts \
             src/{jsx-runtime,native-event-props,input-events,anta_helpers,button-content,element-base,general_types,index,bundle}.ts \
@@ -348,7 +348,7 @@ jobs:
             'src/elements/a-inspector.*' 'src/elements/a-tree*' src/inspector-core.ts \
             'src/elements/a-menu*' 'src/elements/a-copy*' 'src/elements/a-icon*' 'src/elements/a-button.*' src/elements/copy-behavior.ts \
             src/components/{Inspector,Tree,Menu,MenuItem,MenuItemCopy,Button,TreeSearchBar,Tooltip,Input,Icon}.tsx src/components/copy-props.ts \
-            src/components/{tree-search,select-options}.tsx src/{tree-search,input-events}.ts \
+            src/components/tree-search.tsx src/{tree-search,match-query,input-events}.ts \
             'src/elements/a-tooltip.*' 'src/elements/a-input.*' 'src/elements/input-*.ts' \
             src/{jsx-runtime,native-event-props,anta_helpers,element-base,general_types,index,bundle}.ts src/elements/{index,key-activation}.ts \
             src/{tokens,reset,theme-antune,theme-antithesis}.css \
@@ -362,7 +362,7 @@ jobs:
           changed=$(git diff --name-only "$TEST_BASE_SHA"...HEAD -- \
             'src/elements/a-tree*' 'src/elements/a-menu*' 'src/elements/a-button.*' 'src/elements/a-icon*' \
             src/components/{Tree,Menu,Button,Icon,TreeSearchBar,Tooltip,Input}.tsx \
-            src/components/tree-search.tsx src/{tree-search,input-events}.ts \
+            src/components/tree-search.tsx src/{tree-search,match-query,input-events}.ts \
             'src/elements/a-tooltip.*' 'src/elements/a-input.*' 'src/elements/input-*.ts' \
             src/{jsx-runtime,native-event-props,anta_helpers,element-base,general_types,index,bundle}.ts src/elements/{index,key-activation}.ts \
             src/{tokens,reset,theme-antune,theme-antithesis}.css \

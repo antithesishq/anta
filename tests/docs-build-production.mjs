@@ -440,13 +440,16 @@ for (const engine of engines) {
   })
 
   test(`${engine.name()}: homepage Button playground updates its preview and code`, async t => {
-    const { page, errors } = await productionPage(t, engine, { viewport: { width: 1440, height: 900 } })
+    const { page, errors } = await productionPage(t, engine, {
+      viewport: { width: 1440, height: 900 },
+      reducedMotion: 'reduce',
+    })
     await page.goto('https://anta.test/')
     const playground = page.getByRole('region', { name: 'Button playground' })
     await page.locator('astro-island:not([ssr])').filter({ has: playground }).waitFor()
     const code = playground.locator('code')
-    const preview = playground.getByRole('button', { name: 'Ship it', exact: true })
-    assert.match(await code.textContent(), /tone="#e5489d".*size="large".*icon="send"/)
+    const preview = playground.getByRole('button', { name: 'Preview button', exact: true })
+    assert.match(await code.textContent(), /tone="neutral".*size="medium".*icon="send"/)
     for (const name of ['Button priority', 'Button size']) {
       const tabs = playground.getByRole('tablist', { name })
       assert.equal(await tabs.getAttribute('size'), 'small')

@@ -19,16 +19,20 @@ changes are not listed.
   `chunkSize` items. The open rows can be [controlled](/inspector/#control-which-rows-are-open) by path key, revealed
   with `inspectorExpandToPath` and `current`, and they [carry over](/inspector/#replace-the-value) when the value
   changes. `searchable` adds a [search field](/inspector/#search-a-value) that reveals each match; `inspectorSearch`
-  returns the same matches.
+  returns the same matches, with `complete` set to false when a value that repeats the same object many times stops the
+  search early.
 - [Tree](/tree/) shows nested items that open and close, rendered from `items` data, such as a folder browser. Rows can
   carry [actions and a context menu](/tree/#add-actions-and-a-context-menu), the open items can be
   [controlled](/tree/#control-the-open-items) and their children loaded when they open, and the tree supports the
-  [keyboard](/tree/#keyboard-accessibility) as one Tab stop. [`current`](/tree/#mark-the-current-item) marks an item
-  and scrolls it into view without moving focus, and `toolbar` places content, such as a search field, before the
-  tree. [Search](/tree/#search) attaches to any Tree with `TreeSearchBar`, `treeSearch`, and `treeHighlight`.
-  Inspector is built on Tree, and its search uses the same search field. In a
-  [hand-built tree](/tree/#web-component), `data-opens-menu` marks an action that opens the context menu; behavior
-  never reads ARIA attributes.
+  [keyboard](/tree/#keyboard-accessibility) as one Tab stop. Each `onStateChange` request names the items it changes in
+  `ids` and their requested `state`, which `applyOpenRequest` applies to your latest open list, so requests that arrive
+  before a render, as from a worker, all hold. Inspector's `onStateChange` works the same way.
+  [`current`](/tree/#mark-the-current-item) marks an item and scrolls it into view without moving focus, and `toolbar`
+  places content, such as a search field, before the tree. [Search](/tree/#search) attaches to any Tree with
+  `TreeSearchBar`, `treeSearch`, and `treeHighlight`; `TreeSearchBar`'s `partial` shows a count as `120+ matches` when a
+  search stopped early. Inspector is built on Tree, and its search uses the same search field. In a [hand-built
+  tree](/tree/#web-component), `data-opens-menu` marks an action that opens the context menu; behavior never reads ARIA
+  attributes.
 - [Icon](/icon/) has a `sun-moon` shape for system color mode.
 
 ### Fixed

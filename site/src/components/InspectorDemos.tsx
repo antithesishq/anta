@@ -71,7 +71,7 @@ export function ControlledDemo() {
   const [open, setOpen] = useState<string[]>(['r'])
   const [current, setCurrent] = useState<InspectorPath>()
   // Every row's ancestors, from a search that matches everything.
-  const all = () => inspectorSearch(run, () => true).reduce((keys, match) => inspectorExpandToPath(run, keys, match.path), ['r'])
+  const all = () => inspectorSearch(run, () => true).matches.reduce((keys, match) => inspectorExpandToPath(run, keys, match.path), ['r'])
   return (
     <Box display="grid" gap={12} style={{ width: '100%' }}>
       <Box display="flex" gap={8} style={{ flexWrap: 'wrap' }}>

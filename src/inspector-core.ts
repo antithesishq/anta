@@ -1654,36 +1654,64 @@ export function valueText(node: InspectNode): string | undefined {
   return tokens_text(LEAF_KINDS.has(node.kind) ? node.summary(80) : label(node))
 }
 
+/** What `inspectorSearch` found. */
+export type InspectorSearchResult = {
+  /** The matching rows, in the order the Inspector shows them fully open. */
+  matches: InspectorMatch[]
+  /** False when the search stopped early at its limit on repeated references,
+   *  so more matches may exist past `matches`. */
+  complete: boolean
+}
+
+/** Rows `searchNodes` reads inside repeated references before it stops. @internal */
+export const REPEAT_SEARCH_LIMIT = 50_000
+
 /**
  * Searches a described value from `root`, as `inspectorSearch` does. Children
- * are cached in their groups, so the Inspector shares them with its rows. @internal
+ * are cached in their groups, so the Inspector shares them with its rows.
+ * `complete` is false when the search stopped at `limit`. @internal
  */
-export function searchNodes(root: InspectNode, matcher: InspectorMatcher): InspectorMatch[] {
+export function searchNodes(root: InspectNode, matcher: InspectorMatcher, limit = REPEAT_SEARCH_LIMIT): InspectorSearchResult {
   const test = matcherTest(matcher)
   const matches: InspectorMatch[] = []
   // A cycle comes back as a `circular` node, which has no children, so the
-  // walk ends there; a repeated reference is searched where each copy
-  // appears, as the rows show it.
-  const visit = (node: InspectNode, key: string | undefined) => {
+  // walk ends there. A repeated reference is searched where each copy appears,
+  // as the rows show it, but n nested `[x, x]` pairs make 2^n rows. Rows inside
+  // a second or later copy count against `limit`, and the search stops there.
+  const seen = new Set<object>()
+  let budget = limit
+  let complete = true
+  const visit = (node: InspectNode, key: string | undefined, repeat: boolean) => {
+    if (!complete) return
+    if (repeat && --budget < 0) {
+      complete = false
+      return
+    }
     if (key !== undefined && test(key)) matches.push({ path: node.segments, field: 'key' })
     else {
       const text = valueText(node)
       if (text !== undefined && test(text)) matches.push({ path: node.segments, field: 'value' })
     }
     if (LEAF_KINDS.has(node.kind)) return
+    const identity = node.identity
+    let inner = repeat
+    if (typeof identity === 'object' || typeof identity === 'function') {
+      if (seen.has(identity)) inner = true
+      else seen.add(identity)
+    }
     for (const part of node.parts) {
-      if (part.type === 'value') visit(part.node, undefined)
+      if (part.type === 'value') visit(part.node, undefined, inner)
       else if (part.type === 'group') {
         for (let i = 0; ; i++) {
           const child = part.group.childAt(i)
           if (!child) break
-          visit(child.value, keyText(child))
+          visit(child.value, keyText(child), inner)
         }
       }
     }
   }
-  visit(root, undefined)
-  return matches
+  visit(root, undefined, false)
+  return { matches, complete }
 }
 
 /**
@@ -1694,10 +1722,13 @@ export function searchNodes(root: InspectNode, matcher: InspectorMatcher): Inspe
  * raw text, or a container's type, such as `Array(3)` or `Map(2)`, never its
  * preview of its children, so each match is the row it names. A cycle ends the
  * search down its branch, and a repeated reference is searched where each copy
- * appears. Getters are never called. Open a match's ancestors with
+ * appears. Rows inside a second or later copy are limited to 50,000; past
+ * that, the search stops with the matches found so far and `complete: false`,
+ * so a value that repeats the same object many times can't hang it. Pass
+ * `!complete` as `TreeSearchBar`'s `partial`. Getters are never called. Open a match's ancestors with
  * `inspectorExpandToPath`.
  */
-export function inspectorSearch(value: unknown, matcher: InspectorMatcher, options: SearchOptions = {}): InspectorMatch[] {
+export function inspectorSearch(value: unknown, matcher: InspectorMatcher, options: SearchOptions = {}): InspectorSearchResult {
   return searchNodes(describe(value, { numeric_base: options.numericBase, symbol_keys: options.symbolKeys ?? true, iterator_labels: true, map_entry_rows: true, function_labels: true, cycle_labels: true }), matcher)
 }
 
@@ -1717,13 +1748,25 @@ export function copyText(node: InspectNode, options: Options = {}): string | und
   return serialize(node, { ...options, char_limit: Infinity }).map(token => token.text).join('')
 }
 
+/** The longest JSON `jsonText` builds, in characters. @internal */
+export const JSON_CHAR_LIMIT = 1_000_000
+
 /**
  * A node as compact JSON, or the reason it can't be: the first part that isn't
- * plain data, and its path from the node. Reads only through the node, so
- * getters and Proxy traps stay contained as they do in the Inspector.
+ * plain data, and its path from the node, or that it's longer than
+ * `JSON_CHAR_LIMIT`. Reads only through the node, so getters and Proxy traps
+ * stay contained as they do in the Inspector.
  */
-export function jsonText(node: InspectNode): { text: string } | { reason: string } {
+export function jsonText(node: InspectNode, limit = JSON_CHAR_LIMIT): { text: string } | { reason: string } {
   let reason: string | undefined
+  // JSON writes every copy of a repeated reference, so n nested `[x, x]` pairs
+  // are 2^n long. `length` counts the output exactly as it's written, and
+  // every value adds at least one character, so the limit also bounds the work.
+  let length = 0
+  const over = () => {
+    reason = `Too large to copy as JSON: over ${limit.toLocaleString('en-US')} characters`
+    return undefined
+  }
   const fail = (what: string, path: string) => {
     reason = path ? `Not JSON: contains ${what} at ${path}` : `Not JSON: ${what}`
     return undefined
@@ -1736,6 +1779,14 @@ export function jsonText(node: InspectNode): { text: string } | { reason: string
   }
 
   const write = (node: InspectNode, path: string): string | undefined => {
+    const text = write_value(node, path)
+    if (text === undefined || reason !== undefined) return undefined
+    length += LEAF_KINDS.has(node.kind) ? text.length : 2
+    return length > limit ? over() : text
+  }
+
+  const write_value = (node: InspectNode, path: string): string | undefined => {
+    if (length > limit) return over()
     switch (node.kind) {
       case 'string': return JSON.stringify(node.text)
       case 'boolean': case 'null': return JSON.stringify(Node.primitive(node))
@@ -1748,6 +1799,7 @@ export function jsonText(node: InspectNode): { text: string } | { reason: string
         if (extra?.childAt(0)) return fail('named properties on an array', path)
         const out: string[] = []
         const ok = each(elements, (child, i) => {
+          if (i > 0) length += 1
           const text = write(child.value, `${path}[${i}]`)
           if (text !== undefined) out.push(text)
           return text !== undefined
@@ -1757,12 +1809,17 @@ export function jsonText(node: InspectNode): { text: string } | { reason: string
       case 'object': {
         if (node.header.length) return fail(`a ${node.header.map(token => token.text).join('')} instance`, path)
         const out: string[] = []
-        const ok = each(node.groups[0], child => {
+        const ok = each(node.groups[0], (child, i) => {
           // A failed read of the object's own keys has no key of its own.
           const key = child.value.path.at(-1)
-          if (child.key === undefined || typeof key !== 'string') return fail(KIND_NAMES.inaccessible, path) !== undefined
+          if (child.key === undefined) return fail(KIND_NAMES.inaccessible, path) !== undefined
+          // JSON.stringify drops a symbol key, as it does an undefined value; both refuse instead.
+          if (typeof key === 'symbol') return fail('a symbol key', `${path}[${tokens_text(symbol_tokens(key))}]`) !== undefined
+          if (typeof key !== 'string') return fail(KIND_NAMES.inaccessible, path) !== undefined
+          const name = JSON.stringify(key)
+          length += name.length + (i > 0 ? 2 : 1)
           const text = write(child.value, key_path(path, key))
-          if (text !== undefined) out.push(`${JSON.stringify(key)}:${text}`)
+          if (text !== undefined) out.push(`${name}:${text}`)
           return text !== undefined
         })
         return ok ? `{${out.join(',')}}` : undefined

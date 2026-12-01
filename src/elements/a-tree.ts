@@ -85,9 +85,10 @@ export class ATreeElement extends HTMLElementBase {
   }
 
   connectedCallback() {
-    // Closing an ancestor, or new data, can remove the active item.
+    // Closing an ancestor, or new data, can remove or hide the active item. A
+    // hand-built tree closes by `state` alone, which hides the group in CSS.
     this.#observer ??= new this.view.MutationObserver(() => this.#keepActive())
-    this.#observer.observe(this, { childList: true, subtree: true })
+    this.#observer.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ['state'] })
   }
 
   disconnectedCallback() {

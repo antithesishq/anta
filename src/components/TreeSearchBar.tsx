@@ -11,6 +11,9 @@ export interface TreeSearchBarProps {
   onQueryChange: (query: string) => void
   /** How many matches the query has. */
   count: number
+  /** The search stopped early, so more matches may exist past `count`. The
+   *  count shows as `10+ matches` and `2 of 10+`. */
+  partial?: boolean
   /** The current match, from 0, or null before the first step. */
   index: number | null
   /** Fired by Enter and the next button (`1`), and by Shift+Enter and the
@@ -24,12 +27,13 @@ export interface TreeSearchBarProps {
 
 const format = (n: number) => n.toLocaleString("en-US")
 
-// "3 matches" before the first step, then "2 of 3".
-function countText(query: string, count: number, index: number | null): string {
+// "3 matches" before the first step, then "2 of 3"; "3+" when the search stopped early.
+function countText(query: string, count: number, index: number | null, partial: boolean): string {
   if (!query) return ""
-  if (count === 0) return "No matches"
-  if (index === null) return count === 1 ? "1 match" : `${format(count)} matches`
-  return `${format(index + 1)} of ${format(count)}`
+  const total = `${format(count)}${partial ? "+" : ""}`
+  if (count === 0) return partial ? "0+ matches" : "No matches"
+  if (index === null) return count === 1 && !partial ? "1 match" : `${total} matches`
+  return `${format(index + 1)} of ${total}`
 }
 
 /** A search field with a match count and previous and next buttons, for a
@@ -41,10 +45,11 @@ export const TreeSearchBar = ({
   count,
   index,
   onStep,
+  partial = false,
   "aria-label": ariaLabel = "Search",
   placeholder = "Search",
 }: TreeSearchBarProps) => {
-  const text = countText(query, count, index)
+  const text = countText(query, count, index, partial)
   return (
     <Input
       type="search"

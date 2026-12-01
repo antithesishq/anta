@@ -347,7 +347,9 @@ jobs:
           changed=$(git diff --name-only "$TEST_BASE_SHA"...HEAD -- \
             'src/elements/a-inspector.*' 'src/elements/a-tree*' src/inspector-core.ts \
             'src/elements/a-menu*' 'src/elements/a-copy*' 'src/elements/a-icon*' 'src/elements/a-button.*' src/elements/copy-behavior.ts \
-            src/components/{Inspector,Tree,Menu,MenuItem,MenuItemCopy,Button}.tsx src/components/copy-props.ts \
+            src/components/{Inspector,Tree,Menu,MenuItem,MenuItemCopy,Button,TreeSearchBar,Tooltip,Input,Icon}.tsx src/components/copy-props.ts \
+            src/components/{tree-search,select-options}.tsx src/{tree-search,input-events}.ts \
+            'src/elements/a-tooltip.*' 'src/elements/a-input.*' 'src/elements/input-*.ts' \
             src/{jsx-runtime,native-event-props,anta_helpers,element-base,general_types,index,bundle}.ts src/elements/{index,key-activation}.ts \
             src/{tokens,reset,theme-antune,theme-antithesis}.css \
             'tests/inspector-*' scripts/build-bundle.mjs .github/workflows/{ci,component-tests}.yml \
@@ -359,7 +361,9 @@ jobs:
           fi
           changed=$(git diff --name-only "$TEST_BASE_SHA"...HEAD -- \
             'src/elements/a-tree*' 'src/elements/a-menu*' 'src/elements/a-button.*' 'src/elements/a-icon*' \
-            src/components/{Tree,Menu,Button,Icon}.tsx \
+            src/components/{Tree,Menu,Button,Icon,TreeSearchBar,Tooltip,Input}.tsx \
+            src/components/tree-search.tsx src/{tree-search,input-events}.ts \
+            'src/elements/a-tooltip.*' 'src/elements/a-input.*' 'src/elements/input-*.ts' \
             src/{jsx-runtime,native-event-props,anta_helpers,element-base,general_types,index,bundle}.ts src/elements/{index,key-activation}.ts \
             src/{tokens,reset,theme-antune,theme-antithesis}.css \
             'tests/tree-*' scripts/build-bundle.mjs .github/workflows/{ci,component-tests}.yml \

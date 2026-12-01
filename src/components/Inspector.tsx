@@ -1,12 +1,26 @@
 import type { BaseProps } from "../general_types"
-import { copyText, deepOpen, describe, expandToPath, inspectorPathKey, jsonText, label, matcherTest, nodeAt, openIds, searchNodes, visibleTree, type InspectNode, type InspectorMatcher, type InspectorPath, type InspectTreeRow, type NodeKind, type Token } from "../inspector-core"
+import { copyText, deepOpen, describe, expandToPath, inspectorPathKey, jsonText, label, matcherTest, nodeAt, openIds, searchNodes, visibleTree, type InspectNode, type InspectorMatcher, type InspectorPath, type InspectorSearchResult, type InspectTreeRow, type NodeKind, type Token } from "../inspector-core"
 import { useLayoutEffect, useMemo, useState } from "../jsx-runtime"
 import { Menu } from "./Menu"
 import { MenuItemCopy } from "./MenuItemCopy"
 import { matchQueryRegex } from "./select-options"
-import { Tree, type TreeAction, type TreeItem } from "./Tree"
+import { applyOpenRequest, Tree, type TreeAction, type TreeItem } from "./Tree"
 import { treeHighlight } from "./tree-search"
 import { TreeSearchBar } from "./TreeSearchBar"
+
+/** The request an Inspector's `onStateChange` receives. */
+export type InspectorStateChangeDetail = {
+  /** The path keys this request opens or closes, the requested row first. */
+  ids: string[]
+  /** What the request asks `ids` to become. */
+  state: "open" | "closed"
+  /** The requested open path keys, from the open keys of the last render. */
+  next: string[]
+  /** The open path keys of the last render. */
+  prev: string[]
+  /** `'subtree'` for Alt+click and Alt+Enter, `'reveal'` for a search step, else `'item'`. */
+  scope: "item" | "subtree" | "reveal"
+}
 
 /** Public props for the `<Inspector>` value tree. */
 export interface InspectorProps extends Omit<BaseProps, "children"> {
@@ -53,15 +67,17 @@ export interface InspectorProps extends Omit<BaseProps, "children"> {
    *  `expandDepth` decides. Replacing `value` keeps the open rows whose paths
    *  still exist. */
   defaultOpen?: string[]
-  /** Fired before rows open or close. `detail.next` is the requested list of
-   *  open path keys and `detail.prev` the current one; `scope` is `'subtree'`
-   *  for Alt+click and Alt+Enter, and `'reveal'` when a search step opens a
-   *  match's ancestors. `event.preventDefault()` vetoes an
-   *  uncontrolled change; in controlled mode, apply `next` to `open`. */
-  onStateChange?: (
-    event: CustomEvent,
-    detail: { next: string[]; prev: string[]; scope: "item" | "subtree" | "reveal" },
-  ) => void
+  /** Fired before rows open or close. `detail.ids` are the path keys the
+   *  request changes, the requested row first, and `detail.state` is what it
+   *  asks them to become. `detail.next` is the requested list of open path
+   *  keys and `detail.prev` the current one, both as of the last render.
+   *  `scope` is `'subtree'` for Alt+click and Alt+Enter, and `'reveal'` when a
+   *  search step opens a match's ancestors. `event.preventDefault()` vetoes an
+   *  uncontrolled change. In controlled mode, apply `ids` and `state` to your
+   *  latest `open` to accept, as `applyOpenRequest` does: two requests can arrive before a render lands,
+   *  and both carry the same `prev`, so setting `open` to `next` would drop
+   *  the first. A subtree close lists the rows open at the last render. */
+  onStateChange?: (event: CustomEvent, detail: InspectorStateChangeDetail) => void
   /** The row to reveal, by path: it's scrolled into view and marked
    *  `data-current`. Open its ancestors with `inspectorExpandToPath` so it's
    *  shown. Focus doesn't move. */
@@ -97,6 +113,8 @@ type View = {
   /** The row a jump highlights, until the highlight fades. */
   revealed: string | null
 }
+const NO_SEARCH: InspectorSearchResult = { matches: [], complete: true }
+
 type CopyKeys = { value: number; json: number; path: number }
 const NO_COPY_KEYS: CopyKeys = { value: 0, json: 0, path: 0 }
 // New keys for every copy item except `keep`, the one just used, so only it shows its ✓.
@@ -112,7 +130,6 @@ const BLOCK_SUMMARY_LIMIT = 300
 const REVEAL_MS = 1500
 const NO_PAGES: ReadonlyMap<string, number> = new Map()
 // A row's depth from its path key: one `/` per step from the root.
-const depthOf = (key: string) => key.split("/").length
 // A search step needs an event to cancel, as a click's request has.
 const revealEvent = () => new CustomEvent("statechange", { cancelable: true })
 
@@ -248,7 +265,8 @@ export const Inspector = ({
     () => !searchable || !query.trim() ? null : searchMatcher ? searchMatcher(query) : matchQueryRegex(query),
     [searchable, query, searchMatcher],
   )
-  const matches = useMemo(() => matcher ? searchNodes(root, matcher) : [], [root, matcher])
+  const search = useMemo(() => matcher ? searchNodes(root, matcher) : NO_SEARCH, [root, matcher])
+  const matches = search.matches
   const matchFields = useMemo(
     () => new Map(matches.map(match => [inspectorPathKey(match.path), match.field])),
     [matches],
@@ -271,11 +289,13 @@ export const Inspector = ({
     const index = matchIndex === null ? (direction === 1 ? 0 : count - 1) : (matchIndex + direction + count) % count
     setSearchIndex(index)
     // Open the rows above the match, as a request, so a controlled Inspector decides.
-    const result = expandToPath(root, openKeys, matches[index].path, chunkSize)
+    const path = matches[index].path
+    const result = expandToPath(root, openKeys, path, chunkSize)
     if (result.length === openKeys.length) return
     const event = revealEvent()
-    onStateChange?.(event, { next: result, prev: openKeys, scope: "reveal" })
-    if (!controlled && !event.defaultPrevented) setInternalOpen(result)
+    // expandToPath appends, so the keys past the current ones are the ancestors it opens.
+    onStateChange?.(event, { ids: result.slice(openKeys.length), state: "open", next: result, prev: openKeys, scope: "reveal" })
+    if (!controlled && !event.defaultPrevented) setInternalOpen(open => expandToPath(root, open, path, chunkSize))
   }
 
   const openSet = useMemo(() => new Set(openKeys), [openKeys])
@@ -369,28 +389,30 @@ export const Inspector = ({
               query={query}
               onQueryChange={next => { setQuery(next); setSearchIndex(null) }}
               count={matches.length}
+              partial={!search.complete}
               index={matchIndex}
               onStep={step}
               aria-label={rest["aria-label"] ? `Search ${rest["aria-label"]}` : "Search"}
             />
           )
           : undefined}
-        onStateChange={(event, { next, prev, scope }) => {
-          // The request's own row is the shallowest one that changed.
-          const changed = [...next.filter(id => !prev.includes(id)), ...prev.filter(id => !next.includes(id))]
-          const id = changed.sort((a, b) => depthOf(a) - depthOf(b))[0]
+        onStateChange={(event, { ids: [id], state: requested, scope }) => {
           if (id === undefined) return
-          const opening = next.includes(id)
-          // Set the requested state, not a flip: requests sent before a render
-          // lands, as from a worker, repeat harmlessly. Alt+click opens the
-          // whole subtree, reading it from the value, not just its loaded rows.
-          const result = scope === "subtree"
-            ? [...deepOpen(current.root, state, id, opening)]
-            : opening
-              ? openKeys.includes(id) ? openKeys : [...openKeys, id]
-              : openKeys.filter(key => key !== id)
-          onStateChange?.(event, { next: result, prev: openKeys, scope })
-          if (!controlled && !event.defaultPrevented) setInternalOpen(result)
+          const opening = requested === "open"
+          // Alt+click opens the whole subtree, reading it from the value, not
+          // just its loaded rows. Each request applies to the latest open keys,
+          // so requests sent before a render lands, as from a worker, all hold.
+          const apply = (open: readonly string[]) => scope === "subtree"
+            ? [...deepOpen(current.root, { ...state, open: new Set(open) }, id, opening)]
+            : applyOpenRequest(open, { ids: [id], state: requested })
+          const result = apply(openKeys)
+          const before = new Set(openKeys)
+          const after = new Set(result)
+          // The requested row first, then the others the request changes.
+          const ids = [id, ...(opening ? result.filter(key => !before.has(key)) : openKeys.filter(key => !after.has(key)))
+            .filter(key => key !== id)]
+          onStateChange?.(event, { ids, state: requested, next: result, prev: openKeys, scope })
+          if (!controlled && !event.defaultPrevented) setInternalOpen(open => apply(open))
         }}
         // The menu opens at once, and the copy items stay disabled until this
         // update names the row; from a worker, that's a round trip later.

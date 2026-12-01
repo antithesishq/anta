@@ -80,7 +80,7 @@ const app = `
 const jsxApp = `
   import React, { useState } from 'react'
   import { render } from 'preact'
-  import { Tree } from '${source}/components/Tree'
+  import { Tree, applyOpenRequest } from '${source}/components/Tree'
   import { FileSearchDemo } from '${resolve('site/src/components/TreeDemos')}'
   import { Icon } from '${source}/components/Icon'
   import { Menu } from '${source}/components/Menu'
@@ -116,7 +116,11 @@ const jsxApp = `
     const [current, setCurrent] = useState(undefined)
     window.setCurrent = setCurrent
     const state = props.controlled
-      ? { open, onStateChange: (event, detail) => { window.log.push(detail); if (window.accept) setOpen(detail.next) } }
+      ? { open, onStateChange: (event, detail) => {
+        window.log.push(detail)
+        if (props.latest) setOpen(open => applyOpenRequest(open, detail))
+        else if (window.accept) setOpen(detail.next)
+      } }
       : { defaultOpen: ['src'], onStateChange: (event, detail) => { window.log.push(detail); if (window.veto) event.preventDefault() } }
     const tree = React.createElement(Tree, {
       'aria-label': 'Files',
@@ -580,7 +584,7 @@ for (const engine of engines) {
     const page = await pageFor(t, engine, { kind: 'jsx' })
     await row(page, 'src/lib').locator('a-tree-value').click()
     await page.waitForFunction(() => document.querySelector('a-tree-item[item-id="src/lib/util.ts"]'))
-    assert.deepEqual((await log(page)).at(-1), { next: ['src', 'src/lib'], prev: ['src'], scope: 'item' })
+    assert.deepEqual((await log(page)).at(-1), { ids: ['src/lib'], state: 'open', next: ['src', 'src/lib'], prev: ['src'], scope: 'item' })
     await page.evaluate(() => { window.veto = true })
     await row(page, 'src').locator('a-tree-value').click()
     assert.ok((await shown(page)).includes('src/index.ts'), 'the veto did not hold')
@@ -588,7 +592,7 @@ for (const engine of engines) {
     await row(page, 'src').locator('a-tree-value').click()
     await page.waitForFunction(() => !document.querySelector('a-tree-item[item-id="src/index.ts"]'))
     await row(page, 'src').locator('a-tree-value').click({ modifiers: ['Alt'] })
-    assert.deepEqual((await log(page)).at(-1), { next: ['src/lib', 'src', 'src/empty'], prev: ['src/lib'], scope: 'subtree' })
+    assert.deepEqual((await log(page)).at(-1), { ids: ['src', 'src/lib', 'src/empty'], state: 'open', next: ['src/lib', 'src', 'src/empty'], prev: ['src/lib'], scope: 'subtree' })
     await page.waitForFunction(() => document.querySelector('a-tree-item[item-id="src/lib/util.ts"]'))
   })
 
@@ -596,7 +600,7 @@ for (const engine of engines) {
     const page = await pageFor(t, engine, { kind: 'jsx', props: { controlled: true, open: [] } })
     assert.deepEqual(await shown(page), ['src', 'README.md'])
     await row(page, 'src').locator('a-tree-value').click()
-    assert.deepEqual((await log(page)).at(-1), { next: ['src'], prev: [], scope: 'item' })
+    assert.deepEqual((await log(page)).at(-1), { ids: ['src'], state: 'open', next: ['src'], prev: [], scope: 'item' })
     await page.waitForTimeout(50)
     assert.deepEqual(await shown(page), ['src', 'README.md'], 'a controlled tree opened itself')
     await page.evaluate(() => { window.accept = true })
@@ -619,6 +623,52 @@ for (const engine of engines) {
     await row(page, 'src').locator('a-tree-value').click()
     await page.waitForFunction(() => !document.querySelector('a-tree-item[item-id="src/index.ts"]'))
     assert.deepEqual(await tabStops(page), ['src'])
+  })
+
+  test.fast(`${name}: two requests before a render both apply, and name the items they change`, async t => {
+    const page = await pageFor(t, engine, { kind: 'jsx' })
+    await page.waitForFunction(() => document.querySelector('a-tree-item[item-id="src/lib"]'))
+    // Two requests in one task, as a worker renderer can deliver them, with no render between.
+    await page.evaluate(() => {
+      window.log = []
+      for (const id of ['src/lib', 'src/empty']) document.querySelector(`a-tree-item[item-id="${id}"]`).requestState('open', 'item')
+    })
+    await page.waitForFunction(() => ['src/lib', 'src/empty'].every(id => document.querySelector(`a-tree-item[item-id="${id}"]`).getAttribute('state') === 'open'))
+    assert.equal(await page.locator('a-tree-item[item-id="src"]').getAttribute('state'), 'open')
+    const log = await page.evaluate(() => window.log.map(({ ids, state, scope }) => ({ ids, state, scope })))
+    assert.deepEqual(log, [
+      { ids: ['src/lib'], state: 'open', scope: 'item' },
+      { ids: ['src/empty'], state: 'open', scope: 'item' },
+    ])
+  })
+
+  test.fast(`${name}: a controlled tree applying requests with applyOpenRequest keeps both`, async t => {
+    const page = await pageFor(t, engine, { kind: 'jsx', props: { controlled: true, latest: true, open: ['src'] } })
+    await page.waitForFunction(() => document.querySelector('a-tree-item[item-id="src/lib"]'))
+    await page.evaluate(() => {
+      for (const id of ['src/lib', 'src/empty']) document.querySelector(`a-tree-item[item-id="${id}"]`).requestState('open', 'item')
+    })
+    await page.waitForFunction(() => ['src/lib', 'src/empty'].every(id => document.querySelector(`a-tree-item[item-id="${id}"]`).getAttribute('state') === 'open'))
+    await page.evaluate(() => document.querySelector('a-tree-item[item-id="src"]').requestState('closed', 'subtree'))
+    await page.waitForFunction(() => !document.querySelector('a-tree-item[item-id="src/lib"]'))
+    assert.equal(await page.locator('a-tree-item[item-id="src"]').getAttribute('state'), 'closed')
+  })
+
+  test.fast(`${name}: closing an ancestor by its state attribute moves the cursor to it`, async t => {
+    const page = await pageFor(t, engine)
+    await focusTree(page)
+    assert.equal(await active(page), 'src')
+    await page.keyboard.press('ArrowDown')
+    assert.equal(await active(page), 'src/a.ts')
+    // An app closes the parent itself; nothing is removed, CSS only hides the group.
+    await page.evaluate(() => {
+      window.writes = null
+      document.querySelector('a-tree-item[item-id="src"]').setAttribute('state', 'closed')
+    })
+    await page.waitForFunction(() => document.querySelector('a-tree-item:state(active)')?.getAttribute('item-id') === 'src')
+    await page.evaluate(() => new Promise(done => setTimeout(() => { window.writes = []; done() })))
+    await page.keyboard.press('ArrowDown')
+    assert.equal(await active(page), 'readme')
   })
 
   test.fast(`${name}: removing the focused item keeps focus in the tree, on its nearest ancestor`, async t => {

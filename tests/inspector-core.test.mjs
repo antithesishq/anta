@@ -438,6 +438,26 @@ test('jsonText names the first value JSON cannot hold, and where it is', () => {
   assert.equal(reason(undefined), 'Not JSON: undefined')
 })
 
+test('jsonText refuses a symbol key, as it does undefined', () => {
+  const reason = value => core.jsonText(core.describe(value, { symbol_keys: true })).reason
+  assert.equal(reason({ a: 1, [Symbol('s')]: 2 }), 'Not JSON: contains a symbol key at [Symbol("s")]')
+  assert.equal(reason({ x: { [Symbol.for('k')]: 1 } }), 'Not JSON: contains a symbol key at .x[Symbol.for("k")]')
+  assert.equal(reason({ x: { [Symbol.iterator]: 1 } }), 'Not JSON: contains a symbol key at .x[Symbol.iterator]')
+  assert.equal(reason({ b: undefined }), 'Not JSON: contains undefined at .b')
+})
+
+test('jsonText stops at its character limit, so repeated references cannot blow up', () => {
+  let x = [1]
+  for (let i = 0; i < 40; i++) x = [x, x]
+  const started = performance.now()
+  assert.equal(core.jsonText(core.describe(x)).reason, 'Too large to copy as JSON: over 1,000,000 characters')
+  assert.ok(performance.now() - started < 5000, 'the limit bounds the work')
+  assert.equal(core.jsonText(core.describe([1, 2, 3]), 7).text, '[1,2,3]')
+  assert.equal(core.jsonText(core.describe([1, 2, 3]), 6).reason, 'Too large to copy as JSON: over 6 characters')
+  assert.equal(core.jsonText(core.describe({ key: 'value' }), 15).text, '{"key":"value"}')
+  assert.equal(core.jsonText(core.describe({ key: 'value' }), 14).reason, 'Too large to copy as JSON: over 14 characters')
+})
+
 test('jsonText output parses, and never throws on hostile values', () =>
   hegel.test(tc => {
     const recipe = tc.draw(recipes({ hostile: true }), 'recipe')
@@ -1039,7 +1059,7 @@ test('symbol-keyed properties show only with symbol_keys, told apart by occurren
   // Each key is `[`, the value's tokens, `]`, then the colon.
   assert.deepEqual([rows[2], rows[4], rows[5]].map(row => row.key.slice(1, -2)), valueTokens, 'a symbol key has the same tokens as the symbol value')
   // Path keys, search and copy path don't read the displayed key.
-  assert.deepEqual(core.inspectorSearch(value, /^Symbol\(id\)$/).map(m => core.inspectorPathKey(m.path)), ['r/@Symbol(id)#0', 'r/@Symbol(id)#1'])
+  assert.deepEqual(core.inspectorSearch(value, /^Symbol\(id\)$/).matches.map(m => core.inspectorPathKey(m.path)), ['r/@Symbol(id)#0', 'r/@Symbol(id)#1'])
   // Only well-known and registered symbols have a path to copy.
   assert.deepEqual(rows.slice(1).map(row => row.pathText), ['name', undefined, undefined, '[Symbol.for("tag")]', '[Symbol.iterator]'])
   assert.deepEqual(keysOf(value, { style: 'tree', expandDepth: 1 }).length, 6)
@@ -1118,7 +1138,7 @@ test('a deep open opens ranges too', () => {
 // Search: a row matches once, on its key or its own value, in the fully open
 // tree's row order.
 
-const searchKeys = (value, matcher) => core.inspectorSearch(value, matcher).map(m => `${core.inspectorPathKey(m.path)} ${m.field}`)
+const searchKeys = (value, matcher) => core.inspectorSearch(value, matcher).matches.map(m => `${core.inspectorPathKey(m.path)} ${m.field}`)
 
 test('search visits every row of the fully open tree, in its order', () =>
   hegel.test(tc => {
@@ -1127,9 +1147,33 @@ test('search visits every row of the fully open tree, in its order', () =>
     // and value, so only those rows match.
     const rows = core.visibleRows(core.describe(value, { symbol_keys: true, iterator_labels: true, map_entry_rows: true }), { style: 'tree', expandDepth: Infinity, chunkSize: Infinity })
       .filter(row => row.type === 'node' && row.kind !== 'empty-slots' && row.kind !== 'map-entry')
-    const matches = core.inspectorSearch(value, () => true)
+    const { matches } = core.inspectorSearch(value, () => true)
     assert.deepEqual(matches.map(m => core.inspectorPathKey(m.path)), rows.map(row => row.id))
   }, settings))
+
+test('search stops after a limit of rows inside repeated references, so they cannot blow up', () => {
+  const opts = { symbol_keys: true, iterator_labels: true, map_entry_rows: true }
+  // Under the limit, every copy is searched.
+  const small = core.searchNodes(core.describe([[['needle']], [['needle']]].map((x, _, all) => all[0]), opts), /needle/)
+  assert.deepEqual(small, { matches: small.matches, complete: true })
+  assert.equal(small.matches.length, 2)
+  // n nested [x, x] pairs are 2^n rows; the search stops at the limit.
+  let x = ['needle']
+  for (let i = 0; i < 40; i++) x = [x, x]
+  const started = performance.now()
+  const big = core.searchNodes(core.describe(x, opts), /needle/)
+  assert.ok(performance.now() - started < 5000, 'the limit bounds the work')
+  assert.equal(big.complete, false)
+  assert.ok(big.matches.length > 1, 'matches before the limit are kept')
+  // Rows outside repeated references never count against it.
+  const wide = core.searchNodes(core.describe(Array.from({ length: 10 }, (_, i) => ({ i })), opts), /^\d$/, 1)
+  assert.equal(wide.complete, true)
+  assert.equal(wide.matches.length, 10)
+  assert.equal(core.searchNodes(core.describe([x, x], opts), /needle/, 3).complete, false)
+  // The public search reports the same.
+  assert.equal(core.inspectorSearch(x, /needle/).complete, false)
+  assert.deepEqual(core.inspectorSearch({ a: 'needle' }, /needle/), { matches: [{ path: [{ type: 'property', key: 'a' }], field: 'value' }], complete: true })
+})
 
 test('a row matches once, and its key wins over its value', () => {
   assert.deepEqual(searchKeys({ x: 'x', y: 'x' }, /x/), ['r/.x key', 'r/.y value'])
@@ -1193,7 +1237,7 @@ test('a global RegExp gives the same matches on every row', () => {
 
 test('a match deep in a long list reveals with the ranges above it', () => {
   const value = Array.from({ length: 100000 }, (_, i) => (i === 900 || i === 50000 ? 'needle' : i))
-  const matches = core.inspectorSearch(value, /needle/)
+  const { matches } = core.inspectorSearch(value, /needle/)
   assert.deepEqual(matches.map(m => core.inspectorPathKey(m.path)), ['r/900', 'r/50000'])
   const open = core.inspectorExpandToPath(value, [], matches[1].path)
   assert.deepEqual(open, ['r', 'r~g1~50000-59999', 'r~g1~50000-50999', 'r~g1~50000-50099'])
@@ -1275,7 +1319,7 @@ test('generators and built-in iterators show their type, stay closed, and are ne
   ])
   assert.ok(rows.every(row => !row.expandable && !row.open), 'an iterator can open')
   // Search reads their type too; neither reading them nor searching advanced them.
-  assert.equal(core.inspectorSearch(values, /Generator/).length, 2)
+  assert.equal(core.inspectorSearch(values, /Generator/).matches.length, 2)
   assert.deepEqual(values.generator.next(), { value: 'start', done: false })
   assert.deepEqual(values.arrayIterator.next(), { value: 'a', done: false })
   assert.deepEqual(values.mapIterator.next(), { value: ['k', 1], done: false })

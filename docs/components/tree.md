@@ -121,6 +121,18 @@ Alt+click and Alt+Enter, which open or close an item and everything under it.
 An uncontrolled tree applies that to the items it has; a controlled tree's
 application decides.
 
+`detail.next` is built from the open ids of the last render. When requests can
+arrive faster than renders, as when the tree renders from a worker, two
+requests carry the same starting list and setting `open` to `next` drops the
+first. Apply `detail.ids`, the items the request changes, and `detail.state`,
+`open` or `closed`, to your latest list instead. `applyOpenRequest` does that:
+
+```tsx
+import { applyOpenRequest } from '@antadesign/anta'
+
+onStateChange={(event, detail) => setOpen(open => applyOpenRequest(open, detail))}
+```
+
 Children can arrive later. Pass `children: []` for an item whose children
 aren't loaded yet; it can still open. Load them when its id appears in `open`.
 
@@ -157,7 +169,8 @@ Tree has no search of its own; attach it with four exported pieces:
 
 - `TreeSearchBar`, a search field with a match count and Previous match and
   Next match buttons, in the `toolbar` slot. Enter and Shift+Enter step
-  through the matches, and Escape clears the field.
+  through the matches, and Escape clears the field. Set `partial` when your
+  search stopped early, and the count shows as `120+ matches`.
 - `treeSearch(items, query)`, which returns the matching items in the order the
   open tree shows them. Each match has the item's `id` and its `ancestors`.
 - `open` and `current`: to reveal a match, add its `ancestors` to `open` and
@@ -269,7 +282,7 @@ still find it.
 | `indicator?` | TreeIndicator | 'chevron' | The open/closed mark for every item that can open. |
 | `indicatorPlacement?` | 'start' \| 'end' | 'start' | Put the mark before the label or after it. |
 | `onItemMenu?` | (event, detail) => void | — | Fired when a context menu opens on an item: a right-click, Shift+F10, the Menu key, or an action with `opensMenu`. `detail.id` is that item. Put your own `<Menu context>` right after the Tree: it opens by itself, since a root Menu's trigger region is the element before it. From a worker, the menu can open before this reaches you, so render its items for "no item yet" until it does. |
-| `onStateChange?` | (event, detail) => void | — | Fired before items open or close. `detail.next` is the requested list of open ids and `detail.prev` the current one. `scope` is `'subtree'` for Alt+click and Alt+Enter, which open or close the item and everything under it, and `'item'` otherwise. An uncontrolled Tree applies a subtree request to the `items` it has; a controlled caller with children it hasn't loaded yet works out the rest. `event.preventDefault()` vetoes an uncontrolled change; in controlled mode, apply `next` to `open` to accept. |
+| `onStateChange?` | (event, detail) => void | — | Fired before items open or close. `detail.ids` are the items the request changes, the requested item first, and `detail.state` is what it asks them to become. `detail.next` is the requested list of open ids and `detail.prev` the current one, both as of the last render. `scope` is `'subtree'` for Alt+click and Alt+Enter, which open or close the item and everything under it, and `'item'` otherwise. An uncontrolled Tree applies a subtree request to the `items` it has; a controlled caller with children it hasn't loaded yet works out the rest. `event.preventDefault()` vetoes an uncontrolled change. In controlled mode, apply `ids` and `state` to your latest `open` to accept, as `applyOpenRequest` does: two requests can arrive before a render lands, as when the tree renders from a worker, and both carry the same `prev`, so setting `open` to `next` would drop the first. |
 | `open?` | string[] | — | Controlled open items, by id. When set, you own open and close: the tree shows exactly this, and a click or key only requests a change through `onStateChange`. `[]` is controlled with nothing open. Leave it undefined (and use `defaultOpen`) for uncontrolled. |
 | `renderIndicator?` | (item, state) => ReactNode | — | Replaces each row's mark. |
 | `renderLabel?` | (item, state) => ReactNode | — | Replaces each row's label. The actions keep their own container, so this never renders them. |

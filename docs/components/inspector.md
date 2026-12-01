@@ -147,7 +147,11 @@ Each row has a path key, a string built from its path in data terms, such as
 `r/.results/1/.error` for `results[1].error`. Pass `open`, a list of path keys,
 to hold the open rows yourself, and apply the requested list from
 `onStateChange`. `defaultOpen` sets the first open rows without controlling
-them.
+them. The requested list, `detail.next`, is built from the last render; when
+requests can arrive faster than renders, apply `detail.ids` and `detail.state`
+to your latest keys instead, with
+`setOpen(open => applyOpenRequest(open, detail))`, as
+[Tree](./tree.md#control-the-open-items) shows.
 
 `inspectorExpandToPath(value, open, path)` returns `open` plus every row above
 `path`, including the ranges of a long list, so the row shows. Pass the same
@@ -174,7 +178,7 @@ function Demo() {
   const [open, setOpen] = useState<string[]>(['r'])
   const [current, setCurrent] = useState<InspectorPath>()
   // Every row's ancestors, from a search that matches everything.
-  const all = () => inspectorSearch(run, () => true).reduce((keys, match) => inspectorExpandToPath(run, keys, match.path), ['r'])
+  const all = () => inspectorSearch(run, () => true).matches.reduce((keys, match) => inspectorExpandToPath(run, keys, match.path), ['r'])
   return (
     <Box display="grid" gap={12} style={{ width: '100%' }}>
       <Box display="flex" gap={8} style={{ flexWrap: 'wrap' }}>
@@ -245,10 +249,14 @@ A row matches on its key or on its own value, once even when both match:
 The default search ignores case and treats spaces as any whitespace. Pass
 `searchMatcher` to turn the query into a `RegExp`, whose hits are highlighted,
 or a function of a row's text, which highlights the whole field. Searching
-reads the whole value, without calling getters, and stops at cycles.
-`inspectorSearch(value, matcher)` returns the same matches as paths, for a
-search field of your own. The field is `TreeSearchBar`, the same one
-[Tree's search](./tree.md#search) uses.
+reads the whole value, without calling getters, and stops at cycles. An
+object that appears in several places is searched in each, up to 50,000 rows
+inside its repeats; past that the search stops, and the count shows as
+`120+ matches`.
+`inspectorSearch(value, matcher)` returns `{ matches, complete }`, the same
+matches as paths, for a search field of your own. `complete` is false when the
+search stopped early; pass `!complete` as the field's `partial`. The field is
+`TreeSearchBar`, the same one [Tree's search](./tree.md#search) uses.
 
 ```tsx
 import { Inspector } from '@antadesign/anta'
@@ -442,8 +450,10 @@ string** copies a string's raw text, **Copy function** copies a function's
 source, and **Copy number** or **Copy object**
 copies the value in the text form the rows use, which keeps Maps, cycles, and
 errors intact. **Copy JSON** copies the value as compact JSON. It's
-unavailable for values JSON can't express, such as Maps, cycles, and class
-instances, and says where the first one is. **Copy path** copies a JavaScript path to the row, such as
+unavailable for values JSON can't express, such as Maps, cycles, class
+instances, `undefined`, and symbol keys, and says where the first one is. It's
+also unavailable past 1,000,000 characters, which a value that repeats the same
+object many times can reach. **Copy path** copies a JavaScript path to the row, such as
 `results[3].details.error` or `byKey.get("api-1")`. It's unavailable where no
 expression reaches the value, such as items in a Set. On the keyboard, press
 Shift+F10 or the Menu key on the focused row, or press Right to reach the row's
@@ -738,7 +748,7 @@ before the tree, outside its `role="tree"`.
 | `expandDepth?` | number | 1, or 0 with `layout="inline" | Levels open when the value first renders. `0` starts with the value closed to a one-line summary. Strings always start closed. |
 | `layout?` | 'block' \| 'inline' | 'block' | `block` shows the tree on its own lines. `inline` shows a one-line summary that sits in a sentence or table cell, and becomes a block when opened. |
 | `numericBase?` | 'binary' \| 'octal' \| 'decimal' \| 'hex' | 'decimal' | Base for numbers. |
-| `onStateChange?` | (event, detail) => void | — | Fired before rows open or close. `detail.next` is the requested list of open path keys and `detail.prev` the current one; `scope` is `'subtree'` for Alt+click and Alt+Enter, and `'reveal'` when a search step opens a match's ancestors. `event.preventDefault()` vetoes an uncontrolled change; in controlled mode, apply `next` to `open`. |
+| `onStateChange?` | (event, detail) => void | — | Fired before rows open or close. `detail.ids` are the path keys the request changes, the requested row first, and `detail.state` is what it asks them to become. `detail.next` is the requested list of open path keys and `detail.prev` the current one, both as of the last render. `scope` is `'subtree'` for Alt+click and Alt+Enter, and `'reveal'` when a search step opens a match's ancestors. `event.preventDefault()` vetoes an uncontrolled change. In controlled mode, apply `ids` and `state` to your latest `open` to accept, as `applyOpenRequest` does: two requests can arrive before a render lands, and both carry the same `prev`, so setting `open` to `next` would drop the first. A subtree close lists the rows open at the last render. |
 | `open?` | string[] | — | Controlled open rows, as path keys (`inspectorPathKey`). When set, you own open and close: a click or key only requests a change through `onStateChange`. Keys that name no row, as after `value` changes, are ignored. Leave it undefined for uncontrolled. |
 | `previewBudget?` | number | 80 with `layout="inline"`; none in block layout | Characters in a closed row's one-line summary, counting the space after each comma and colon. Strings longer than this can open. In block layout, a summary without one ends at the row's edge; with one, it ends at this many characters, or at the edge if that comes first. `Infinity` shows the whole value. |
 | `searchable?` | boolean | — | Shows a search field above the tree. A row matches on its key or its own value: a primitive's text, a string's text, or a container's type, such as `Array(3)`, never a closed row's preview of its children. Array indices don't match. Enter or the next button reveals the next match, opening the rows above it; Shift+Enter or the previous button reveals the previous one; Escape clears the field. |

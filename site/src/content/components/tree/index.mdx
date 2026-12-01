@@ -160,6 +160,18 @@ Alt+click and Alt+Enter, which open or close an item and everything under it.
 An uncontrolled tree applies that to the items it has; a controlled tree's
 application decides.
 
+`detail.next` is built from the open ids of the last render. When requests can
+arrive faster than renders, as when the tree renders from a worker, two
+requests carry the same starting list and setting `open` to `next` drops the
+first. Apply `detail.ids`, the items the request changes, and `detail.state`,
+`open` or `closed`, to your latest list instead. `applyOpenRequest` does that:
+
+```tsx
+import { applyOpenRequest } from '@antadesign/anta'
+
+onStateChange={(event, detail) => setOpen(open => applyOpenRequest(open, detail))}
+```
+
 Children can arrive later. Pass `children: []` for an item whose children
 aren't loaded yet; it can still open. Load them when its id appears in `open`.
 
@@ -200,7 +212,8 @@ Tree has no search of its own; attach it with four exported pieces:
 
 - `TreeSearchBar`, a search field with a match count and Previous match and
   Next match buttons, in the `toolbar` slot. Enter and Shift+Enter step
-  through the matches, and Escape clears the field.
+  through the matches, and Escape clears the field. Set `partial` when your
+  search stopped early, and the count shows as `120+ matches`.
 - `treeSearch(items, query)`, which returns the matching items in the order the
   open tree shows them. Each match has the item's `id` and its `ancestors`.
 - `open` and `current`: to reveal a match, add its `ancestors` to `open` and

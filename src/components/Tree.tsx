@@ -90,17 +90,19 @@ export interface TreeProps extends Omit<BaseProps, "children"> {
   /** Items open on first render, uncontrolled. After that the Tree owns open
    *  and close itself. */
   defaultOpen?: string[]
-  /** Fired before items open or close. `detail.next` is the requested list of
-   *  open ids and `detail.prev` the current one. `scope` is `'subtree'` for
-   *  Alt+click and Alt+Enter, which open or close the item and everything
-   *  under it, and `'item'` otherwise. An uncontrolled Tree applies a subtree
-   *  request to the `items` it has; a controlled caller with children it hasn't
-   *  loaded yet works out the rest. `event.preventDefault()` vetoes an
-   *  uncontrolled change; in controlled mode, apply `next` to `open` to accept. */
-  onStateChange?: (
-    event: CustomEvent,
-    detail: { next: string[]; prev: string[]; scope: "item" | "subtree" },
-  ) => void
+  /** Fired before items open or close. `detail.ids` are the items the request
+   *  changes, the requested item first, and `detail.state` is what it asks
+   *  them to become. `detail.next` is the requested list of open ids and
+   *  `detail.prev` the current one, both as of the last render. `scope` is
+   *  `'subtree'` for Alt+click and Alt+Enter, which open or close the item and
+   *  everything under it, and `'item'` otherwise. An uncontrolled Tree applies
+   *  a subtree request to the `items` it has; a controlled caller with children
+   *  it hasn't loaded yet works out the rest. `event.preventDefault()` vetoes
+   *  an uncontrolled change. In controlled mode, apply `ids` and `state` to
+   *  your latest `open` to accept, as `applyOpenRequest` does: two requests can arrive before a render
+   *  lands, as when the tree renders from a worker, and both carry the same
+   *  `prev`, so setting `open` to `next` would drop the first. */
+  onStateChange?: (event: CustomEvent, detail: TreeStateChangeDetail) => void
   /** The open/closed mark for every item that can open.
    *  @defaultValue 'chevron' */
   indicator?: TreeIndicator
@@ -134,6 +136,33 @@ export interface TreeProps extends Omit<BaseProps, "children"> {
 }
 
 type ElementEvent<D> = CustomEvent<D> | { nativeEvent: CustomEvent<D> }
+/** The request a Tree's `onStateChange` receives. */
+export type TreeStateChangeDetail = {
+  /** The ids this request opens or closes, the requested item first. */
+  ids: string[]
+  /** What the request asks `ids` to become. */
+  state: "open" | "closed"
+  /** The requested open ids, from the open ids of the last render. */
+  next: string[]
+  /** The open ids of the last render. */
+  prev: string[]
+  /** `'subtree'` for Alt+click and Alt+Enter, else `'item'`. */
+  scope: "item" | "subtree"
+}
+
+/**
+ * Applies an `onStateChange` request to a list of open ids: `open` with the
+ * request's `ids` set to its `state`. Pass the latest list, so two requests
+ * that arrive before a render both hold:
+ * `setOpen(open => applyOpenRequest(open, detail))`. Works with a Tree's ids
+ * and an Inspector's path keys alike.
+ */
+export function applyOpenRequest(open: readonly string[], { ids, state }: { ids: readonly string[]; state: "open" | "closed" }): string[] {
+  if (state === "closed") return open.filter(id => !ids.includes(id))
+  const have = new Set(open)
+  return [...open, ...ids.filter(id => !have.has(id))]
+}
+
 type ItemStateDetail = { next: "open" | "closed"; prev: "open" | "closed"; scope: "item" | "subtree" }
 const PRESETS = new Set(["chevron", "triangle", "plus"])
 const NO_IDS: string[] = []
@@ -240,15 +269,14 @@ export const Tree = ({
   const requestState = (item: TreeItem) => (e: ElementEvent<ItemStateDetail>) => {
     const { event, detail, isOwn } = nativeStateChange(e)
     if (!isOwn || !detail) return
-    const opening = detail.next === "open"
-    const ids = detail.scope === "subtree" ? subtreeIds(item) : [item.id]
-    const prev = openIds
-    const next = opening
-      ? [...prev, ...ids.filter(id => !openSet.has(id))]
-      : prev.filter(id => !ids.includes(id))
-    onStateChange?.(event, { next, prev, scope: detail.scope })
+    const request = {
+      ids: detail.scope === "subtree" ? subtreeIds(item) : [item.id],
+      state: detail.next,
+    }
+    onStateChange?.(event, { ...request, next: applyOpenRequest(openIds, request), prev: openIds, scope: detail.scope })
     if (controlled || event.defaultPrevented) return
-    setInternalOpen(next)
+    // Applied to the latest state, so a second request before the render lands keeps the first.
+    setInternalOpen(open => applyOpenRequest(open, request))
   }
 
   const indicatorNodes = (item: TreeItem, state: TreeItemState, expandable: boolean) => {

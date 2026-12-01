@@ -64,6 +64,12 @@ const app = `
     const value = { big: Array.from({ length: 100000 }, (_, i) => (i === 900 || i === 50000 ? 'needle' : i)) }
     render(React.createElement(Inspector, { value, searchable: true, 'aria-label': 'Big' }), mount())
   }
+  // 40 nested [x, x] pairs: 2^40 rows if every copy were searched in full.
+  window.renderSharedSearch = () => {
+    let value = ['needle']
+    for (let i = 0; i < 40; i++) value = [value, value]
+    render(React.createElement(Inspector, { value, searchable: true, 'aria-label': 'Shared' }), mount())
+  }
   // The docs walkthrough's values, by name, or a root primitive by label.
   window.kindNames = [...Object.keys(inspectorKinds), ...rootPrimitives().map(({ label }) => 'root ' + label)]
   window.renderKind = name => {
@@ -897,6 +903,15 @@ for (const engine of engines) {
     await until(page, async () => await countText(page) === '2 matches', `count is ${await countText(page)}`)
     // The closed row reads `Box {box: 1}`: its type matched, and `box` inside is its child's own match.
     assert.deepEqual(await marks(page, 'r/.x'), ['Box'])
+  })
+
+  test.fast(`${name}: search stops early on heavily repeated references, and says so`, async t => {
+    const page = await pageFor(t, engine)
+    await page.evaluate(() => window.renderSharedSearch())
+    await searchField(page).fill('needle')
+    await until(page, async () => /^[\d,]+\+ matches$/.test(await countText(page)), `count is ${await countText(page)}`)
+    await searchField(page).press('Enter')
+    await until(page, async () => /^1 of [\d,]+\+$/.test(await countText(page)), `count is ${await countText(page)}`)
   })
 
   test.fast(`${name}: search reveals matches deep in a 100,000-item list`, async t => {

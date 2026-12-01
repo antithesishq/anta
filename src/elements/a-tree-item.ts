@@ -13,8 +13,8 @@ export type TreeItemStateChangeDetail = { next: TreeItemOpenState; prev: TreeIte
 //
 // It owns its open state and nothing else; the enclosing <a-tree> handles every
 // click and key. Its light DOM is plain tags: an <a-tree-row> (the clickable
-// line, with <a-tree-actions> beside it), an <a-tree-group role="group"> of child
-// items, and an optional <a-tree-after> line.
+// line, with <a-tree-actions> beside it) and an <a-tree-group role="group"> of
+// child items.
 //
 // THE INVARIANT: interaction never writes attributes or child DOM. The open state
 // shows as :state(open) / :state(closed) and `ariaExpanded` through the item's

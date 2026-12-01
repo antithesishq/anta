@@ -206,6 +206,16 @@ row are ignored. `expandDepth` applies only to the first value; after that, the
 open rows carry over. Select the button to switch runs: the `nodes` row and
 `api-2`, which both runs have, stay open.
 
+The open keys also hold the ranges of long lists, such as `r~g1~0-99`. A range
+key names positions in the list, not a path, so it can stop matching when the
+list's length or `chunkSize` changes. Save only path keys, from
+`inspectorPathKey`, when open rows need to outlast such changes.
+
+The Inspector shows a snapshot. It reads `value` when it renders and keeps what
+it read until `value` is a different object, so changing an object or Map in
+place doesn't update the rows. Pass a new value, such as a copy, to show a
+change.
+
 ```tsx
 import { useState } from 'preact/hooks'
 import { Box, Button, Inspector } from '@antadesign/anta'
@@ -742,7 +752,7 @@ before the tree, outside its `role="tree"`.
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
-| `value` | unknown | — | The value to show. Any JavaScript value works, including cycles, Maps, errors, and proxies; nothing is read until its row is shown. |
+| `value` | unknown | — | The value to show. Any JavaScript value works, including cycles, Maps, errors, and proxies; nothing is read until its row is shown. Rows show a snapshot: what's been read stays until `value` is a different object, so pass a new value to show a change made in place. |
 | `aria-label?` | string | — | Accessible name for the tree. Give every Inspector one, such as the name of the value it shows, so screen readers can tell several apart. |
 | `chunkSize?` | number | 100 | An array, object, Map, or Set with more children than this shows them in ranges, such as `[0…99]`, that open like any row. Ranges nest by tens until a level has at most 10: 100,000 items show as ranges of 10,000, then 1,000, then 100. A range reads its children only when it opens. |
 | `current?` | InspectorPath | — | The row to reveal, by path: it's scrolled into view and marked `data-current`. Open its ancestors with `inspectorExpandToPath` so it's shown. Focus doesn't move. |
@@ -751,7 +761,7 @@ before the tree, outside its `role="tree"`.
 | `layout?` | 'block' \| 'inline' | 'block' | `block` shows the tree on its own lines. `inline` shows a one-line summary that sits in a sentence or table cell, and becomes a block when opened. |
 | `numericBase?` | 'binary' \| 'octal' \| 'decimal' \| 'hex' | 'decimal' | Base for numbers. |
 | `onStateChange?` | (event, detail) => void | — | Fired before rows open or close. `detail.ids` are the path keys the request changes, the requested row first, and `detail.state` is what it asks them to become. `detail.next` is the requested list of open path keys and `detail.prev` the current one, both as of the last render. `scope` is `'subtree'` for Alt+click and Alt+Enter, and `'reveal'` when a search step opens a match's ancestors. `event.preventDefault()` vetoes an uncontrolled change. In controlled mode, apply `ids` and `state` to your latest `open` to accept, as `applyOpenRequest` does: two requests can arrive before a render lands, and both carry the same `prev`, so setting `open` to `next` would drop the first. A subtree close lists the rows open at the last render. |
-| `open?` | string[] | — | Controlled open rows, as path keys (`inspectorPathKey`). When set, you own open and close: a click or key only requests a change through `onStateChange`. Keys that name no row, as after `value` changes, are ignored. Leave it undefined for uncontrolled. |
+| `open?` | string[] | — | Controlled open rows, as path keys (`inspectorPathKey`). When set, you own open and close: a click or key only requests a change through `onStateChange`. Keys that name no row, as after `value` changes, are ignored. The keys include long lists' ranges, such as `r~g1~0-99`, which name positions and can stop matching when a list's length or `chunkSize` changes. Leave it undefined for uncontrolled. |
 | `previewBudget?` | number | 80 with `layout="inline"`; none in block layout | Characters in a closed row's one-line summary, counting the space after each comma and colon. Strings longer than this can open. In block layout, a summary without one ends at the row's edge; with one, it ends at this many characters, or at the edge if that comes first. `Infinity` shows the whole value. |
 | `searchable?` | boolean | — | Shows a search field above the tree. A row matches on its key or its own value: a primitive's text, a string's text, or a container's type, such as `Array(3)`, never a closed row's preview of its children. Array indices don't match. Enter or the next button reveals the next match, opening the rows above it; Shift+Enter or the previous button reveals the previous one; Escape clears the field. |
 | `searchMatcher?` | (query) => InspectorMatcher | — | Turns the typed query into a matcher: a RegExp, whose hits are highlighted, or a function of a row's text, which highlights the whole field. The default ignores case and treats spaces as any whitespace. Pass a stable function, defined outside the component or memoized: a new one on each render searches the whole value again each render. |

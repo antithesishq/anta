@@ -16,9 +16,7 @@ calls its `onClick`.
 
 `indicator` sets the open and closed mark for every item that can open. Pass a
 node for each state to show folder icons. An item's own `indicator` replaces the
-tree's, such as a file icon on a leaf. While an item is open, its `before`
-shows on its row after the label, and its `after` on a line below its
-children, such as an opening and a closing bracket.
+tree's, such as a file icon on a leaf.
 
 ```tsx
 const toItems = entries => entries.map(entry => ({
@@ -295,8 +293,6 @@ still find it.
 | `id` | string | — | The item's identity, unique in the tree. `open`, `defaultOpen` and `onStateChange` speak in these ids. |
 | `label` | ReactNode | — | The row's content. A string gets the default styling; a node is rendered as given. The Tree's `renderLabel` overrides both. |
 | `actions?` | TreeAction[] | — | Buttons at the end of the row, in their own container. They show on hover and on the focused row. Right from the row reaches the first one; they're never Tab stops. |
-| `after?` | ReactNode | — | Shown on its own line below the children while the item is open, such as a closing bracket. It isn't a tree item: it can't take focus, and screen readers skip it. |
-| `before?` | ReactNode | — | Shown on the row after the label while the item is open, such as an opening bracket. |
 | `children?` | TreeItem[] | — | Child items. Defined means the item can open, even when empty: pass `[]` for children that aren't loaded yet, as for a closed item whose children you only compute once it opens. Leave it out for a leaf. |
 | `className?` | string | — | CSS class on the option's rendered row. |
 | `disabled?` | boolean | — | Can't open or be selected; still focusable, as a disabled tab is. |
@@ -359,6 +355,18 @@ item with `disabled` can't open or be selected; add `aria-disabled="true"` too.
 The tree's behavior reads only `data-opens-menu` and `disabled`, never ARIA
 attributes.
 
+A hand-built tree and the JSX `Tree` follow the same rules, with one
+difference in what a closed item keeps:
+
+- Closing an item in a hand-built tree hides its children with CSS, so
+  controls inside keep their state. The JSX `Tree` doesn't render a closed
+  item's children, so a control inside one starts fresh each time it opens.
+  Keep state that must survive closing in your application, not in the row.
+- A subtree request, from Alt+click or Alt+Enter, skips a disabled item and
+  everything below it in both.
+- When a re-render removes or hides the current item, the cursor moves to its
+  nearest remaining ancestor, and focus follows when it was in the tree.
+
 ```html
 <button type="button" data-anta priority="tertiary" tabindex="-1"
   aria-label="More actions" aria-haspopup="menu" data-opens-menu>
@@ -389,8 +397,7 @@ parts, `--tree-row-hover` the background of a hovered or focused row, and
 `--tree-action-size` sets the actions' size, the row's line height by default,
 and `--tree-actions-align` places them in the row. Style
 the `a-tree-item`, `a-tree-row`, `a-tree-value`, `a-tree-indicator`,
-`a-tree-actions`, `a-tree-group`, `a-tree-before`, `a-tree-after`, and
-`a-tree-toolbar` tags with plain CSS. The current item has `data-current`, and its row
+`a-tree-actions`, `a-tree-group`, and `a-tree-toolbar` tags with plain CSS. The current item has `data-current`, and its row
 takes the `--tree-row-current` background by default. An item shows its state as `:state(open)` or `:state(closed)`, and
 the focused item as `:state(active)`. Unlayered rules override Anta's defaults
 without `!important`.

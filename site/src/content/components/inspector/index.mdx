@@ -246,6 +246,16 @@ row are ignored. `expandDepth` applies only to the first value; after that, the
 open rows carry over. Select the button to switch runs: the `nodes` row and
 `api-2`, which both runs have, stay open.
 
+The open keys also hold the ranges of long lists, such as `r~g1~0-99`. A range
+key names positions in the list, not a path, so it can stop matching when the
+list's length or `chunkSize` changes. Save only path keys, from
+`inspectorPathKey`, when open rows need to outlast such changes.
+
+The Inspector shows a snapshot. It reads `value` when it renders and keeps what
+it read until `value` is a different object, so changing an object or Map in
+place doesn't update the rows. Pass a new value, such as a copy, to show a
+change.
+
 <Preview direction="column" align="stretch">
   <ReplaceDemo client:load />
 </Preview>

@@ -36,9 +36,7 @@ calls its `onClick`.
 
 `indicator` sets the open and closed mark for every item that can open. Pass a
 node for each state to show folder icons. An item's own `indicator` replaces the
-tree's, such as a file icon on a leaf. While an item is open, its `before`
-shows on its row after the label, and its `after` on a line below its
-children, such as an opening and a closing bracket.
+tree's, such as a file icon on a leaf.
 
 <Preview direction="column" align="stretch">
   <FolderDemo client:load />
@@ -383,6 +381,18 @@ item with `disabled` can't open or be selected; add `aria-disabled="true"` too.
 The tree's behavior reads only `data-opens-menu` and `disabled`, never ARIA
 attributes.
 
+A hand-built tree and the JSX `Tree` follow the same rules, with one
+difference in what a closed item keeps:
+
+- Closing an item in a hand-built tree hides its children with CSS, so
+  controls inside keep their state. The JSX `Tree` doesn't render a closed
+  item's children, so a control inside one starts fresh each time it opens.
+  Keep state that must survive closing in your application, not in the row.
+- A subtree request, from Alt+click or Alt+Enter, skips a disabled item and
+  everything below it in both.
+- When a re-render removes or hides the current item, the cursor moves to its
+  nearest remaining ancestor, and focus follows when it was in the tree.
+
 ```html
 <button type="button" data-anta priority="tertiary" tabindex="-1"
   aria-label="More actions" aria-haspopup="menu" data-opens-menu>
@@ -415,8 +425,7 @@ parts, `--tree-row-hover` the background of a hovered or focused row, and
 `--tree-action-size` sets the actions' size, the row's line height by default,
 and `--tree-actions-align` places them in the row. Style
 the `a-tree-item`, `a-tree-row`, `a-tree-value`, `a-tree-indicator`,
-`a-tree-actions`, `a-tree-group`, `a-tree-before`, `a-tree-after`, and
-`a-tree-toolbar` tags with plain CSS. The current item has `data-current`, and its row
+`a-tree-actions`, `a-tree-group`, and `a-tree-toolbar` tags with plain CSS. The current item has `data-current`, and its row
 takes the `--tree-row-current` background by default. An item shows its state as `:state(open)` or `:state(closed)`, and
 the focused item as `:state(active)`. Unlayered rules override Anta's defaults
 without `!important`.

@@ -291,9 +291,18 @@ export class ATreeElement extends HTMLElementBase {
     // A controlled item's caller opens the subtree; an uncontrolled one opens here.
     if (!accepted || scope !== 'subtree' || item.hasAttribute('state')) return
     for (const descendant of item.querySelectorAll('a-tree-item') as NodeListOf<ATreeItemElement>) {
-      // A disabled item can't open, so a subtree request passes it by.
-      if (this.#owns(descendant) && !this.#disabled(descendant)) descendant.applyUncontrolled(next)
+      // A disabled item can't open, so a subtree request passes it and
+      // everything below it by, as the Tree wrapper's does.
+      if (this.#owns(descendant) && !this.#blockedBelow(item, descendant)) descendant.applyUncontrolled(next)
     }
+  }
+
+  // Whether `descendant`, or an item between it and `root`, is disabled.
+  #blockedBelow(root: ATreeItemElement, descendant: ATreeItemElement): boolean {
+    for (let at: ATreeItemElement | null = descendant; at && at !== root; at = this.#parentItem(at)) {
+      if (this.#disabled(at)) return true
+    }
+    return false
   }
 
   // ─── Keys ─────────────────────────────────────────────────────────────────

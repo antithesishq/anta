@@ -73,9 +73,11 @@ Baseline: the `repr()` export shared for the Inspector project in November 2026.
     defined in notebook code, so Anta can't reference or alias it. A registered symbol lets separately loaded copies of
     Anta agree on it. The package exports it as `inspectorRepr`, with the visitor type `InspectorReprVisitor`; the
     visitor's method names are unchanged. A notebook type moves over by switching its key to `inspectorRepr`.
-17. **`stopped` is always false in `to_repr`.** The notebook's visitor reported `stopped` once `char_limit` ran out, so
-    a custom type could stop describing itself early. In Anta, `to_repr` runs against a recorder when its node resolves,
-    and laziness bounds the reading instead: the recorded groups are pulled only as far as they are displayed.
+17. **`stopped` is always false in `to_repr`, and not part of the public type.** The notebook's visitor reported
+    `stopped` once `char_limit` ran out, so a custom type could stop describing itself early. In Anta, `to_repr` runs
+    against a recorder when its node resolves, and laziness bounds the reading instead: the recorded groups are pulled
+    only as far as they are displayed. The recorder still answers `stopped` with false, so a notebook-era `to_repr`
+    that reads it runs unchanged, but `CustomRepresentationVisitor` leaves it out.
 18. **Two token types are new.** `inaccessible` marks `<inaccessible>`. `ellipsis` marks the `...` that ends truncated
     output, so the Inspector can style it; the notebook's string output added `...` as plain text.
 

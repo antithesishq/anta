@@ -309,8 +309,6 @@ export interface CustomRepresentationVisitor {
   class_object_like(class_name: string, members: object): void
   /** Shows the value as a named list of the given items, `name[a, b]`. */
   iterable_like(class_name: string, iter: Iterable<unknown>): void
-  /** Always false: the Inspector reads a value's parts only as far as they're shown. */
-  get stopped(): boolean
 }
 
 type ObjectKind = 'custom' | 'array' | 'typed_array' | 'set' | 'map' | 'date' | 'error' | 'regexp' | 'blob' | 'object'
@@ -943,7 +941,8 @@ class Node implements InspectNode {
       return fresh
     }
     const node = this
-    const recorder: CustomRepresentationVisitor = {
+    // `stopped` is kept for notebook-era code but left out of the public type.
+    const recorder: CustomRepresentationVisitor & { readonly stopped: boolean } = {
       span(text, type) { tokens().push({ text, type }) },
       // Each child is named by the part it's in and its place there.
       visit(it) { const part = parts.length; parts.push({ type: 'value', node: node.#child(it, node.path, { type: 'part', part, index: 0 }) }) },

@@ -26,7 +26,9 @@ export type InspectorStateChangeDetail = {
 /** Public props for the `<Inspector>` value tree. */
 export interface InspectorProps extends Omit<BaseProps, "children"> {
   /** The value to show. Any JavaScript value works, including cycles, Maps,
-   *  errors, and proxies; nothing is read until its row is shown. */
+   *  errors, and proxies; nothing is read until its row is shown. Rows show a
+   *  snapshot: what's been read stays until `value` is a different object, so
+   *  pass a new value to show a change made in place. */
   value: unknown
   /** `block` shows the tree on its own lines. `inline` shows a one-line
    *  summary that sits in a sentence or table cell, and becomes a block when
@@ -62,7 +64,9 @@ export interface InspectorProps extends Omit<BaseProps, "children"> {
   /** Controlled open rows, as path keys (`inspectorPathKey`). When set, you
    *  own open and close: a click or key only requests a change through
    *  `onStateChange`. Keys that name no row, as after `value` changes, are
-   *  ignored. Leave it undefined for uncontrolled. */
+   *  ignored. The keys include long lists' ranges, such as `r~g1~0-99`, which
+   *  name positions and can stop matching when a list's length or `chunkSize`
+   *  changes. Leave it undefined for uncontrolled. */
   open?: string[]
   /** Rows open on first render, as path keys, uncontrolled. When omitted,
    *  `expandDepth` decides. Replacing `value` keeps the open rows whose paths

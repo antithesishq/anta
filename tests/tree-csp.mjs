@@ -25,14 +25,14 @@ let server, origin
 //     src/old (disabled, closed)
 //       src/old/c.ts
 //   readme                leaf
-const item = (id, label, { state, actions = '', children = '', after = '', disabled = false } = {}) => `
+const item = (id, label, { state, actions = '', children = '', disabled = false } = {}) => `
   <a-tree-item role="treeitem" item-id="${id}" ${state ? `default-state="${state}"` : ''} ${disabled ? 'disabled aria-disabled="true"' : ''} aria-labelledby="v-${id.replaceAll('/', '-')}" TABINDEX>
-    <a-tree-row><a-tree-indicator shape="chevron" aria-hidden="true"></a-tree-indicator><a-tree-value id="v-${id.replaceAll('/', '-')}">${label}</a-tree-value>${children ? '<a-tree-before>{</a-tree-before>' : ''}${actions}</a-tree-row>
-    ${children ? `<a-tree-group role="group">${children}</a-tree-group>` : ''}${after}
+    <a-tree-row><a-tree-indicator shape="chevron" aria-hidden="true"></a-tree-indicator><a-tree-value id="v-${id.replaceAll('/', '-')}">${label}</a-tree-value>${actions}</a-tree-row>
+    ${children ? `<a-tree-group role="group">${children}</a-tree-group>` : ''}
   </a-tree-item>`
 const actions = '<a-tree-actions><button type="button" tabindex="-1" id="new" aria-label="New file">+</button><button type="button" tabindex="-1" id="more" aria-label="More actions" aria-haspopup="menu" data-opens-menu>…</button></a-tree-actions>'
 const tree = item('src', 'src', {
-  state: 'open', actions, after: '<a-tree-after>}</a-tree-after>',
+  state: 'open', actions,
   children: item('src/a.ts', 'a.ts') +
     item('src/lib', 'lib', { state: 'closed', children: item('src/lib/b.ts', 'b.ts') }) +
     item('src/old', 'old', { state: 'closed', disabled: true, children: item('src/old/c.ts', 'c.ts') }),
@@ -274,11 +274,9 @@ for (const engine of engines) {
     const box = await row(page, 'src/lib').boundingBox()
     await page.mouse.click(box.x + box.width - 4, box.y + box.height / 2)
     assert.ok(!(await shown(page)).includes('src/lib/b.ts'), 'a click at the row end did not close it')
-    // Closing src hides its children and its closing line.
+    // Closing src hides its children.
     await row(page, 'src').locator('a-tree-value').click()
     assert.deepEqual(await shown(page), ['src', 'readme'])
-    assert.equal(await page.locator('a-tree-item[item-id="src"] > a-tree-after').evaluate(line => line.getClientRects().length), 0)
-    assert.equal(await page.locator('a-tree-item[item-id="src"] > a-tree-row > a-tree-before').evaluate(part => part.getClientRects().length), 0)
   })
 
   test.fast(`${name}: Alt+click opens or closes a whole subtree; a leaf sends activate`, async t => {
@@ -293,6 +291,22 @@ for (const engine of engines) {
     // A disabled item neither opens nor activates.
     await rowText(page, 'src/old').click()
     assert.ok(!(await shown(page)).includes('src/old/c.ts'))
+  })
+
+  test.fast(`${name}: a subtree request skips a disabled item and everything below it`, async t => {
+    const page = await pageFor(t, engine)
+    await page.evaluate(() => {
+      const leaf = id => `<a-tree-item role="treeitem" item-id="${id}"><a-tree-row><a-tree-value>${id}</a-tree-value></a-tree-row></a-tree-item>`
+      const branch = (id, inner, extra = '') => `<a-tree-item role="treeitem" item-id="${id}" default-state="closed" ${extra}><a-tree-row><a-tree-value>${id}</a-tree-value></a-tree-row><a-tree-group role="group">${inner}</a-tree-group></a-tree-item>`
+      document.querySelector('#mount').innerHTML = `<a-tree role="tree" tabindex="0" aria-label="Blocked">${
+        branch('root', branch('mid', branch('deep', leaf('leaf')), 'disabled') + branch('open-me', leaf('x')))
+      }</a-tree>`
+    })
+    await page.locator('a-tree-item[item-id="root"] > a-tree-row').click({ modifiers: ['Alt'] })
+    const isOpen = id => page.locator(`a-tree-item[item-id="${id}"]`).evaluate(item => item.isOpen())
+    await page.waitForFunction(() => document.querySelector('a-tree-item[item-id="open-me"]').isOpen())
+    assert.equal(await isOpen('mid'), false, 'the disabled item opened')
+    assert.equal(await isOpen('deep'), false, 'an item below the disabled one opened')
   })
 
   // ARIA is for screen readers: behavior reads `data-opens-menu` and `disabled`.

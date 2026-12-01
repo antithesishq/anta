@@ -22,8 +22,7 @@
   }
 
   a-tree-item,
-  a-tree-group,
-  a-tree-after {
+  a-tree-group {
     display: block;
   }
 
@@ -115,13 +114,7 @@
     padding-inline-start: var(--tree-indent);
   }
 
-  /* The after line lines up with its item's label. */
-  a-tree-after {
-    padding-inline-start: calc(0.25em + var(--tree-indicator-size) + var(--tree-gap));
-  }
-
-  a-tree-item:state(closed) > :is(a-tree-group, a-tree-after),
-  a-tree-item:not(:state(open)) > a-tree-row > a-tree-before {
+  a-tree-item:state(closed) > a-tree-group {
     display: none;
   }
 
@@ -129,10 +122,6 @@
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
-  }
-
-  a-tree-before {
-    flex: none;
   }
 
   /* ── The open/closed mark ── */

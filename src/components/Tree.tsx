@@ -27,13 +27,6 @@ export interface TreeItem extends OptionPresentationProps {
    *  node renders (a file icon, say); a leaf without one keeps the mark's
    *  space, so labels line up. */
   indicator?: TreeIndicator
-  /** Shown on the row after the label while the item is open, such as an
-   *  opening bracket. */
-  before?: React.ReactNode
-  /** Shown on its own line below the children while the item is open, such as
-   *  a closing bracket. It isn't a tree item: it can't take focus, and screen
-   *  readers skip it. */
-  after?: React.ReactNode
   /** Buttons at the end of the row, in their own container. They show on hover
    *  and on the focused row. Right from the row reaches the first one; they're
    *  never Tab stops. */
@@ -307,9 +300,6 @@ export const Tree = ({
     const { className: itemClassName, style: itemStyle, ...itemAttrs } = optionPresentationAttrs(item)
     const label = renderLabel ? renderLabel(item, state) : item.label
     const value = <a-tree-value key="value" id={valueId}>{label}</a-tree-value>
-    const before = isOpen && item.before != null
-      ? <a-tree-before key="before" aria-hidden="true">{item.before}</a-tree-before>
-      : null
     const actions = item.actions?.length
       ? (
         <a-tree-actions key="actions">
@@ -354,13 +344,12 @@ export const Tree = ({
       >
         <a-tree-row>
           {indicatorPlacement === "end"
-            ? [value, before, ...marks, actions]
-            : [...marks, value, before, actions]}
+            ? [value, ...marks, actions]
+            : [...marks, value, actions]}
         </a-tree-row>
         {isOpen && item.children!.length
           ? <a-tree-group role="group">{item.children!.map((child, i) => renderItem(child, depth + 1, `${path}-${i}`))}</a-tree-group>
           : null}
-        {isOpen && item.after != null ? <a-tree-after aria-hidden="true">{item.after}</a-tree-after> : null}
       </TreeItemElement>
     )
   }

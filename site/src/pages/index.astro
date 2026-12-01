@@ -4,12 +4,11 @@ import HomeButtonPlayground from '../components/HomeButtonPlayground'
 import HomeTeamCard from '../components/HomeTeamCard.astro'
 import DocsLayout from '../layouts/DocsLayout.astro'
 
-const componentsHref = '/reference/index.html'
 const links = [
   { label: 'Installation', href: '/install/' },
   { label: 'Theming', href: '/theming/' },
+  { label: 'Colors', href: '/colors/' },
   { label: 'Accessibility', href: '/accessibility/' },
-  { label: 'Components', href: componentsHref },
 ]
 const values = [
   {
@@ -80,7 +79,7 @@ const team = [
       <ul class="guide-links" role="list">
         {links.map(({ label, href }) => (
           <li>
-            <a href={href} data-astro-reload={href === componentsHref ? true : undefined}>
+            <a href={href}>
               {label}
               <span class="guide-arrow">
                 <Icon shape="arrow-right" size={20} />

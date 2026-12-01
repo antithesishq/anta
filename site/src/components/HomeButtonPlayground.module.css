@@ -217,7 +217,7 @@
   grid-auto-rows: minmax(76px, auto);
   gap: 1px;
   border-block-start: 1px solid var(--border-3);
-  background: var(--preview-control-divider, var(--border-5));
+  background: var(--border-4);
 }
 
 .cell,

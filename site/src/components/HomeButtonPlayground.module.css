@@ -9,9 +9,8 @@
 .preview {
   position: relative;
   display: grid;
-  grid-template-rows: minmax(112px, 1fr) auto;
+  grid-template-rows: minmax(147px, 1fr);
   gap: 12px;
-  min-block-size: 216px;
   padding: 14px;
   background: var(--preview-background);
 }
@@ -33,17 +32,33 @@
 .backgroundPicker {
   display: flex;
   flex: 0 0 auto;
-  gap: 4px;
 }
 
 .backgroundSwatch {
-  border: 1px solid var(--border-3);
+  position: relative;
+  inline-size: 24px;
+  block-size: 24px;
+  background: transparent;
   color: var(--text-2);
   box-shadow: none;
 }
 
-.backgroundSwatch:is(:hover, [aria-pressed="true"]) {
+.backgroundSwatch::before {
+  position: absolute;
+  inset: 3px;
+  border: 1px solid var(--border-3);
+  border-radius: 50%;
+  background: var(--swatch-background);
+  content: "";
+}
+
+.backgroundSwatch:is(:hover, [aria-pressed="true"])::before {
   border-color: var(--border-2);
+}
+
+.backgroundSwatch :global(a-icon) {
+  position: relative;
+  --icon-size: 11px;
 }
 
 .backgroundSwatch[aria-pressed="false"] :global(a-icon) {
@@ -171,7 +186,7 @@
 }
 
 .code {
-  display: block;
+  display: var(--preview-code-display, block);
   min-inline-size: 0;
   padding: 8px 12px 6px;
   overflow: hidden;

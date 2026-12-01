@@ -215,7 +215,7 @@ export default function HomeButtonPlayground() {
               <Button
                 key={surface}
                 className={styles.backgroundSwatch}
-                style={{ backgroundColor: `var(--${surface})` }}
+                style={{ ['--swatch-background' as string]: `var(--${surface})` }}
                 size="small"
                 round
                 icon="check"

@@ -304,7 +304,7 @@ The default search ignores case and treats spaces as any whitespace. Pass
 `searchMatcher` to turn the query into a `RegExp`, whose hits are highlighted,
 or a function of a row's text, which highlights the whole field. Searching
 reads the whole value, without calling getters, and stops at cycles. An
-object that appears in several places is searched in each, up to 50,000 rows
+object that appears in several places is searched in each, up to 1,000 rows
 inside its repeats; past that the search stops, and the count shows as
 `120+ matches`.
 `inspectorSearch(value, matcher)` returns `{ matches, complete }`, the same

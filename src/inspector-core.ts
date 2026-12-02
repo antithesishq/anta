@@ -1757,7 +1757,7 @@ export type InspectorSearchResult = {
 }
 
 /** Rows `searchNodes` reads inside repeated references before it stops. @internal */
-export const REPEAT_SEARCH_LIMIT = 50_000
+export const REPEAT_SEARCH_LIMIT = 1_000
 
 /**
  * Searches a described value from `root`, as `inspectorSearch` does. Children
@@ -1828,7 +1828,7 @@ export function searchNodes(
  * raw text, or a container's type, such as `Array(3)` or `Map(2)`, never its
  * preview of its children, so each match is the row it names. A cycle ends the
  * search down its branch, and a repeated reference is searched where each copy
- * appears. Rows inside a second or later copy are limited to 50,000; past
+ * appears. Rows inside a second or later copy are limited to 1,000; past
  * that, the search stops with the matches found so far and `complete: false`,
  * so a value that repeats the same object many times can't hang it. A custom
  * type's `iterable_like` list may never end, so only its first page, of

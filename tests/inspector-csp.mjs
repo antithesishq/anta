@@ -71,6 +71,12 @@ const app = `
     return React.createElement(Inspector, { value: sample(), 'aria-label': 'Run', ...(owned ? { open } : {}) })
   }
   window.renderReleasable = open => render(React.createElement(Releasable, { open }), mount())
+  // Values too large to copy: a string whose JSON is over the limit, and a list
+  // whose text is. Built here, so the test doesn't send a megabyte to the page.
+  window.renderHuge = () => render(React.createElement(Inspector, {
+    value: { text: 'x'.repeat(1_000_000), list: Array.from({ length: 300_000 }, (_, i) => i) },
+    'aria-label': 'Huge',
+  }), mount())
   // A custom type whose list never ends.
   window.renderStream = () => {
     function* endless() { for (let i = 0; ; i++) yield i }
@@ -580,6 +586,42 @@ for (const engine of engines) {
       return result.violations.map(violation => `${violation.id}: ${violation.nodes.length}`)
     })
     assert.deepEqual(focused, [])
+  })
+
+  // As on a page without clipboard access, such as one served over plain http.
+  test.fast(`${name}: a copy the browser refuses shows an x in the critical tone`, async t => {
+    const page = await pageFor(t, engine)
+    await renderInspector(page)
+    await page.evaluate(() => Object.defineProperty(navigator.clipboard, 'writeText', {
+      configurable: true,
+      value: () => Promise.reject(new DOMException('Write permission denied.', 'NotAllowedError')),
+    }))
+    const item = page.locator('a-menu-item', { hasText: 'Copy path' }).first()
+    await page.locator(rowText('r/.name')).click({ button: 'right' })
+    await until(page, () => item.isVisible(), 'the menu did not open')
+    await item.click()
+    await until(page, async () => await item.getAttribute('tone') === 'critical', 'the refused copy did not turn critical')
+    assert.equal(await item.locator('a-icon').first().getAttribute('shape'), 'x')
+  })
+
+  test.fast(`${name}: a value too large to copy disables the item and says why`, async t => {
+    const page = await pageFor(t, engine)
+    await page.evaluate(() => window.renderHuge())
+    const openMenu = async id => {
+      await page.locator(rowText(id)).click({ button: 'right' })
+      await until(page, async () => (await copyItems(page))[2]?.copy !== null && !(await copyItems(page))[2]?.disabled, `the menu did not open on ${id}`)
+    }
+    // A string copies its raw text whole; its JSON is over the limit.
+    await openMenu('r/.text')
+    const [text, textJson] = await copyItems(page)
+    assert.deepEqual([text.disabled, text.copy.length], [false, 1_000_000])
+    assert.deepEqual(textJson, { label: 'Copy JSON', disabled: true, copy: '', hint: 'Too large to copy as JSON: over 1,000,000 characters' })
+    await page.keyboard.press('Escape')
+    // A list's text and its JSON are both over the limit.
+    await openMenu('r/.list')
+    const [list, listJson] = await copyItems(page)
+    assert.deepEqual(list, { label: 'Copy object', disabled: true, copy: '', hint: 'Too large to copy: over 1,000,000 characters' })
+    assert.deepEqual(listJson, { label: 'Copy JSON', disabled: true, copy: '', hint: 'Too large to copy as JSON: over 1,000,000 characters' })
   })
 
   test.fast(`${name}: Copy JSON copies plain data and explains anything else`, async t => {

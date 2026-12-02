@@ -226,14 +226,18 @@ function SizesExample() {
   )
 }
 
+const GROWING_START = 30
+// Starts over here so the demo doesn't grow without end.
+const GROWING_MAX = 500
+
 /** 9. A table that grows, following its newest row. */
 function GrowingExample() {
   useTableElements()
-  const [count, setCount] = useState(30)
+  const [count, setCount] = useState(GROWING_START)
   const [running, setRunning] = useState(true)
   useEffect(() => {
     if (!running) return
-    const id = setInterval(() => setCount(n => n + 1), 400)
+    const id = setInterval(() => setCount(n => n >= GROWING_MAX ? GROWING_START : n + 1), 400)
     return () => clearInterval(id)
   }, [running])
   const rows = useMemo(() => makeRuns(count), [count])

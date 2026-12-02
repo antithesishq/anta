@@ -61,15 +61,19 @@ function WideExample() {
   )
 }
 
+const GROWING_START = 120
+// Starts over here so the demo doesn't grow without end.
+const GROWING_MAX = 500
+
 /** 3. A list that keeps growing. It follows the newest row until the reader scrolls up, and again once they scroll back down. */
 function GrowingExample() {
   useVirtualScrollElement()
-  const [count, setCount] = useState(120)
+  const [count, setCount] = useState(GROWING_START)
   const [running, setRunning] = useState(true)
   const [following, setFollowing] = useState(true)
   useEffect(() => {
     if (!running) return
-    const id = setInterval(() => setCount(n => n + 1), 200)
+    const id = setInterval(() => setCount(n => n >= GROWING_MAX ? GROWING_START : n + 1), 200)
     return () => clearInterval(id)
   }, [running])
   return (

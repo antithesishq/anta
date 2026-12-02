@@ -19,30 +19,61 @@ import { HTMLElementBase } from '@antadesign/anta/anta_helpers'
 const WAIT_FOR_TARGET_MS = 1000
 // Room left beside a revealed match that was hidden past a horizontal edge.
 const REVEAL_X_BUFFER = 16
+// The pinned-edge shadow's full width (a-table.css), reached once the scrollbar thumb is this far from the track's end.
+const PIN_SHADOW_WIDTH = 30
 
 /**
  * `<a-table>` — the root of a `Table`. Its children are light DOM, laid out
  * and styled by the package stylesheet.
  *
- * The element does two things a renderer without DOM access cannot do. When
+ * The element does what a renderer without DOM access cannot do. When
  * `reveal-key` changes, it scrolls the descendant matching `reveal-target` to
  * the middle of a table without a virtualizer, below the header and clear of
  * pinned columns. Only the table's own scroller moves, never the page. When
  * `focus-key` changes, it focuses the descendant matching `focus-target`. A
  * virtualizer reveals its own rows, so the wrapper sets `reveal-*` only
- * without one.
+ * without one. Without a virtualizer, it also sets `--table-shadow-ramp` on the
+ * native scroller: the scroll distance that moves its thumb as far as the
+ * pinned-edge shadows are wide, over which they grow.
  */
 export class ATableElement extends HTMLElementBase {
   static observedAttributes = ['reveal-key', 'focus-key']
   #pending = new Map<string, () => void>()
+  #scroller: HTMLElement | undefined
+  #scrollerObserver: ResizeObserver | undefined
 
   connectedCallback() {
     if (this.hasAttribute('reveal-key')) this.#reveal()
+    // Scroll events do not bubble, but they reach a capturing ancestor.
+    this.addEventListener('scroll', this.#onScroll, { capture: true, passive: true })
   }
 
   disconnectedCallback() {
     for (const cancel of this.#pending.values()) cancel()
     this.#pending.clear()
+    this.removeEventListener('scroll', this.#onScroll, { capture: true })
+    this.#scrollerObserver?.disconnect()
+    this.#scrollerObserver = undefined
+    this.#scroller = undefined
+  }
+
+  // The shadows only change while scrolling, so the native scroller is found on its first scroll and then followed
+  // through size changes alone, never per scroll.
+  #onScroll = (event: Event) => {
+    const box = event.target
+    if (!(box instanceof this.view.HTMLElement) || box === this.#scroller || !box.matches('a-table-frame > a-box')) return
+    this.#scrollerObserver?.disconnect()
+    this.#scroller = box
+    this.#scrollerObserver = new this.view.ResizeObserver(() => this.#syncShadowRamp(box))
+    this.#scrollerObserver.observe(box)
+    if (box.firstElementChild) this.#scrollerObserver.observe(box.firstElementChild)
+    this.#syncShadowRamp(box)
+  }
+
+  // A native thumb spans the visible share of the content, so each pixel it moves scrolls scrollWidth / clientWidth.
+  #syncShadowRamp(box: HTMLElement) {
+    const ramp = box.clientWidth > 0 ? PIN_SHADOW_WIDTH * box.scrollWidth / box.clientWidth : PIN_SHADOW_WIDTH
+    box.style.setProperty('--table-shadow-ramp', `${Math.round(ramp)}px`)
   }
 
   attributeChangedCallback(name: string, previous: string | null, value: string | null) {

@@ -19,6 +19,9 @@ Changes that ship in `@antadesign/virtual-scroll`.
   stylesheet, and exports everything the root entry does, in one import.
 - Rows and the `header` slot inherit `--virtual-scroll-max-x`, the largest
   horizontal offset, so a cell can stay pinned to the right edge.
+- Rows and the `header` slot inherit `--virtual-scroll-thumb-start-x` and
+  `--virtual-scroll-thumb-end-x`, the horizontal thumb's distance from each end
+  of its track, for edge effects that follow the scrollbar.
 - The vertical scrollbar starts below the `header` slot. The `header-corner`
   part is the empty corner above it, so a header can reach over the
   scrollbar's column.

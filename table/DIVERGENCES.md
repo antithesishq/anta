@@ -65,10 +65,13 @@ Star baseline: `main` at `cb4cc92518b` (2026-11-10).
     layout. With one, they translate by `--virtual-scroll-x`, and right pins also by `--virtual-scroll-max-x`, a
     variable this port added to `<a-virtual-scroll>`. Star recomputes every pinned cell's `left` from `table_scroll_x`
     on each horizontal scroll, which re-renders every row from the worker.
-14. **Pinned-edge shadows switch on and off** with the scroller's `:state(hidden-start-x)` and `:state(hidden-end-x)`
-    instead of growing with the scroll offset up to 32px, which needed the offset in render. They fade over 30px
-    from `--bg-4` (`--table-pinned-shadow`), per the design spec, so they read as more columns rather than depth; Star's
-    fade the cell's own background.
+14. **Pinned-edge shadows follow the scrollbar thumb.** Each grows with the thumb's distance from that end of its
+    track, up to 30px, so on wide content it fades over a long stretch of scrolling. Star grows it with the content
+    offset up to 32px, which a mouse wheel notch crosses at once, and needs the offset in render. Here CSS sizes it:
+    from a virtualizer's `--virtual-scroll-thumb-start-x` and `--virtual-scroll-thumb-end-x`, or through a scroll
+    timeline on a native scroller, over the range `<a-table>` sets as `--table-shadow-ramp` (full width where scroll
+    timelines are unsupported). They fade from `--bg-4` (`--table-pinned-shadow`), per the design spec, so they read
+    as more columns rather than depth; Star's fade the cell's own background.
 
 ## Filtering
 

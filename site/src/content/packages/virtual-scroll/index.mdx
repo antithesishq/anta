@@ -722,4 +722,10 @@ also moves left by the largest offset:
 
 The [table](/table/) pins its columns this way.
 
+They also inherit `--virtual-scroll-thumb-start-x` and
+`--virtual-scroll-thumb-end-x`, the horizontal thumb's distance from the start
+and end of its track (`0px` without a horizontal scrollbar). The table sizes its
+pinned-edge shadows with them, so a shadow shrinks away as the thumb reaches
+that end.
+
 </Disclosure>

@@ -465,7 +465,8 @@
     border-inline-start: 1px solid var(--table-border);
   }
 
-  /* Pinned edges cast a shadow while content is hidden behind them. */
+  /* Pinned edges cast a shadow while content is hidden behind them. It grows with the scrollbar thumb's distance from
+     that end of its track, up to 30px, so it shrinks away as the thumb nears the end. */
   :is(a-table-cell, a-table-header-cell)[pin-edge]::after {
     content: "";
     position: absolute;
@@ -475,6 +476,39 @@
     opacity: 0;
     transition: opacity 120ms ease-out;
     pointer-events: none;
+  }
+
+  /* A virtualizer reports where its thumb is. */
+  a-table[virtual] :is(a-table-cell, a-table-header-cell)[pin-edge="left"]::after {
+    width: min(30px, var(--virtual-scroll-thumb-start-x, 0px));
+  }
+
+  a-table[virtual] :is(a-table-cell, a-table-header-cell)[pin-edge="right"]::after {
+    width: min(30px, var(--virtual-scroll-thumb-end-x, 0px));
+  }
+
+  /* A native scroller drives the width through a scroll timeline over the first and last stretch of its range that
+     moves the thumb 30px, which `<a-table>` sets as `--table-shadow-ramp`. Without scroll timelines, the shadow keeps
+     its full width. */
+  @supports (animation-timeline: scroll()) {
+    a-table:not([virtual]) :is(a-table-cell, a-table-header-cell)[pin-edge]::after {
+      animation: a-table-pin-shadow linear both;
+      animation-timeline: scroll(nearest inline);
+    }
+
+    a-table:not([virtual]) :is(a-table-cell, a-table-header-cell)[pin-edge="left"]::after {
+      animation-range: 0px var(--table-shadow-ramp, 30px);
+    }
+
+    a-table:not([virtual]) :is(a-table-cell, a-table-header-cell)[pin-edge="right"]::after {
+      animation-direction: reverse;
+      animation-range: calc(100% - var(--table-shadow-ramp, 30px)) 100%;
+    }
+  }
+
+  @keyframes a-table-pin-shadow {
+    from { width: 0; }
+    to { width: 30px; }
   }
 
   :is(a-table-cell, a-table-header-cell)[pin-edge="left"]::after {

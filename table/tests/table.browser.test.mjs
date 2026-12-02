@@ -72,6 +72,44 @@ for (const mode of ['virtual', 'plain']) {
     assert.ok((await cellRect(page, 'group')).left < frame.left, 'unpinned columns scrolled')
   })
 
+  test(`${mode}: pinned-edge shadows grow with the scrollbar thumb's distance from the track's end, up to 30px`, async t => {
+    const page = await pageFor(t, { mode, count: 50, pins: true, wide: true, props: { height: 400 } })
+    const shadows = () => page.evaluate(() => {
+      const width = column => parseFloat(getComputedStyle(document.querySelector(`a-table-row a-table-cell[column="${column}"]`), '::after').width)
+      const box = document.querySelector('a-table-frame > a-box')
+      let start, end
+      if (box) {
+        // A native thumb moves clientWidth / scrollWidth of a pixel per pixel scrolled.
+        const ratio = box.clientWidth / box.scrollWidth
+        start = box.scrollLeft * ratio
+        end = (box.scrollWidth - box.clientWidth - box.scrollLeft) * ratio
+      } else {
+        const style = document.querySelector('a-virtual-scroll').shadowRoot.querySelector('.viewport').style
+        start = parseFloat(style.getPropertyValue('--virtual-scroll-thumb-start-x'))
+        end = parseFloat(style.getPropertyValue('--virtual-scroll-thumb-end-x'))
+      }
+      return { left: width('id'), right: width('ok'), start, end }
+    })
+    const near = (actual, expected, label) => assert.ok(Math.abs(actual - expected) <= 1.5, `${label}: ${actual}px, expected ${expected}px`)
+    let s = await shadows()
+    near(s.left, 0, 'left at the start')
+    near(s.right, 30, 'right at the start')
+    // About 10px of thumb travel. A virtual list moves a third of a pixel wheel delta outside macOS.
+    const content = await page.evaluate(() => {
+      const box = document.querySelector('a-table-frame > a-box')
+      return box ? box.scrollWidth / box.clientWidth : null
+    })
+    await scrollSideways(page, mode === 'virtual' ? 60 : Math.round(10 * content))
+    s = await shadows()
+    assert.ok(s.start > 3 && s.start < 25, `thumb moved ${s.start}px`)
+    near(s.left, Math.min(30, s.start), `left with the thumb ${s.start}px from the start`)
+    await scrollSideways(page, 6000)
+    s = await shadows()
+    near(s.end, 0, 'thumb at the end')
+    near(s.left, 30, 'left at the end')
+    near(s.right, 0, 'right at the end')
+  })
+
   test(`${mode}: search reveals and steps through matches`, async t => {
     const page = await pageFor(t, { mode, count: mode === 'virtual' ? 10_000 : 300, props: { height: 300 }, container: { marginTop: '600px' } })
     await page.locator('a-input[data-table-search]').click()

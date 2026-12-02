@@ -373,6 +373,8 @@ function hintContent(doc: Document, vertical: boolean): HTMLElement {
  * - `--virtual-scroll-placeholder-line`: placeholder lines for rows not mounted yet; `transparent` hides them.
  * - `--virtual-scroll-x` (read only): the horizontal offset, inherited by rows and the `header` slot.
  * - `--virtual-scroll-max-x` (read only): the largest horizontal offset, for cells pinned to the right edge.
+ * - `--virtual-scroll-thumb-start-x`, `--virtual-scroll-thumb-end-x` (read only): the horizontal thumb's distance from
+ *   the start and end of its track, `0px` without a horizontal scrollbar. Inherited like `--virtual-scroll-x`.
  *
  * Parts: `viewport`, `header`, `rows`, `empty`, `scrollbar` (vertical), `scrollbar-x` (horizontal), and
  * `header-corner`, the empty corner beside the header and above the vertical scrollbar, which starts below the header.
@@ -927,13 +929,20 @@ export class AVirtualScrollElement extends HTMLElementBase {
     }
     const showH = showHorizontalScrollbar(config) && config.count > 0
     this.#hbar.hidden = !showH
+    let thumbStart = 0
+    let thumbEnd = 0
     if (showH) {
-      const thumb = horizontalThumb(state, config, this.#horizontalTrack(config))
+      const track = this.#horizontalTrack(config)
+      const thumb = horizontalThumb(state, config, track)
       this.#hTrackStart.style.width = `${thumb.left + config.scrollbarWidth / 2}px`
       this.#hThumb.style.left = `${thumb.left}px`
       this.#hThumb.style.width = `${thumb.width}px`
       this.#hThumb.style.minWidth = `${config.scrollbarWidth}px`
+      thumbStart = thumb.left
+      thumbEnd = Math.max(0, track - thumb.left - thumb.width)
     }
+    this.#viewport.style.setProperty('--virtual-scroll-thumb-start-x', `${thumbStart}px`)
+    this.#viewport.style.setProperty('--virtual-scroll-thumb-end-x', `${thumbEnd}px`)
   }
 
   #setState(name: string, on: boolean) {

@@ -1867,17 +1867,28 @@ export function copyText(node: InspectNode, options: Options = {}, limit = COPY_
 }
 
 /**
- * A node as compact JSON, or the reason it can't be: the first part that isn't
- * plain data, and its path from the node, or that it's longer than
- * `JSON_CHAR_LIMIT`. Reads only through the node, so getters and Proxy traps
- * stay contained as they do in the Inspector.
+ * A node as compact JSON, as `JSON.stringify` would write it, or the reason it
+ * can't be. Where `JSON.stringify` drops or changes a value, so does this, and
+ * `warning` says what changed: symbol keys and properties holding `undefined`,
+ * a function, or a symbol are skipped, as are an array's named properties;
+ * those values in an array, an array's empty slots, `NaN`, `Infinity`, and
+ * invalid Dates become `null`; a Date becomes its ISO text. Where
+ * `JSON.stringify` throws, on a cycle or a bigint, or would write a Map, Set,
+ * class instance, or error as a misleading `{}`, this refuses, with the first
+ * such part and its path. So does a part it can't read without running code,
+ * such as a getter, and JSON longer than `limit`. Reads only through the node,
+ * so getters and Proxy traps stay contained as they do in the Inspector.
  */
-export function jsonText(node: InspectNode, limit = JSON_CHAR_LIMIT): { text: string } | { reason: string } {
+export function jsonText(node: InspectNode, limit = JSON_CHAR_LIMIT): { text: string; warning?: string } | { reason: string } {
   let reason: string | undefined
   // JSON writes every copy of a repeated reference, so n nested `[x, x]` pairs
   // are 2^n long. `length` counts the output exactly as it's written, and
   // every value adds at least one character, so the limit also bounds the work.
   let length = 0
+  // What JSON.stringify drops or changes, by path, for the warning.
+  const skipped: string[] = []
+  const nulled: string[] = []
+  const dates: string[] = []
   const over = () => {
     reason = `Too large to copy as JSON: over ${limit.toLocaleString('en-US')} characters`
     return undefined
@@ -1892,11 +1903,18 @@ export function jsonText(node: InspectNode, limit = JSON_CHAR_LIMIT): { text: st
     for (let i = 0, child = group.childAt(0); child; child = group.childAt(++i)) if (!visit(child, i)) return false
     return true
   }
+  // Values JSON.stringify skips in an object and writes as null in an array.
+  const omitted = (node: InspectNode) => node.kind === 'undefined' || node.kind === 'function' || node.kind === 'symbol'
+  const as_null = (path: string) => {
+    nulled.push(path)
+    length += 4
+    return 'null'
+  }
 
   const write = (node: InspectNode, path: string): string | undefined => {
     const text = write_value(node, path)
     if (text === undefined || reason !== undefined) return undefined
-    length += LEAF_KINDS.has(node.kind) ? text.length : 2
+    if (text !== 'null' || node.kind === 'null') length += LEAF_KINDS.has(node.kind) || node.kind === 'date' ? text.length : 2
     return length > limit ? over() : text
   }
 
@@ -1907,15 +1925,41 @@ export function jsonText(node: InspectNode, limit = JSON_CHAR_LIMIT): { text: st
       case 'boolean': case 'null': return JSON.stringify(Node.primitive(node))
       case 'number': {
         const value = Node.primitive(node) as number
-        return Number.isFinite(value) ? JSON.stringify(value) : fail(String(value), path)
+        return Number.isFinite(value) ? JSON.stringify(value) : as_null(path)
+      }
+      case 'date': {
+        // Through the engine's own toISOString, as Date's toJSON does; an invalid Date is null.
+        const iso = guard(() => date_to_iso_string.call(Node.primitive(node)))
+        if (typeof iso !== 'string') return as_null(path)
+        dates.push(path)
+        return JSON.stringify(iso)
       }
       case 'array': {
         const [elements, extra] = node.groups
-        if (extra?.childAt(0)) return fail('named properties on an array', path)
+        // JSON.stringify writes only the indices; named properties are skipped.
+        for (let i = 0, child = extra?.childAt(0); child; child = extra?.childAt(++i)) {
+          const key = child.value.path.at(-1)
+          skipped.push(typeof key === 'string' ? key_path(path, key) : path)
+        }
         const out: string[] = []
         const ok = each(elements, (child, i) => {
           if (i > 0) length += 1
-          const text = write(child.value, `${path}[${i}]`)
+          const index = (child.value.segments[child.value.segments.length - 1] as { index?: number }).index ?? i
+          if (child.value.kind === 'empty-slots') {
+            // Each empty slot is a null: up to the next element, or the end.
+            const next = elements.childAt(i + 1)
+            const until = next ? (next.value.segments[next.value.segments.length - 1] as { index?: number }).index ?? index + 1 : node.size ?? index + 1
+            for (let slot = index; slot < until; slot++) {
+              if (slot > index) length += 1
+              out.push(as_null(`${path}[${slot}]`))
+            }
+            return length <= limit || over() !== undefined
+          }
+          if (omitted(child.value)) {
+            out.push(as_null(`${path}[${index}]`))
+            return true
+          }
+          const text = write(child.value, `${path}[${index}]`)
           if (text !== undefined) out.push(text)
           return text !== undefined
         })
@@ -1924,15 +1968,18 @@ export function jsonText(node: InspectNode, limit = JSON_CHAR_LIMIT): { text: st
       case 'object': {
         if (node.header.length) return fail(`a ${node.header.map(token => token.text).join('')} instance`, path)
         const out: string[] = []
-        const ok = each(node.groups[0], (child, i) => {
+        const ok = each(node.groups[0], child => {
           // A failed read of the object's own keys has no key of its own.
           const key = child.value.path.at(-1)
           if (child.key === undefined) return fail(KIND_NAMES.inaccessible, path) !== undefined
-          // JSON.stringify drops a symbol key, as it does an undefined value; both refuse instead.
-          if (typeof key === 'symbol') return fail('a symbol key', `${path}[${tokens_text(symbol_tokens(key))}]`) !== undefined
+          // Skipped, as JSON.stringify skips them: symbol keys, and properties it can't write.
+          if (typeof key === 'symbol' || omitted(child.value)) {
+            skipped.push(typeof key === 'symbol' ? `${path}[${tokens_text(symbol_tokens(key))}]` : typeof key === 'string' ? key_path(path, key) : path)
+            return true
+          }
           if (typeof key !== 'string') return fail(KIND_NAMES.inaccessible, path) !== undefined
           const name = JSON.stringify(key)
-          length += name.length + (i > 0 ? 2 : 1)
+          length += name.length + (out.length > 0 ? 2 : 1)
           const text = write(child.value, key_path(path, key))
           if (text !== undefined) out.push(`${name}:${text}`)
           return text !== undefined
@@ -1944,7 +1991,24 @@ export function jsonText(node: InspectNode, limit = JSON_CHAR_LIMIT): { text: st
   }
 
   const text = write(node, '')
-  return text === undefined ? { reason: reason! } : { text }
+  if (text === undefined) return { reason: reason! }
+  // Each change names its paths: the first three, then how many more.
+  const change = (paths: string[], what: (count: string, one: boolean) => string) => {
+    if (!paths.length) return undefined
+    const named = paths.filter(path => path !== '')
+    const shown = named.slice(0, 3).join(', ')
+    const rest = named.length - 3
+    const where = !named.length ? '' : ` (${shown}${rest > 0 ? `, and ${rest.toLocaleString('en-US')} more` : ''})`
+    return what(paths.length.toLocaleString('en-US'), paths.length === 1) + where
+  }
+  const changes = [
+    change(skipped, (n, one) => `skips ${n} ${one ? 'property' : 'properties'}`),
+    change(nulled, (n, one) => `writes ${n} ${one ? 'value' : 'values'} as null`),
+    change(dates, (n, one) => `writes ${n} ${one ? 'Date' : 'Dates'} as text`),
+  ].filter((part): part is string => part !== undefined)
+  if (!changes.length) return { text }
+  const listed = changes.join('; ')
+  return { text, warning: listed[0].toUpperCase() + listed.slice(1) }
 }
 
 const KIND_NAMES: Record<NodeKind, string> = {

@@ -428,29 +428,48 @@ test('jsonText writes plain data as compact JSON', () => {
   assert.deepEqual(core.jsonText(core.describe('hi')), { text: '"hi"' })
 })
 
-test('jsonText names the first value JSON cannot hold, and where it is', () => {
+test('jsonText refuses what JSON.stringify throws on or would write as a misleading {}, and says where', () => {
   const reason = value => core.jsonText(core.describe(value)).reason
   const cycle = { list: [] }
   cycle.list.push(cycle)
   class Point { x = 1 }
   assert.equal(reason({ containers: new Map() }), 'Not JSON: contains a Map at .containers')
   assert.equal(reason({ 'api-1': [new Set()] }), 'Not JSON: contains a Set at ["api-1"][0]')
-  assert.equal(reason([1, , 3]), 'Not JSON: contains an empty slot at [1]')
-  assert.equal(reason({ x: [{ y: NaN }] }), 'Not JSON: contains NaN at .x[0].y')
   assert.equal(reason(cycle), 'Not JSON: contains a circular reference at .list[0]')
   assert.equal(reason({ p: new Point() }), 'Not JSON: contains a Point instance at .p')
-  assert.equal(reason(Object.assign([1], { extra: 2 })), 'Not JSON: named properties on an array')
+  assert.equal(reason({ big: [10n] }), 'Not JSON: contains a bigint at .big[0]')
   assert.equal(reason(10n), 'Not JSON: a bigint')
-  assert.equal(reason(new Date(0)), 'Not JSON: a Date')
+  // Nothing to write at all, as JSON.stringify returns undefined.
   assert.equal(reason(undefined), 'Not JSON: undefined')
+  assert.equal(reason(() => 1), 'Not JSON: a function')
 })
 
-test('jsonText refuses a symbol key, as it does undefined', () => {
-  const reason = value => core.jsonText(core.describe(value, { symbol_keys: true })).reason
-  assert.equal(reason({ a: 1, [Symbol('s')]: 2 }), 'Not JSON: contains a symbol key at [Symbol("s")]')
-  assert.equal(reason({ x: { [Symbol.for('k')]: 1 } }), 'Not JSON: contains a symbol key at .x[Symbol.for("k")]')
-  assert.equal(reason({ x: { [Symbol.iterator]: 1 } }), 'Not JSON: contains a symbol key at .x[Symbol.iterator]')
-  assert.equal(reason({ b: undefined }), 'Not JSON: contains undefined at .b')
+test('jsonText writes what JSON.stringify would, and warns about what it drops or changes', () => {
+  const holes = [1, , , 4]
+  const named = Object.assign([1], { extra: 2 })
+  const cases = [
+    [{ a: 1, [Symbol('s')]: 2 }, 'Skips 1 property ([Symbol("s")])'],
+    [{ b: undefined, f() {}, s: Symbol('x'), c: 1 }, 'Skips 3 properties (.b, .f, .s)'],
+    [[1, undefined, () => 1, Symbol('y')], 'Writes 3 values as null ([1], [2], [3])'],
+    [holes, 'Writes 2 values as null ([1], [2])'],
+    [new Array(3), 'Writes 3 values as null ([0], [1], [2])'],
+    [{ n: NaN, i: -Infinity }, 'Writes 2 values as null (.n, .i)'],
+    [named, 'Skips 1 property (.extra)'],
+    [{ d: new Date(0), bad: new Date(NaN) }, 'Writes 1 value as null (.bad); writes 1 Date as text (.d)'],
+    [{ s: Symbol('k'), list: [undefined], when: new Date(0) }, 'Skips 1 property (.s); writes 1 value as null (.list[0]); writes 1 Date as text (.when)'],
+    // Past three paths, the rest are counted; a change at the root has no path to list.
+    [{ a: 1, b: undefined, c: undefined, d: undefined, e: undefined, f: undefined }, 'Skips 5 properties (.b, .c, .d, and 2 more)'],
+    [NaN, 'Writes 1 value as null'],
+    [{ a: [1, 'x', null, true] }, undefined],
+  ]
+  for (const [value, warning] of cases) {
+    const json = core.jsonText(core.describe(value, { symbol_keys: true }))
+    assert.equal(json.text, JSON.stringify(value), `text for ${JSON.stringify(value)}`)
+    assert.equal(json.warning, warning, `warning for ${JSON.stringify(value)}`)
+  }
+  // A getter isn't run, so it can't be written; the copy is refused instead.
+  const array = Object.defineProperty([1, 2], 1, { get() { throw new Error('ran') }, enumerable: true })
+  assert.equal(core.jsonText(core.describe(array)).reason, 'Not JSON: contains a getter at [1]')
 })
 
 test('jsonText stops at its character limit, so repeated references cannot blow up', () => {

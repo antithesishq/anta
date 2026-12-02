@@ -459,7 +459,9 @@ export const Inspector = ({
           label="Copy JSON"
           copy={json && "text" in json ? json.text : ""}
           disabled={waiting || !json || "reason" in json}
-          hint={json && "reason" in json ? json.reason : undefined}
+          // What JSON.stringify would drop or change shows as a warning; the copy still works.
+          tone={json && "warning" in json && json.warning ? "warning" : undefined}
+          hint={json ? ("reason" in json ? json.reason : json.warning) : undefined}
           onCopied={() => update(({ copyKeys }) => ({ copyKeys: remount(copyKeys, "json") }))}
         />
         <MenuItemCopy

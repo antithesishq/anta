@@ -77,6 +77,11 @@ const app = `
     value: { text: 'x'.repeat(1_000_000), list: Array.from({ length: 300_000 }, (_, i) => i) },
     'aria-label': 'Huge',
   }), mount())
+  // A value JSON.stringify drops parts of: a symbol key, an undefined, and a Date.
+  window.renderLossy = () => render(React.createElement(Inspector, {
+    value: { run: { id: 't1', [Symbol('internal')]: 1, note: undefined, at: new Date(0) } },
+    'aria-label': 'Run',
+  }), mount())
   // A custom type whose list never ends.
   window.renderStream = () => {
     function* endless() { for (let i = 0; ; i++) yield i }
@@ -643,6 +648,20 @@ for (const engine of engines) {
     await page.keyboard.press('Escape')
     await openMenu('r/.byKey')
     assert.deepEqual((await copyItems(page))[1], { label: 'Copy JSON', disabled: true, copy: '', hint: 'Not JSON: a Map' })
+    // What JSON.stringify drops is a warning: the item stays usable, in the warning tone.
+    await page.keyboard.press('Escape')
+    await page.evaluate(() => window.renderLossy())
+    await openMenu('r/.run')
+    const lossy = (await copyItems(page))[1]
+    assert.deepEqual(lossy, {
+      label: 'Copy JSON', disabled: false, copy: '{"id":"t1","at":"1970-01-01T00:00:00.000Z"}',
+      hint: 'Skips 2 properties (.note, [Symbol("internal")]); writes 1 Date as text (.at)',
+    })
+    assert.equal(await page.locator('a-menu-item', { hasText: 'Copy JSON' }).first().getAttribute('tone'), 'warning')
+    if (engine === chromium) {
+      await page.locator('a-menu-item', { hasText: 'Copy JSON' }).first().click()
+      await until(page, async () => await page.evaluate(() => navigator.clipboard.readText()) === lossy.copy, 'Copy JSON did not copy with a warning')
+    }
   })
 
   const menuOpen = page => page.evaluate(() => document.querySelector('a-menu[context]').isOpen)

@@ -459,11 +459,18 @@ it. The first item copies the row's value: **Copy
 string** copies a string's raw text, **Copy function** copies a function's
 source, and **Copy number** or **Copy object**
 copies the value in the text form the rows use, which keeps Maps, cycles, and
-errors intact. **Copy JSON** copies the value as compact JSON. It's
-unavailable for values JSON can't express, such as Maps, cycles, class
-instances, `undefined`, and symbol keys, and says where the first one is. It's
-also unavailable past 1,000,000 characters, which a value that repeats the same
-object many times can reach. **Copy path** copies a JavaScript path to the row, such as
+errors intact. **Copy JSON** copies the value as compact JSON, as
+`JSON.stringify` writes it, without running any of the value's code. Where
+`JSON.stringify` drops or changes part of a value, the item still copies and
+shows a warning that lists what changed and where, such as
+`Skips 2 properties (.note, [Symbol("internal")])`: symbol keys and properties holding `undefined`, a function,
+or a symbol are skipped; those values in an array, empty slots, `NaN`, and
+`Infinity` become `null`; and a Date becomes its ISO text. It's unavailable,
+and says where, for what `JSON.stringify` throws on, a cycle or a bigint; for
+a Map, Set, class instance, or error, which it would write as a misleading
+`{}`; for a getter, which the Inspector never runs; and past 1,000,000
+characters, which a value that repeats the same object many times can reach.
+**Copy path** copies a JavaScript path to the row, such as
 `results[3].details.error` or `byKey.get("api-1")`. It's unavailable where no
 expression reaches the value, such as items in a Set. On the keyboard, press
 Shift+F10 or the Menu key on the focused row, or press Right to reach the row's

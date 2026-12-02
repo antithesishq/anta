@@ -31,7 +31,8 @@ Changes that ship in `@antadesign/virtual-scroll`.
   It moves every half viewport of scrolling, so about a viewport of mounted rows
   is still ahead when it asks for more.
 - Notched mouse wheels glide over about 100ms instead of jumping a notch at a
-  time. Trackpads, macOS, and `prefers-reduced-motion` scroll at once.
+  time, both down the list and across it (a tilt wheel or Shift + wheel).
+  Trackpads, macOS, and `prefers-reduced-motion` scroll at once.
 - During a track press or thumb drag, the rows show the newest position whose
   rows have arrived, so rows from a slow renderer trail the thumb instead of
   leaving placeholder lines. Placeholders show only after 1 second without rows.

@@ -418,6 +418,7 @@ export class AVirtualScrollElement extends HTMLElementBase {
   #range: VirtualScrollRange | undefined
   #frame: number | undefined
   #wheelRemaining = 0
+  #wheelRemainingX = 0
   #wheelFrame: number | undefined
   #wheelTime = 0
   #wheelGliding = false
@@ -1088,6 +1089,7 @@ export class AVirtualScrollElement extends HTMLElementBase {
     const xKey = `${targetLeft}:${targetWidth}:${insetStart ?? 0}:${insetEnd ?? 0}`
     if (xKey === reveal.xKey && !layoutChanged) return
     reveal.xKey = xKey
+    this.#stopWheelGlide('x')
     this.#state = revealX(this.#state, config, { left: targetLeft, width: targetWidth, insetStart, insetEnd })
   }
 
@@ -1096,8 +1098,8 @@ export class AVirtualScrollElement extends HTMLElementBase {
   }
 
   #update(next: VirtualScrollState, vertical = true) {
-    // Any other vertical scroll takes over from a gliding wheel.
-    if (vertical && !this.#wheelGliding) this.#stopWheelGlide()
+    // Any other scroll takes over from a gliding wheel on the same axis.
+    if (!this.#wheelGliding) this.#stopWheelGlide(vertical ? 'y' : 'x')
     if (!this.#state || next === this.#state) return
     if (vertical && (next.anchorIndex !== this.#state.anchorIndex || next.deltaPixels !== this.#state.deltaPixels)) this.#userScrolled()
     this.#state = next
@@ -1127,23 +1129,32 @@ export class AVirtualScrollElement extends HTMLElementBase {
     const dx = e.deltaX * scale
     this.#markScrolling()
     if (dy !== 0 && !state.small) {
-      if (this.#glides(e)) this.#glideWheel(dy)
+      if (this.#glides(e.deltaMode, e.deltaY)) this.#glideWheel(dy, 0)
       else this.#update(scrollByPixels(state, dy))
     }
-    if (dx !== 0 && showHorizontalScrollbar(config)) this.#update(scrollXBy(this.#state!, config, dx), false)
+    if (dx !== 0 && showHorizontalScrollbar(config)) {
+      if (this.#glides(e.deltaMode, e.deltaX)) this.#glideWheel(0, dx)
+      else this.#update(scrollXBy(this.#state!, config, dx), false)
+    }
   }
 
   /** Mouse wheels glide; trackpads and macOS, whose wheels already carry momentum, move at once. */
-  #glides(e: { deltaMode: number, deltaY: number }): boolean {
+  #glides(deltaMode: number, delta: number): boolean {
     if (this.view.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return false
-    if (e.deltaMode !== 0) return true
-    return !IS_MAC && Math.abs(e.deltaY) >= WHEEL_NOTCH_PX
+    if (deltaMode !== 0) return true
+    return !IS_MAC && Math.abs(delta) >= WHEEL_NOTCH_PX
   }
 
-  #glideWheel(dy: number) {
+  #glideWheel(dy: number, dx: number) {
     // A notch against the current glide reverses it rather than finishing the old one first.
-    if (Math.sign(dy) !== Math.sign(this.#wheelRemaining)) this.#wheelRemaining = 0
-    this.#wheelRemaining += dy
+    if (dy !== 0) {
+      if (Math.sign(dy) !== Math.sign(this.#wheelRemaining)) this.#wheelRemaining = 0
+      this.#wheelRemaining += dy
+    }
+    if (dx !== 0) {
+      if (Math.sign(dx) !== Math.sign(this.#wheelRemainingX)) this.#wheelRemainingX = 0
+      this.#wheelRemainingX += dx
+    }
     if (this.#wheelFrame !== undefined) return
     // The first share moves on this frame, so a notch never waits for the next one.
     this.#wheelTime = this.view.performance.now()
@@ -1153,18 +1164,32 @@ export class AVirtualScrollElement extends HTMLElementBase {
   #stepWheelGlide(elapsed: number) {
     const state = this.#state
     if (!state || !this.isConnected) return this.#stopWheelGlide()
-    let step = this.#wheelRemaining * (1 - Math.exp(-elapsed / WHEEL_GLIDE_MS))
+    const share = 1 - Math.exp(-elapsed / WHEEL_GLIDE_MS)
     // Finish once less than a pixel is left, rather than creeping through an invisible tail.
-    if (Math.abs(this.#wheelRemaining - step) < 1) step = this.#wheelRemaining
-    const next = scrollByPixels(state, step)
-    // At either edge the position stops moving; drop the rest instead of pushing into it.
-    if (!moved(state, next)) return this.#stopWheelGlide()
-    this.#wheelGliding = true
-    this.#update(next)
-    this.#wheelGliding = false
-    this.#markScrolling()
-    this.#wheelRemaining -= step
-    if (this.#wheelRemaining === 0) return this.#stopWheelGlide()
+    const stepOf = (remaining: number) => Math.abs(remaining - remaining * share) < 1 ? remaining : remaining * share
+    const dy = stepOf(this.#wheelRemaining)
+    const dx = stepOf(this.#wheelRemainingX)
+    let next = state
+    if (dy !== 0) {
+      const after = scrollByPixels(next, dy)
+      // At either edge the position stops moving; drop the rest instead of pushing into it.
+      if (after.anchorIndex === next.anchorIndex && after.deltaPixels === next.deltaPixels) this.#wheelRemaining = 0
+      else this.#wheelRemaining -= dy
+      next = after
+    }
+    if (dx !== 0) {
+      const after = scrollXBy(next, this.#config(), dx)
+      if (after.scrollX === next.scrollX) this.#wheelRemainingX = 0
+      else this.#wheelRemainingX -= dx
+      next = after
+    }
+    if (moved(state, next)) {
+      this.#wheelGliding = true
+      this.#update(next, next.anchorIndex !== state.anchorIndex || next.deltaPixels !== state.deltaPixels)
+      this.#wheelGliding = false
+      this.#markScrolling()
+    }
+    if (this.#wheelRemaining === 0 && this.#wheelRemainingX === 0) return this.#stopWheelGlide()
     this.#wheelFrame = this.view.requestAnimationFrame(now => {
       this.#wheelFrame = undefined
       // A frame's timestamp can precede the wheel event that started the glide; clamp to sane frame times.
@@ -1180,8 +1205,10 @@ export class AVirtualScrollElement extends HTMLElementBase {
     })
   }
 
-  #stopWheelGlide() {
-    this.#wheelRemaining = 0
+  #stopWheelGlide(axis?: 'x' | 'y') {
+    if (axis !== 'x') this.#wheelRemaining = 0
+    if (axis !== 'y') this.#wheelRemainingX = 0
+    if (this.#wheelRemaining !== 0 || this.#wheelRemainingX !== 0) return
     if (this.#wheelFrame !== undefined) this.view.cancelAnimationFrame(this.#wheelFrame)
     this.#wheelFrame = undefined
   }
@@ -1264,12 +1291,14 @@ export class AVirtualScrollElement extends HTMLElementBase {
     if (!state || event.defaultPrevented || !event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) return
     const config = this.#config()
     if (!showHorizontalScrollbar(config)) return
-    const delta = (event.deltaX || event.deltaY) * this.#wheelScale(event.deltaMode, config)
+    const raw = event.deltaX || event.deltaY
+    const delta = raw * this.#wheelScale(event.deltaMode, config)
     const next = scrollXBy(state, config, delta)
     if (!moved(state, next)) return
     event.preventDefault()
     this.#markScrolling()
-    this.#update(next, false)
+    if (this.#glides(event.deltaMode, raw)) this.#glideWheel(0, delta)
+    else this.#update(next, false)
   }
 
   #wheelScale(deltaMode: number, config: VirtualScrollConfig): number {

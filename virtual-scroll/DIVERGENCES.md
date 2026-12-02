@@ -62,8 +62,9 @@ Star baseline: `main` at `35d696ea0ce` (2026-11-03).
     keeps the fractional row so the view does not jump. Star maps every drag to a rounded row index.
 16. **Mouse wheels glide.** A notched wheel (line or page mode, or a pixel delta of 50px or more outside macOS) moves a
     share of its distance each frame, settling in about 100ms, so a flick reads as one motion instead of a run of jumps.
-    The first share moves on the wheel event's own frame. Trackpads, macOS, and `prefers-reduced-motion` move at once,
-    and any other vertical scroll or a reveal takes over from a glide. Star applies every wheel delta at once.
+    The first share moves on the wheel event's own frame. Horizontal notches (a tilt wheel or Shift + wheel) glide the
+    same way on their own axis. Trackpads, macOS, and `prefers-reduced-motion` move at once, and any other scroll on the
+    same axis or a reveal takes over from a glide. Star applies every wheel delta at once.
 
 ## Display
 

@@ -108,7 +108,6 @@ export function Runs({ runs }: { runs: Run[] }) {
       data={runs}
       virtualizer={VirtualScroll}
       columns={columns}
-      height={420}
       selected={selected}
       onSelectChange={setSelected}
     />
@@ -147,7 +146,7 @@ const columns: Record<string, TableColumn<HostLatency>> = {
 }
 
 function Latency({ rows }: { rows: HostLatency[] }) {
-  return <Table data={rows} virtualizer={VirtualScroll} columns={columns} height={400} />
+  return <Table data={rows} virtualizer={VirtualScroll} columns={columns} />
 }
 ```
 
@@ -176,7 +175,6 @@ order. Without it, the table shows every key of the first rows.
 ```tsx title="Widths, headers, and pinned columns"
 <Table
   data={runs}
-  height={300}
   columns={{
     id: { pin: 'left', width: 110, header: 'Run' },
     status: { width: 100, header: null },
@@ -338,7 +336,10 @@ taller rows. `width` and `maxWidth` size the frame, which otherwise fills the
 width of its container.
 
 **Expand**, in the actions menu, fills the viewport with the table. The
-toolbar keeps working, and **Collapse** puts it back.
+toolbar keeps working, and **Collapse** puts it back. The frame keeps its
+`height` and `maxHeight` while expanded, so a table that should grow with the
+panel takes its height from its container instead, as the demos on this page
+do.
 
 ## Growing table
 
@@ -347,7 +348,7 @@ are appended. Scroll up and the view holds still while rows arrive; scroll
 back to the bottom to follow again. It works with or without a virtualizer.
 
 ```tsx title="Follow new rows"
-<Table data={rows} virtualizer={VirtualScroll} height={260} follow />
+<Table data={rows} virtualizer={VirtualScroll} follow />
 ```
 
 ## Downloads

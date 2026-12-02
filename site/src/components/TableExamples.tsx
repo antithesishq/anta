@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'preact/hooks'
+import type { ReactNode } from 'react'
 import { Button, Tag } from '@antadesign/anta'
 import { Table, type TableColumn, type TableFilterValue } from '@antadesign/table'
 import { VirtualScroll } from '@antadesign/virtual-scroll'
@@ -64,6 +65,14 @@ function StatusTag({ status }: { status: Run['status'] }) {
 const RUNS_40 = makeRuns(40)
 const RUNS_10K = makeRuns(10_000)
 
+/**
+ * The room a demo table fills, toolbar included. The table takes its height from this container rather than a
+ * `height` prop, so Expand grows it to the whole panel.
+ */
+function Room({ height, children }: { height: number, children: ReactNode }) {
+  return <div className={styles.fill} style={{ height }}>{children}</div>
+}
+
 /** 1. Zero configuration: columns, types, widths, filters, and sorting all come from the rows. */
 function BasicExample() {
   useTableElements()
@@ -85,8 +94,10 @@ function VirtualExample() {
   }
   return (
     <div className={styles.demo}>
-      <Table className={styles.table} data={RUNS_10K} virtualizer={VirtualScroll} columns={columns} height={420}
-        selected={selected} onSelectChange={setSelected} />
+      <Room height={464}>
+        <Table className={styles.table} data={RUNS_10K} virtualizer={VirtualScroll} columns={columns}
+          selected={selected} onSelectChange={setSelected} />
+      </Room>
       <div className={styles.readout}>
         <Tag size="small" label="Selected" value={selected.length ? selected.slice(0, 5).join(', ') + (selected.length > 5 ? ', …' : '') : 'none'} />
       </div>
@@ -113,26 +124,31 @@ const WIDE_COLUMNS: Record<string, TableColumn<HostLatency>> = {
 /** 3. A virtualized table wider than its frame, with a pinned column. */
 function WideExample() {
   useTableElements()
-  return <Table className={styles.table} data={HOST_LATENCY} virtualizer={VirtualScroll} columns={WIDE_COLUMNS} height={400} />
+  return (
+    <Room height={444}>
+      <Table className={styles.table} data={HOST_LATENCY} virtualizer={VirtualScroll} columns={WIDE_COLUMNS} />
+    </Room>
+  )
 }
 
 /** 4. Column widths, headers, and pinning. */
 function ColumnsExample() {
   useTableElements()
   return (
-    <Table
-      className={styles.table}
-      data={RUNS_40}
-      height={300}
-      columns={{
-        id: { pin: 'left', width: 110, header: 'Run' },
-        status: { width: 100, header: null },
-        suite: { minWidth: 120, maxWidth: 160 },
-        summary: { minWidth: 520, header: { title: 'Summary', tooltip: 'The first finding, or Clean run.' } },
-        duration: { width: 110, sorting: false },
-        flaky: { pin: 'right', width: 80 },
-      }}
-    />
+    <Room height={344}>
+      <Table
+        className={styles.table}
+        data={RUNS_40}
+        columns={{
+          id: { pin: 'left', width: 110, header: 'Run' },
+          status: { width: 100, header: null },
+          suite: { minWidth: 120, maxWidth: 160 },
+          summary: { minWidth: 520, header: { title: 'Summary', tooltip: 'The first finding, or Clean run.' } },
+          duration: { width: 110, sorting: false },
+          flaky: { pin: 'right', width: 80 },
+        }}
+      />
+    </Room>
   )
 }
 
@@ -142,19 +158,20 @@ function FilteringExample() {
   const [filter, setFilter] = useState<TableFilterValue>({ text: '', facets: { status: ['failed'] } })
   return (
     <div className={styles.demo}>
-      <Table
-        className={styles.table}
-        data={RUNS_40}
-        height={300}
-        filterValue={filter}
-        onFilterChange={setFilter}
-        textFilterFields={['id', 'summary']}
-        textFilterPlaceholder="Filter run or summary"
-        filterOptions={[
-          { key: 'status', label: 'Status', options: ['passed', 'failed', 'running'] },
-          { key: 'suite', label: 'Suite', options: SUITES },
-        ]}
-      />
+      <Room height={344}>
+        <Table
+          className={styles.table}
+          data={RUNS_40}
+          filterValue={filter}
+          onFilterChange={setFilter}
+          textFilterFields={['id', 'summary']}
+          textFilterPlaceholder="Filter run or summary"
+          filterOptions={[
+            { key: 'status', label: 'Status', options: ['passed', 'failed', 'running'] },
+            { key: 'suite', label: 'Suite', options: SUITES },
+          ]}
+        />
+      </Room>
       <div className={styles.readout}>
         <Tag size="small" label="Filter" value={JSON.stringify(filter)} />
         <Button size="small" priority="secondary" label="Show failed checkout runs"
@@ -168,23 +185,24 @@ function FilteringExample() {
 function SearchExample() {
   useTableElements()
   return (
-    <Table
-      className={styles.table}
-      data={RUNS_40}
-      height={300}
-      defaultSearch="twice"
-      columns={{
-        id: { width: 110 },
-        status: {
-          width: 110,
-          renderCell: ({ row }) => <StatusTag status={row.status} />,
-          renderSearchedCell: ({ row, search }) => <Tag size="small" label={search.mark(row.status)} />,
-          searchText: ({ row }) => row.status,
-        },
-        summary: { minWidth: 360 },
-        duration: { width: 110, renderCell: ({ row }) => minutes(row.duration), searchText: ({ row }) => minutes(row.duration) },
-      }}
-    />
+    <Room height={344}>
+      <Table
+        className={styles.table}
+        data={RUNS_40}
+        defaultSearch="twice"
+        columns={{
+          id: { width: 110 },
+          status: {
+            width: 110,
+            renderCell: ({ row }) => <StatusTag status={row.status} />,
+            renderSearchedCell: ({ row, search }) => <Tag size="small" label={search.mark(row.status)} />,
+            searchText: ({ row }) => row.status,
+          },
+          summary: { minWidth: 360 },
+          duration: { width: 110, renderCell: ({ row }) => minutes(row.duration), searchText: ({ row }) => minutes(row.duration) },
+        }}
+      />
+    </Room>
   )
 }
 
@@ -194,8 +212,10 @@ function SelectionExample() {
   const [selected, setSelected] = useState<number[]>([2, 3])
   return (
     <div className={styles.demo}>
-      <Table className={styles.table} data={RUNS_40} height={260} selected={selected} onSelectChange={setSelected}
-        columns={{ id: { width: 120 }, suite: {}, status: {}, owner: {} }} />
+      <Room height={304}>
+        <Table className={styles.table} data={RUNS_40} selected={selected} onSelectChange={setSelected}
+          columns={{ id: { width: 120 }, suite: {}, status: {}, owner: {} }} />
+      </Room>
       <div className={styles.readout}>
         <Tag size="small" label="Selected rows" value={selected.length ? [...selected].sort((a, b) => a - b).join(', ') : 'none'} />
       </div>
@@ -246,8 +266,10 @@ function GrowingExample() {
       <div className={styles.toolbar}>
         <Button size="small" priority="secondary" label={running ? 'Pause' : 'Resume'} onClick={() => setRunning(r => !r)} />
       </div>
-      <Table className={styles.table} data={rows} virtualizer={VirtualScroll} height={260} follow
-        columns={{ id: { width: 120 }, suite: {}, status: { renderCell: ({ row }) => <StatusTag status={row.status} /> }, duration: {} }} />
+      <Room height={304}>
+        <Table className={styles.table} data={rows} virtualizer={VirtualScroll} follow
+          columns={{ id: { width: 120 }, suite: {}, status: { renderCell: ({ row }) => <StatusTag status={row.status} /> }, duration: {} }} />
+      </Room>
     </div>
   )
 }
@@ -257,27 +279,29 @@ function DownloadsExample() {
   useTableElements()
   return (
     <div className={styles.columns}>
-      <Table
-        data={RUNS_40}
-        height={220}
-        columns={{ id: {}, suite: {}, status: {} }}
-        download={{
-          fileName: 'runs',
-          serializeRow: (run, index) => ({ rank: index + 1, run: run.id, status: run.status.toUpperCase(), minutes: Math.round(run.duration / 60) }),
-        }}
-      />
-      <Table
-        data={RUNS_40}
-        height={220}
-        columns={{ id: {}, suite: {}, findings: {} }}
-        download={{
-          custom: ({ rows, rowCount }) => [{
-            label: `Download ${rowCount} run IDs`,
-            fileName: 'run-ids.txt',
-            content: () => rows().map(({ row }) => row.id).join('\n'),
-          }],
-        }}
-      />
+      <Room height={264}>
+        <Table
+          data={RUNS_40}
+          columns={{ id: {}, suite: {}, status: {} }}
+          download={{
+            fileName: 'runs',
+            serializeRow: (run, index) => ({ rank: index + 1, run: run.id, status: run.status.toUpperCase(), minutes: Math.round(run.duration / 60) }),
+          }}
+        />
+      </Room>
+      <Room height={264}>
+        <Table
+          data={RUNS_40}
+          columns={{ id: {}, suite: {}, findings: {} }}
+          download={{
+            custom: ({ rows, rowCount }) => [{
+              label: `Download ${rowCount} run IDs`,
+              fileName: 'run-ids.txt',
+              content: () => rows().map(({ row }) => row.id).join('\n'),
+            }],
+          }}
+        />
+      </Room>
     </div>
   )
 }

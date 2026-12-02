@@ -1,4 +1,4 @@
-import { Button, Icon, Input } from '@antadesign/anta'
+import { Button, Icon, Input, Tooltip } from '@antadesign/anta'
 import { useEffect, useState } from 'preact/hooks'
 
 /**
@@ -8,27 +8,18 @@ import { useEffect, useState } from 'preact/hooks'
 export default function SidebarSearch() {
   const [shortcut, setShortcut] = useState('')
   const [expanded, setExpanded] = useState(false)
-  const [hasValue, setHasValue] = useState(false)
 
   useEffect(() => {
     const platform = (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform
       || navigator.platform
       || navigator.userAgent
     setShortcut(/Mac|iPhone|iPad|iPod/i.test(platform) ? '⌘+K' : 'Ctrl+K')
-
   }, [])
 
   useEffect(() => {
     const onState = (event: Event) => setExpanded(Boolean((event as CustomEvent<{ open: boolean }>).detail?.open))
-    const onValue = (event: Event) => setHasValue(Boolean((event as CustomEvent<string>).detail))
-    const input = document.querySelector<HTMLElement & { value?: string }>('[data-sidebar-search-input]')
-    setHasValue(Boolean(input?.value ?? input?.getAttribute('value')))
     document.addEventListener('anta-search-state', onState)
-    document.addEventListener('anta-sidebar-search-value', onValue)
-    return () => {
-      document.removeEventListener('anta-search-state', onState)
-      document.removeEventListener('anta-sidebar-search-value', onValue)
-    }
+    return () => document.removeEventListener('anta-search-state', onState)
   }, [])
 
   return (
@@ -36,12 +27,13 @@ export default function SidebarSearch() {
       <Input
         button
         size="medium"
-        priority={expanded || hasValue ? 'primary' : 'secondary'}
+        priority="tertiary"
         dimActions
         clearable
         leading={<Icon shape="search" />}
         placeholder="Search or ask"
         aria-label="Search documentation"
+        aria-keyshortcuts="Meta+K Control+K /"
         aria-haspopup="dialog"
         aria-expanded={expanded ? 'true' : 'false'}
         aria-controls="docs-search-dialog"
@@ -53,8 +45,9 @@ export default function SidebarSearch() {
             event.preventDefault()
           }
         }}
-        trailing={<span data-sidebar-search-shortcut>{shortcut ? `${shortcut} or /` : '/'}</span>}
-      />
+      >
+        {!expanded && <Tooltip delay={0} follow>{shortcut ? `${shortcut} or /` : '/'}</Tooltip>}
+      </Input>
       <Button
         className="search-icon-trigger"
         size="small"

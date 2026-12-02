@@ -1,13 +1,12 @@
 .dialog::part(dialog) {
   background: var(--bg-3-brand);
-  border-bottom: 1px solid var(--border-4-brand);
   box-shadow: none;
   transform: none;
 }
 
 .dialog::part(header) {
   box-sizing: border-box;
-  height: 43px;
+  height: 44px;
   padding: 0 12px;
 }
 
@@ -18,7 +17,7 @@
 .header {
   display: flex;
   align-items: center;
-  height: 43px;
+  height: 44px;
 }
 
 .header :global(a-input) {

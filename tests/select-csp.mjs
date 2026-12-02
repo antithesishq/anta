@@ -179,6 +179,33 @@ for (const engine of engines) test.fast(`${engine.name()}: Input-only granular s
   }
 })
 
+for (const engine of engines) test.fast(`${engine.name()}: Select trigger rings follow keyboard focus in Antune and Antithesis`, async t => {
+  for (const theme of ['antune', 'antithesis']) {
+    const page = await pageFor(t, engine, 'granular', 'React', false, true)
+    await page.addStyleTag({url: `${origin}/${theme}.css`})
+    await hydrate(page, 'granular', 'React', {selection:'single',value:null,defaultValue:1,filter:false,renderOption:undefined})
+    const trigger = page.locator('#trigger button[part="input"]')
+    const decoration = () => trigger.evaluate(button => {
+      const field = getComputedStyle(button.closest('[part="field"]'))
+      return { outline: field.outlineStyle, animation: field.animationName, insetShadows: field.boxShadow.match(/inset/g)?.length }
+    })
+
+    await trigger.click()
+    await page.waitForFunction(() => originalMenu.isOpen)
+    assert.deepEqual(await decoration(), { outline: 'none', animation: 'none', insetShadows: 1 }, theme)
+
+    await page.keyboard.press('Escape')
+    await page.waitForFunction(() => !originalMenu.isOpen)
+    await page.locator('#outside').focus()
+    await page.keyboard.press('Shift+Tab')
+    await page.waitForFunction(() => document.querySelector('#trigger').matches(':focus:state(button-focus)'))
+    const expected = theme === 'antithesis'
+      ? { outline: 'solid', animation: 'focus-field-pulse', insetShadows: 2 }
+      : { outline: 'solid', animation: 'none', insetShadows: 1 }
+    assert.deepEqual(await decoration(), expected, theme)
+  }
+})
+
 for (const engine of engines) for (const mode of ['granular', 'bundle']) {
   const name = `${engine.name()} ${mode}`
   if (compareRef) test(`${name}: trigger appearance matches ${compareRef} across sizes, statuses, rounding, and themes`, async t => {

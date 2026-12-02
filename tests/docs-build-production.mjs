@@ -80,24 +80,107 @@ async function productionPage(t, engine = chromium, pageOptions = {}) {
   return { page, errors }
 }
 
-for (const engine of engines) test(`${engine.name()}: theme chevron is visible on a cold home-page load`, async t => {
+for (const engine of engines) test(`${engine.name()}: the neutral theme button displays and saves its palette`, async t => {
   const { page, errors } = await productionPage(t, engine)
   await page.goto('https://anta.test/')
-  const chevron = page.locator('.theming-select a-icon[shape="chevron-down"]')
-  await chevron.waitFor({ state: 'visible' })
-  const appearance = await chevron.evaluate(icon => {
-    const style = getComputedStyle(icon)
-    const slot = icon.closest('a-input').shadowRoot.querySelector('[part="trailing"]')
-    return {
-      width: icon.getBoundingClientRect().width,
-      height: icon.getBoundingClientRect().height,
-      mask: style.maskImage,
-      slotDisplay: getComputedStyle(slot).display,
-    }
-  })
-  assert.ok(appearance.width > 0 && appearance.height > 0)
-  assert.notEqual(appearance.mask, 'none')
-  assert.equal(appearance.slotDisplay, 'flex')
+  const trigger = page.locator('.palette-trigger')
+  const chevron = trigger.locator('a-icon[shape="chevron-down"]')
+  const menu = page.getByRole('menu', { name: 'Theme', exact: true })
+  await chevron.waitFor()
+  assert.notEqual(await chevron.evaluate(icon => getComputedStyle(icon).maskImage), 'none')
+  assert.equal(await trigger.locator('a-button-label').textContent(), 'Theme: Antithesis')
+  assert.equal(await page.locator('#palette-link').getAttribute('href'), '/themes/antithesis.css')
+  assert.equal(await page.locator('#palette-fonts-link').getAttribute('href'), '/themes/fonts-antithesis.css')
+  assert.equal(await trigger.getAttribute('priority'), 'tertiary')
+  assert.equal(await trigger.getAttribute('tone'), null)
+  await page.locator('.theming-switcher astro-island:not([ssr])').waitFor({ state: 'attached' })
+
+  await trigger.click()
+  await menu.waitFor()
+  assert.equal(await trigger.evaluate(button => getComputedStyle(button).outlineStyle), 'none')
+  assert.equal(await menu.getByRole('menuitemradio', { name: 'Antithesis', exact: true }).getAttribute('aria-checked'), 'true')
+  await menu.getByRole('menuitemradio', { name: 'Antune', exact: true }).click()
+  await page.getByRole('button', { name: 'Theme: Antune', exact: true }).waitFor()
+  assert.equal(await page.locator('#palette-link').getAttribute('href'), '/themes/antune.css')
+  assert.equal(await page.locator('#palette-fonts-link').getAttribute('href'), '/themes/fonts-antune.css')
+
+  await page.reload()
+  await page.getByRole('button', { name: 'Theme: Antune', exact: true }).waitFor()
+  await trigger.press('Enter')
+  await menu.waitFor()
+  await page.keyboard.press('Home')
+  await page.keyboard.press('Enter')
+  await page.getByRole('button', { name: 'Theme: None', exact: true }).waitFor()
+  assert.equal(await page.locator('#palette-link').getAttribute('href'), '/themes/default.css')
+
+  await page.setViewportSize({ width: 320, height: 790 })
+  await trigger.locator('a-icon[shape="theme"]').waitFor()
+  await trigger.locator('a-button-label').waitFor({ state: 'hidden' })
+  await chevron.waitFor({ state: 'hidden' })
+  assert.deepEqual(errors, [])
+})
+
+for (const engine of engines) test(`${engine.name()}: color mode menu saves manual choices and follows the system`, async t => {
+  const { page, errors } = await productionPage(t, engine, { colorScheme: 'dark' })
+  const trigger = page.locator('#color-mode-trigger')
+  const menu = page.getByRole('menu', { name: 'Color mode', exact: true })
+  const expectTheme = async (mode, icon, dark) => {
+    await page.getByRole('button', { name: `Color mode: ${mode}`, exact: true }).waitFor()
+    await page.waitForFunction(dark => document.documentElement.classList.contains('dark') === dark, dark)
+    assert.deepEqual(await trigger.locator('a-icon').evaluateAll(icons => icons.map(node => node.getAttribute('shape'))), [icon, 'chevron-down'])
+    await trigger.locator('a-icon[shape="chevron-down"]').waitFor({ state: 'visible' })
+    assert.equal(await page.locator('meta[name="theme-color"]').getAttribute('content'), dark ? '#0e0d0f' : '#fbfafb')
+  }
+  const choose = async mode => {
+    await trigger.click()
+    await menu.getByRole('menuitemradio', { name: mode, exact: true }).click()
+    await menu.waitFor({ state: 'hidden' })
+    assert.equal(await trigger.getAttribute('aria-expanded'), 'false')
+  }
+
+  await page.goto('https://anta.test/install/')
+  await expectTheme('System', 'sun-moon', true)
+  await page.emulateMedia({ colorScheme: 'light' })
+  await expectTheme('System', 'sun-moon', false)
+
+  await trigger.press('Enter')
+  await menu.waitFor()
+  assert.equal(await trigger.getAttribute('aria-expanded'), 'true')
+  assert.deepEqual(await menu.getByRole('menuitemradio').allTextContents(), ['Light', 'Dark', 'System'])
+  const system = menu.getByRole('menuitemradio', { name: 'System', exact: true })
+  assert.equal(await system.getAttribute('aria-checked'), 'true')
+  assert.ok(await system.evaluate(node => document.activeElement === node))
+  await page.keyboard.press('Home')
+  await page.keyboard.press('Enter')
+  await menu.waitFor({ state: 'hidden' })
+  await expectTheme('Light', 'sun', false)
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.reload()
+  await expectTheme('Light', 'sun', false)
+
+  await choose('Dark')
+  await expectTheme('Dark', 'moon', true)
+  await page.reload()
+  await expectTheme('Dark', 'moon', true)
+  await page.locator('.sidebar a[href="/"]').click()
+  await page.waitForURL('https://anta.test/')
+  await expectTheme('Dark', 'moon', true)
+
+  await page.emulateMedia({ colorScheme: 'light' })
+  await choose('System')
+  await expectTheme('System', 'sun-moon', false)
+  await page.reload()
+  await expectTheme('System', 'sun-moon', false)
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await expectTheme('System', 'sun-moon', true)
+
+  await page.setViewportSize({ width: 320, height: 790 })
+  const chevron = trigger.locator('a-icon[shape="chevron-down"]')
+  await chevron.waitFor({ state: 'hidden' })
+  await trigger.locator('a-icon[shape="sun-moon"]').waitFor()
+  await choose('Light')
+  await trigger.locator('a-icon[shape="sun"]').waitFor()
+  assert.equal(await chevron.isVisible(), false)
   assert.deepEqual(errors, [])
 })
 
@@ -139,7 +222,8 @@ for (const engine of engines) test(`${engine.name()}: package TypeScript referen
     { label: 'Virtual Scroll', path: 'virtual-scroll/reference', name: '@antadesign/virtual-scroll', symbol: 'VirtualScroll' },
   ]) {
     await page.goto('https://anta.test/')
-    await page.locator('.mobile-menu-toggle').click()
+    // The sidebar remembers being opened, so open it only when it is not already docked.
+    if (await page.evaluate(() => document.body.dataset.menuPinned !== 'true')) await page.locator('.mobile-menu-toggle').click()
     const link = page.locator(`.sidebar a[href="/${path}/index.html"]`)
     assert.equal((await link.textContent()).trim(), label)
     assert.equal(await link.getAttribute('href'), `/${path}/index.html`)
@@ -281,7 +365,7 @@ for (const engine of engines) {
     await page.goto('https://anta.test/')
     assert.ok(await page.locator('.sidebar').evaluate(element => element.getBoundingClientRect().right <= 0))
     assert.equal(await page.locator('main').evaluate(element => element.getBoundingClientRect().left), 0)
-    assert.equal(await page.locator('.mobile-menu-toggle').getAttribute('tone'), 'brand')
+    assert.equal(await page.locator('.mobile-menu-toggle').getAttribute('tone'), null)
     await page.goto('https://anta.test/install/')
     assert.equal(await page.locator('main').evaluate(element => element.getBoundingClientRect().left), 214)
   })
@@ -291,14 +375,28 @@ for (const engine of engines) {
     await page.goto('https://anta.test/')
     const menu = page.locator('.mobile-menu-toggle')
     const sidebar = page.locator('.sidebar')
+    const logo = menu.locator('svg')
+    const icon = menu.locator('a-icon[shape="menu"]')
+    const pointInTrigger = async part => {
+      const [trigger, box] = await Promise.all([menu.boundingBox(), part.boundingBox()])
+      return { x: box.x - trigger.x + box.width / 2, y: box.y - trigger.y + box.height / 2 }
+    }
+    const logoSize = () => logo.evaluate(element => {
+      const { width, height } = element.getBoundingClientRect()
+      return [width, height]
+    })
     const expectPinned = pinned => page.waitForFunction(value => (
       document.body.dataset.menuPinned === String(value)
     ), pinned)
     await expectPinned(false)
-    assert.equal(await menu.getAttribute('tone'), 'brand')
-    await menu.hover()
+    await page.evaluate(() => document.fonts.ready)
+    const collapsedLogoSize = await logoSize()
+    const logoWidth = Number(await logo.getAttribute('width'))
+    assert.ok(Math.abs(collapsedLogoSize[0] - logoWidth) < 0.02)
+    assert.equal(await menu.getAttribute('tone'), null)
+    await menu.hover({ position: await pointInTrigger(logo) })
     await page.waitForFunction(() => document.body.dataset.menuOpen === 'true')
-    assert.equal(await menu.getAttribute('tone'), 'brand')
+    assert.equal(await menu.getAttribute('tone'), null)
     await sidebar.locator('a[href="/install/"]').click()
     await page.waitForURL('https://anta.test/install/')
     await expectPinned(true)
@@ -306,10 +404,12 @@ for (const engine of engines) {
     await sidebar.locator('a[href="/"]').click()
     await page.waitForURL('https://anta.test/')
     await expectPinned(false)
-    assert.equal(await menu.getAttribute('tone'), 'brand')
+    assert.equal(await menu.getAttribute('tone'), null)
 
-    await menu.click()
+    await menu.click({ position: await pointInTrigger(logo) })
     await expectPinned(true)
+    await page.locator('.topbar-start').evaluate(element => Promise.all(element.getAnimations().map(animation => animation.finished)))
+    assert.deepEqual(await logoSize(), collapsedLogoSize)
     assert.equal(await menu.getAttribute('tone'), null)
     await sidebar.locator('a[href="/install/"]').click()
     await page.waitForURL('https://anta.test/install/')
@@ -318,17 +418,149 @@ for (const engine of engines) {
     await page.waitForURL('https://anta.test/')
     await expectPinned(true)
     assert.equal(await menu.getAttribute('tone'), null)
+    await page.reload()
+    await expectPinned(true)
+    assert.equal(await menu.getAttribute('aria-expanded'), 'true')
 
-    await menu.click()
+    await menu.click({ position: await pointInTrigger(icon) })
     await expectPinned(false)
-    assert.equal(await menu.getAttribute('tone'), 'brand')
+    assert.equal(await menu.getAttribute('tone'), null)
     await page.mouse.move(1200, 144)
     await menu.hover()
-    assert.equal(await menu.getAttribute('tone'), 'brand')
+    assert.equal(await menu.getAttribute('tone'), null)
     await sidebar.locator('a[href="/install/"]').click()
     await page.waitForURL('https://anta.test/install/')
     await expectPinned(false)
-    assert.equal(await menu.getAttribute('tone'), 'brand')
+    assert.equal(await menu.getAttribute('tone'), null)
+    await page.reload()
+    await expectPinned(false)
+    assert.equal(await menu.getAttribute('aria-expanded'), 'false')
+    await menu.press('Enter')
+    await expectPinned(true)
+    assert.deepEqual(errors, [])
+  })
+
+  test(`${engine.name()}: homepage Button playground updates its preview and code`, async t => {
+    const { page, errors } = await productionPage(t, engine, {
+      viewport: { width: 1440, height: 900 },
+      reducedMotion: 'reduce',
+    })
+    await page.goto('https://anta.test/')
+    const playground = page.getByRole('region', { name: 'Button playground' })
+    await page.locator('astro-island:not([ssr])').filter({ has: playground }).waitFor()
+    assert.equal(await page.locator('.hero-actions').getByRole('button', { name: 'GitHub' }).getAttribute('href'), 'https://github.com/antithesishq/anta')
+    const code = playground.locator('code')
+    const preview = playground.getByRole('button', { name: 'Preview button', exact: true })
+    assert.match(await code.textContent(), /tone="neutral".*size="medium".*icon="send"/)
+    for (const name of ['Button priority', 'Button size']) {
+      const tabs = playground.getByRole('tablist', { name })
+      assert.equal(await tabs.getAttribute('size'), 'small')
+      assert.equal(await tabs.getAttribute('fill'), '')
+      const { height, width, availableWidth } = await tabs.evaluate(strip => {
+        const cell = strip.parentElement
+        const style = getComputedStyle(cell)
+        const { height, width } = strip.getBoundingClientRect()
+        return { height, width, availableWidth: cell.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) }
+      })
+      assert.equal(height, 24)
+      assert.ok(Math.abs(width - availableWidth) < 1)
+    }
+
+    await playground.getByRole('button', { name: 'success', exact: true }).click()
+    const secondary = playground.getByRole('tab', { name: 'secondary' })
+    await secondary.click()
+    assert.ok(await secondary.locator('a-tab-label').evaluate(label => label.scrollWidth > label.clientWidth
+      && getComputedStyle(label).textOverflow === 'ellipsis'))
+    await playground.getByRole('tab', { name: 'small' }).click()
+    const download = playground.getByRole('button', { name: 'Download', exact: true })
+    await download.click()
+    assert.equal(await preview.getAttribute('tone'), 'success')
+    assert.equal(await preview.getAttribute('priority'), 'secondary')
+    assert.equal(await preview.getAttribute('size'), 'small')
+    assert.equal(await preview.locator(':scope > a-icon:first-child').getAttribute('shape'), 'download')
+    await playground.getByRole('switch', { name: 'Trailing' }).click()
+    assert.equal(await preview.locator(':scope > a-icon:last-child').getAttribute('shape'), 'download')
+    assert.match(await code.textContent(), /iconTrailing="download"/)
+    await download.click()
+    assert.equal(await preview.locator('a-icon').count(), 0)
+    assert.doesNotMatch(await code.textContent(), /icon(?:Trailing)?=/)
+    await download.click()
+    assert.equal(await preview.locator(':scope > a-icon:last-child').getAttribute('shape'), 'download')
+
+    const label = 'Save "this" & ' + 'more '.repeat(22).trim()
+    await playground.getByRole('textbox', { name: 'Button label' }).fill(label)
+    const renamed = playground.getByRole('button', { name: label, exact: true })
+    const loading = playground.getByRole('switch', { name: 'Loading' })
+    await loading.getByText('Loading', { exact: true }).click()
+    assert.equal(await renamed.getAttribute('aria-busy'), 'true')
+    await loading.click()
+    assert.equal(await renamed.getAttribute('aria-busy'), null)
+    await playground.getByRole('switch', { name: 'Disabled' }).getByText('Disabled', { exact: true }).click()
+    assert.equal(await renamed.getAttribute('aria-disabled'), 'true')
+    await playground.locator('input[type=color]').fill('#2345ab')
+    assert.match(await code.textContent(), /tone="#2345ab".*label="Save &quot;this&quot; &amp; .* disabled/)
+    assert.ok(await code.evaluate(element => getComputedStyle(element).textOverflow === 'ellipsis'
+      && element.scrollWidth > element.clientWidth))
+    assert.deepEqual(errors, [])
+  })
+
+  if (engine === chromium) test('chromium: homepage autoplay waits for a resting pointer', async t => {
+    const { page, errors } = await productionPage(t, engine, { viewport: { width: 1440, height: 900 } })
+    const hydration = Promise.withResolvers()
+    await page.route('**/_astro/HomeButtonPlayground.*.js', async route => {
+      await hydration.promise
+      await route.fallback()
+    })
+    await page.goto('https://anta.test/', { waitUntil: 'commit' })
+    const playground = page.getByRole('region', { name: 'Button playground' })
+    try {
+      await playground.hover({ position: { x: 20, y: 40 } })
+      assert.equal(await page.locator('astro-island[ssr]').filter({ has: playground }).count(), 1)
+      assert.equal(await playground.evaluate(node => node.matches(':hover')), true)
+    } finally {
+      hydration.resolve()
+    }
+    await page.locator('astro-island:not([ssr])').filter({ has: playground }).waitFor()
+    const cursor = playground.locator('[aria-hidden="true"][class*="cursor"]')
+
+    await assert.rejects(cursor.waitFor({ timeout: 2000 }), { name: 'TimeoutError' })
+    await page.mouse.move(0, 0)
+    await cursor.waitFor()
+    assert.deepEqual(errors, [])
+  })
+
+  test(`${engine.name()}: homepage autoplay skips missing controls`, async t => {
+    const { page, errors } = await productionPage(t, engine, { viewport: { width: 1440, height: 900 } })
+    await page.goto('https://anta.test/')
+    const playground = page.getByRole('region', { name: 'Button playground' })
+    const cursor = playground.locator('[aria-hidden="true"][class*="cursor"]')
+    await cursor.waitFor()
+    await playground.locator('[data-demo-label]').evaluate(input => input.removeAttribute('data-demo-label'))
+    await cursor.waitFor({ state: 'hidden' })
+    await page.waitForFunction(() =>
+      document.querySelector('[aria-label="Button playground"] code')?.textContent.includes('priority="tertiary"'),
+    )
+    assert.doesNotMatch(await playground.locator('code').textContent(), /Save draft/)
+    assert.deepEqual(errors, [])
+  })
+
+  test(`${engine.name()}: wide homepage stays aligned with search when navigation docks`, async t => {
+    const { page, errors } = await productionPage(t, engine)
+    await page.setViewportSize({ width: 1920, height: 900 })
+    await page.goto('https://anta.test/')
+    await page.locator('.topbar-search astro-island:not([ssr])').waitFor()
+    const left = selector => page.locator(selector).evaluate(element => element.getBoundingClientRect().left)
+    const homeLeft = await left('.home')
+
+    await page.locator('.mobile-menu-toggle').click()
+    await page.waitForFunction(() => document.body.dataset.menuPinned === 'true'
+      && document.querySelector('.sidebar').getBoundingClientRect().right === 214)
+    assert.equal(await left('.home'), homeLeft)
+    assert.ok(Math.abs(await left('[data-sidebar-search-input]') - homeLeft) < 1)
+
+    await page.locator('.guide-links a[href="/install/"]').click()
+    await page.waitForURL('https://anta.test/install/')
+    await page.waitForFunction(() => document.querySelector('main').getBoundingClientRect().left === 214)
     assert.deepEqual(errors, [])
   })
 
@@ -343,7 +575,7 @@ for (const engine of engines) {
     }
     for (const width of [1600, 1920]) {
       await page.setViewportSize({ width, height: 900 })
-      for (const path of ['/', '/install/', '/theming/']) {
+      for (const path of ['/install/', '/theming/']) {
         await page.goto(`https://anta.test${path}`)
         await page.locator('.topbar-search astro-island:not([ssr])').waitFor()
         await page.waitForLoadState('networkidle')
@@ -357,7 +589,7 @@ for (const engine of engines) {
     const trigger = page.locator('[data-sidebar-search-input]')
     await page.locator('astro-island:not([ssr]) a-dialog').waitFor({ state: 'attached' })
     await page.waitForTimeout(200)
-    assert.equal(await trigger.getAttribute('priority'), 'secondary')
+    assert.equal(await trigger.getAttribute('priority'), 'tertiary')
     assert.equal(await trigger.evaluate(element => getComputedStyle(element.shadowRoot.querySelector('[part="field"]')).backgroundColor), 'rgba(0, 0, 0, 0)')
     const triggerBounds = await trigger.boundingBox()
     await trigger.click()
@@ -366,9 +598,14 @@ for (const engine of engines) {
       const rect = input.getBoundingClientRect()
       return Math.abs(rect.left - bounds.x) < 1 && Math.abs(rect.width - bounds.width) < 1
     }, triggerBounds)
-    await page.waitForFunction(() => document.querySelector('[data-sidebar-search-input]').getAttribute('priority') === null)
+    const expectSearchExpanded = expanded => page.waitForFunction(expanded => (
+      document.querySelector('[data-sidebar-search-input]').shadowRoot.querySelector('button[part="input"]')
+        .getAttribute('aria-expanded') === String(expanded)
+    ), expanded)
+    await expectSearchExpanded(true)
+    assert.equal(await trigger.getAttribute('priority'), 'tertiary')
     await page.keyboard.press('Escape')
-    await page.waitForFunction(() => document.querySelector('[data-sidebar-search-input]').getAttribute('priority') === 'secondary')
+    await expectSearchExpanded(false)
     assert.deepEqual(errors, [])
   })
 
@@ -405,7 +642,8 @@ for (const engine of engines) {
   test(`${engine.name()}: desktop docking animates the prose and search together`, async t => {
     const { page, errors } = await productionPage(t, engine)
     await page.setViewportSize({ width: 1920, height: 900 })
-    await page.goto('https://anta.test/')
+    await page.addInitScript(() => localStorage.setItem('anta-sidebar', 'collapsed'))
+    await page.goto('https://anta.test/install/')
     await page.waitForLoadState('networkidle')
     const menu = page.locator('.mobile-menu-toggle')
     for (const target of [214, 0]) {
@@ -461,7 +699,7 @@ for (const engine of engines) {
       await page.setViewportSize({ width, height: 844 })
       await menu.hover()
       await expectOpen(true)
-      assert.equal(await menu.getAttribute('tone'), 'brand')
+      assert.equal(await menu.getAttribute('tone'), null)
       await sidebar.locator('h4').first().hover()
       await expectOpen(true)
       assert.equal(await sidebar.evaluate(element => element.getBoundingClientRect().top), 44)
@@ -470,7 +708,7 @@ for (const engine of engines) {
       const initialLeft = await contentLeft()
       await menu.click()
       await expectOpen(true)
-      assert.equal(await menu.getAttribute('tone'), 'brand')
+      assert.equal(await menu.getAttribute('tone'), null)
       assert.equal(await backdrop.evaluate(element => getComputedStyle(element).pointerEvents), 'auto')
       assert.equal(await contentLeft(), initialLeft)
       await page.waitForFunction(() => Boolean(document.elementFromPoint(100, 100)?.closest('.sidebar')))
@@ -497,12 +735,12 @@ for (const engine of engines) {
       await menu.click()
       await expectOpen(false)
       await page.waitForFunction(() => document.querySelector('main').getBoundingClientRect().left === 0)
-      assert.equal(await menu.getAttribute('tone'), 'brand')
+      assert.equal(await menu.getAttribute('tone'), null)
       assert.equal(dockedLeft - await contentLeft(), 214)
       await page.mouse.move(width - 20, 144)
       await menu.hover()
       await expectOpen(true)
-      assert.equal(await menu.getAttribute('tone'), 'brand')
+      assert.equal(await menu.getAttribute('tone'), null)
       assert.equal(await sidebar.evaluate(element => getComputedStyle(element).position), 'fixed')
       assert.equal(await contentLeft(), dockedLeft - 214)
       await menu.click()

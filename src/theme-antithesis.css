@@ -1557,10 +1557,11 @@
      smoothly. The transparent outline stays for forced colors, which drops
      box shadows. The rule targets the field part from the document, so it
      resolves the document's keyframes. The host matches `:focus` only when
-     its shadow control holds focus, not when a slotted button does, which
-     matches the shadow ring condition. */
-  a-input:not([readonly]):focus::part(field),
-  a-input[readonly]:state(kb-focus)::part(field),
+     its shadow control holds focus. Button and readonly Inputs also require
+     the component's keyboard focus state. */
+  a-input:not(:disabled):not([readonly]):not(:state(button)):focus::part(field),
+  a-input:not(:disabled):not([readonly]):state(button):focus:state(button-focus)::part(field),
+  a-input:not(:disabled)[readonly]:focus:state(kb-focus)::part(field),
   a-input-time:focus-within::part(field),
   select[data-anta]:focus {
     outline-color: transparent;

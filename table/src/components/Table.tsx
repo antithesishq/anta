@@ -139,6 +139,8 @@ export interface TableProps<T> extends BaseProps {
   /** @defaultValue 34 */
   headerHeight?: number
   hideHeader?: boolean
+  /** Hides the row count below the frame. `false` shows it.
+   * @defaultValue true */
   hideRowCount?: boolean
   /** Minimum row height, without its border.
    * @defaultValue 26 */
@@ -642,7 +644,7 @@ export function Table<T>(props: TableProps<T>): React.ReactNode {
             }} />
             <a-table-frame role="table" aria-rowcount={count + 1}>{body}</a-table-frame>
           </a-table-space>
-          {!props.hideRowCount && (
+          {!(props.hideRowCount ?? true) && (
             <a-table-footer>{count.toLocaleString()} {count === 1 ? 'row' : 'rows'}</a-table-footer>
           )}
         </a-table-surface>

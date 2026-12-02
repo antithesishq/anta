@@ -188,7 +188,7 @@ for (const mode of ['virtual', 'plain']) {
 
   test(`${mode}: the row count sits right below the frame in a taller container`, async t => {
     for (const props of [{}, { height: 400 }, { height: 'auto' }]) {
-      const page = await pageFor(t, { mode, count: 4, props, container: { display: 'flex', flexDirection: 'column', height: '900px' } })
+      const page = await pageFor(t, { mode, count: 4, props: { ...props, hideRowCount: false }, container: { display: 'flex', flexDirection: 'column', height: '900px' } })
       const space = await page.evaluate(() =>
         document.querySelector('a-table-footer').getBoundingClientRect().top - document.querySelector('a-table-frame').getBoundingClientRect().bottom)
       assert.ok(Math.abs(space - 4) <= 1, `${JSON.stringify(props)}: ${space}px between the frame and the row count`)
@@ -250,7 +250,7 @@ for (const mode of ['virtual', 'plain']) {
   })
 
   test(`${mode}: follow keeps the newest row in view until the reader scrolls up`, async t => {
-    const page = await pageFor(t, { mode, count: 100, stream: true, props: { follow: true, height: 300 } })
+    const page = await pageFor(t, { mode, count: 100, stream: true, props: { follow: true, height: 300, hideRowCount: false } })
     const lastVisible = () => page.evaluate(() => {
       const frame = document.querySelector('a-table-frame').getBoundingClientRect()
       const visible = [...document.querySelectorAll('a-table-row')].filter(row => {
@@ -329,8 +329,15 @@ test('a narrow table folds the search field into the actions menu, and Mod + F o
   assert.ok((await place()).focused, 'the menu stayed open')
 })
 
+test('the row count shows only with hideRowCount={false}', async t => {
+  const hidden = await pageFor(t, { mode: 'plain', count: 20, props: { height: 300 } })
+  assert.equal(await hidden.locator('a-table-footer').count(), 0)
+  const shown = await pageFor(t, { mode: 'plain', count: 20, props: { height: 300, hideRowCount: false } })
+  assert.equal(await shown.locator('a-table-footer').textContent(), '20 rows')
+})
+
 test('the text filter narrows the rows and the row count', async t => {
-  const page = await pageFor(t, { mode: 'plain', count: 200, props: { height: 300 } })
+  const page = await pageFor(t, { mode: 'plain', count: 200, props: { height: 300, hideRowCount: false } })
   await page.locator('a-input[data-table-filter]').click()
   await page.keyboard.type('row-0000')
   await page.waitForTimeout(300)

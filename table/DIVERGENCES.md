@@ -119,6 +119,8 @@ Star baseline: `main` at `cb4cc92518b` (2026-11-10).
 27. **Inferred facets stop at 100 distinct values**, and `maxFilterOptions` changes the limit. Star stops at 1,000.
     Its closed Filter menu keeps every option in the DOM, so a table of numeric columns could carry tens of thousands
     of option elements and make the whole page slow.
+28. **The row count is hidden by default.** `hideRowCount={false}` shows it below the frame. Star shows it unless
+    `hide_row_count` is set.
 
 ## Prop mapping for the notebook adapter
 
@@ -127,7 +129,8 @@ Star baseline: `main` at `cb4cc92518b` (2026-11-10).
 | `width`, `max_width` | `width`, `maxWidth` plus the 2px border and, with a virtualizer, the 16px scrollbar |
 | `height`, `min_height` | `height`, `minHeight` plus the header height and 2px border |
 | `max_height` | `maxHeight` less the toolbar and row count |
-| `header_height`, `hide_header`, `hide_row_count` | `headerHeight`, `hideHeader`, `hideRowCount` |
+| `header_height`, `hide_header` | `headerHeight`, `hideHeader` |
+| `hide_row_count` | `hideRowCount`, passed as `false` when unset, since the port hides the count by default |
 | `row_min_height`, `row_max_height`, `row_height_fixed` | `rowMinHeight`, `rowMaxHeight`, `rowHeightFixed` |
 | `min_rows_to_display` | `minRowsToDisplay` |
 | `row_class` | `rowClassName` |

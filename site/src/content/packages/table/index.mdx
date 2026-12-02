@@ -329,7 +329,8 @@ without selection.
 ## Sizing
 
 `height`, `minHeight`, and `maxHeight` size the frame: the bordered header and
-rows. The toolbar and the row count are outside it.
+rows. The toolbar and the row count (shown with `hideRowCount={false}`) are
+outside it.
 
 | Props | Frame height |
 | --- | --- |
@@ -438,7 +439,7 @@ Each prop links to the section that demonstrates it. `className`, `style`, and
 | [`maxWidth`](#sizing) | number | | Maximum frame width. |
 | [`headerHeight`](#columns) | number | `34` | Header height; smaller values are ignored. |
 | [`hideHeader`](#columns) | boolean | | Hide the header row. |
-| [`hideRowCount`](#sizing) | boolean | | Hide the row count. |
+| [`hideRowCount`](#sizing) | boolean | `true` | Hide the row count; `false` shows it below the frame. |
 | [`rowMinHeight`](#sizing) | number | `26` | Minimum row height, without its border. |
 | [`rowMaxHeight`](#sizing) | number | | Clip rows taller than this. |
 | [`rowHeightFixed`](#sizing) | boolean | | Every row is `rowMinHeight` tall; cell text does not wrap. |

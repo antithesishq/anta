@@ -196,17 +196,16 @@
     background: var(--table-bg);
   }
 
-  /* Without a virtualizer, the frame scrolls natively. */
+  /* Without a virtualizer, the frame scrolls natively. Like the virtualizer, it takes a scrollbar's room only while
+     there is something to scroll, so rows that fit use the full width. */
   a-table-frame > a-box {
     display: flex;
     flex-direction: column;
     overflow: auto;
-    scrollbar-gutter: stable;
   }
 
   a-table[data-height="auto"] a-table-frame > a-box {
     overflow-y: hidden;
-    scrollbar-gutter: auto;
   }
 
   /* Following without a virtualizer: a reversed scroll container starts at its end and stays there as rows arrive. */

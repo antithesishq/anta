@@ -175,6 +175,18 @@ for (const mode of ['virtual', 'plain']) {
     assert.equal(await frameHeight(many), 400, 'enough rows fill the fixed height')
   })
 
+  test(`${mode}: rows that fit use the scrollbar's room, as in a browser`, async t => {
+    // Flexible columns stretch to whatever width the rows get.
+    const page = await pageFor(t, { mode, count: 4, props: { height: 400, columns: { id: { width: 120 }, group: {} } } })
+    await page.waitForTimeout(300)
+    const room = await page.evaluate(() => {
+      const frame = document.querySelector('a-table-frame')
+      // Inside the frame's border.
+      return frame.clientWidth - document.querySelector('a-table-row').getBoundingClientRect().width
+    })
+    assert.ok(Math.abs(room) <= 0.5, `${room}px reserved beside rows that do not scroll`)
+  })
+
   test(`${mode}: columns share the frame's width and follow it when it resizes`, async t => {
     const page = await pageFor(t, { mode, count: 50, props: { height: 300, columns: { id: { width: 120 }, group: {}, note: { minWidth: 200 } } } })
     const columns = () => page.evaluate(() => {

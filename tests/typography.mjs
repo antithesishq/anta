@@ -100,6 +100,50 @@ async function override(page, family) {
 }
 
 for (const engine of engines) {
+  test.fast(`${engine.name()}: Switch reserves a gap only for a label or hint region`, async () => {
+    const page = await browsers.get(engine).newPage()
+    try {
+      await page.goto(origin)
+      const measurements = await page.evaluate(() => {
+        const fixture = document.createElement('div')
+        document.body.append(fixture)
+        const measurements = []
+        for (const size of ['small', 'medium', 'large']) {
+          for (const position of ['start', 'end']) {
+            const control = document.createElement('a-switch')
+            control.setAttribute('size', size)
+            control.setAttribute('label-position', position)
+            control.setAttribute('aria-label', 'Notifications')
+            fixture.append(control)
+            const track = parseFloat(getComputedStyle(control, '::before').width)
+            const standalone = control.getBoundingClientRect().width
+            const gaps = ['a-switch-label', 'a-switch-hint'].map(tag => {
+              const text = document.createElement(tag)
+              text.textContent = 'Notifications'
+              control.append(text)
+              const host = control.getBoundingClientRect()
+              const region = text.getBoundingClientRect()
+              const gap = position === 'start'
+                ? host.right - track - region.right
+                : region.left - host.left - track
+              text.remove()
+              return gap
+            })
+            measurements.push({ size, track, standalone, gaps, removed: control.getBoundingClientRect().width })
+          }
+        }
+        return measurements
+      })
+      for (const { size, track, standalone, gaps, removed } of measurements) {
+        close(standalone, track)
+        close(removed, track)
+        for (const gap of gaps) close(gap, size === 'small' ? 6 : 8)
+      }
+    } finally {
+      await page.close()
+    }
+  })
+
   test.fast(`${engine.name()}: line-height ratios follow nested font sizes across text, controls, and headings`, async () => {
     const page = await browsers.get(engine).newPage()
     try {

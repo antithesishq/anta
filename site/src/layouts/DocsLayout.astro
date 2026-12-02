@@ -250,7 +250,7 @@ if (hasStructuredBreadcrumbs && title) {
       } catch (e) {}
     </script>
   </head>
-  <body data-sidebar-default={hideSidebar ? 'hidden' : undefined} data-menu-pinned={hideSidebar ? 'false' : undefined}>
+  <body data-homepage={path === '/' ? '' : undefined} data-sidebar-default={hideSidebar ? 'hidden' : undefined} data-menu-pinned={hideSidebar ? 'false' : undefined}>
     <script is:inline>
       // Apply the stored desktop sidebar choice before paint, like the theme, so a
       // refresh never flashes the page's default. Keep in sync with SIDEBAR_KEY below.
@@ -265,7 +265,8 @@ if (hasStructuredBreadcrumbs && title) {
     {/* The router fetches the destination before it can swap the document.
         This small bar makes that wait visible without delaying the swap. */}
     <div class="navigation-progress" aria-hidden="true"></div>
-    <header class="topbar" style={{ '--topbar-desktop-toc-width': hideToc ? '0px' : '214px' }}>
+    {/* The full-width homepage keeps the search in its previous position. */}
+    <header class="topbar" style={{ '--topbar-desktop-toc-width': hideToc && path !== '/' ? '0px' : '214px' }}>
       <div class="topbar-start">
         <Button
           class="mobile-menu-toggle"
@@ -559,6 +560,13 @@ if (hasStructuredBreadcrumbs && title) {
       })
       window.addEventListener('hashchange', () => setToc(false))
 
+      const syncTopbarShadow = () => {
+        document.body.toggleAttribute('data-page-scrolled', window.scrollY > 0)
+      }
+      window.addEventListener('scroll', syncTopbarShadow, { passive: true })
+      document.addEventListener('astro:after-swap', syncTopbarShadow)
+      syncTopbarShadow()
+
       // `<a-toc>` only renders when the page has enough headings to navigate.
       // Keep the mobile trigger hidden until it reports that it has entries,
       // so overview-style pages never open an empty panel.
@@ -629,7 +637,7 @@ if (hasStructuredBreadcrumbs && title) {
 
       document.addEventListener('click', (e) => {
         const target = (e.target as HTMLElement)?.closest?.('code, .copyable') as HTMLElement | null
-        if (!target) return
+        if (!target || target.hasAttribute('data-no-copy')) return
         if (target.tagName === 'CODE' && target.parentElement?.tagName === 'PRE') return
         const text = target.textContent ?? ''
         if (!text) return
@@ -795,6 +803,17 @@ if (hasStructuredBreadcrumbs && title) {
     }
   }
 
+  /* A 1174px homepage grid leaves 32px beside the 214px sidebar at 1666px. */
+  @media (min-width: 1666px) {
+    body[data-homepage] .sidebar-slot {
+      width: 0;
+    }
+
+    body[data-homepage] .topbar {
+      --topbar-nav-width: 0px;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     body {
       --navigation-motion: 0ms linear;
@@ -848,7 +867,7 @@ if (hasStructuredBreadcrumbs && title) {
     transition: color 160ms ease-out, background-color 280ms ease-out;
   }
   .sidebar :global(menu li a > a-icon) {
-    color: var(--text-3-brand);
+    color: var(--text-2);
     flex-shrink: 0;
     transition: color 160ms ease-out;
   }
@@ -885,10 +904,12 @@ if (hasStructuredBreadcrumbs && title) {
     );
   }
   .sidebar :global(menu li a:hover > a-icon),
-  .sidebar :global(menu li a:focus-visible > a-icon),
+  .sidebar :global(menu li a:focus-visible > a-icon) {
+    color: var(--text-1);
+  }
   .sidebar :global(menu li a[aria-current="page"] > a-icon),
   .sidebar :global(menu li a[data-navigation-target] > a-icon) {
-    color: var(--text-2-brand);
+    color: inherit;
   }
   .sidebar :global(a:focus-visible) {
     outline: 1px solid var(--focus-ring);
@@ -940,9 +961,14 @@ if (hasStructuredBreadcrumbs && title) {
     padding-inline: 12px;
     position: sticky;
     top: 0;
-    z-index: 10;
-    background: var(--bg-3);
-    border-bottom: 1px solid var(--border-3);
+    z-index: 31;
+    background: var(--bg-2);
+    box-shadow: 0 1px 0 transparent;
+    transition: box-shadow var(--navigation-motion);
+  }
+
+  body[data-page-scrolled] .topbar {
+    box-shadow: 0 1px 0 light-dark(color-mix(in oklch, black 14%, transparent), var(--border-4));
   }
 
   body[data-menu-pinned="false"] .topbar {

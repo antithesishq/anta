@@ -134,7 +134,7 @@ Star baseline: `main` at `cb4cc92518b` (2026-11-10).
 | `row_min_height`, `row_max_height`, `row_height_fixed` | `rowMinHeight`, `rowMaxHeight`, `rowHeightFixed` |
 | `min_rows_to_display` | `minRowsToDisplay` |
 | `row_class` | `rowClassName` |
-| `on_row_click`, `selected`, `on_row_select` | `onRowClick`, `selected`, `onRowSelect` |
+| `on_row_click`, `selected`, `on_row_select` | `onRowClick`, `selected`, `onSelectChange` |
 | `borders` | `borders` |
 | `filtering`, `filter_options`, `filter_facets` | `filtering`, `filterOptions` (`section_title` → `label`, `name` → `label`), `filterFacets` |
 | `filter_value`, `on_filter_change` | `filterValue` (`primary_value` → `text`, `secondary_value` → `facets`), `onFilterChange` |

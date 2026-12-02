@@ -40,7 +40,7 @@ let root: Root | undefined
 function Selectable(props: TableProps<Row>) {
   const [selected, setSelected] = useState<number[]>([])
   ;(window as unknown as { selected: () => number[] }).selected = () => selected
-  return <Table {...props} selected={selected} onRowSelect={next => setSelected(next)} />
+  return <Table {...props} selected={selected} onSelectChange={next => setSelected(next)} />
 }
 
 function Growing(props: TableProps<Row>) {

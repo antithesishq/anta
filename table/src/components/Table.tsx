@@ -155,7 +155,7 @@ export interface TableProps<T> extends BaseProps {
   borders?: { row?: boolean, column?: boolean }
 
   onRowClick?: (event: MouseEvent, row: T, index: number) => void
-  /** Selected rows, by index in `data`. Pair with `onRowSelect`. */
+  /** Selected rows, by index in `data`. Pair with `onSelectChange`. */
   selected?: readonly number[]
   /**
    * Turns on selection. Receives the whole new selection on every row click,
@@ -163,7 +163,7 @@ export interface TableProps<T> extends BaseProps {
    * Cmd + click toggles a row; Shift + click selects a range; Ctrl or Cmd +
    * Shift + click adds a range.
    */
-  onRowSelect?: (selected: number[], event: MouseEvent | KeyboardEvent, index: number | null) => void
+  onSelectChange?: (selected: number[], event: MouseEvent | KeyboardEvent, index: number | null) => void
 
   /** `false` removes the text filter and the facets. A function replaces the built-in filter. */
   filtering?: false | TableFilterFn<T>
@@ -239,7 +239,7 @@ function headerTitle(key: string, header: TableColumn<unknown>['header']): strin
  */
 export function Table<T>(props: TableProps<T>): React.ReactNode {
   const {
-    data, columns, virtualizer: Virtualizer, virtualizerProps, rowClassName, onRowClick, selected, onRowSelect,
+    data, columns, virtualizer: Virtualizer, virtualizerProps, rowClassName, onRowClick, selected, onSelectChange,
     filtering, filterOptions, filterFacets, onFilterChange, onSortingChange, download = true, dataLoading, follow,
     searching = true, columnHiding = true, expand = true, borders, className, style, id, title,
   } = props
@@ -395,7 +395,7 @@ export function Table<T>(props: TableProps<T>): React.ReactNode {
     const row = rowAt(displayIndex)
     if (row === undefined) return
     onRowClick?.(event, row, index)
-    if (!onRowSelect) return
+    if (!onSelectChange) return
     const toggle = event.ctrlKey || event.metaKey
     let next: Set<number>
     if (event.shiftKey) {
@@ -410,13 +410,13 @@ export function Table<T>(props: TableProps<T>): React.ReactNode {
       next = selectedSet.size === 1 && selectedSet.has(index) ? new Set() : new Set([index])
     }
     lastSelected.current = displayIndex
-    onRowSelect([...next], event, index)
+    onSelectChange([...next], event, index)
   }
 
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key === 'Escape' && onRowSelect && selectedSet.size > 0) {
+    if (event.key === 'Escape' && onSelectChange && selectedSet.size > 0) {
       lastSelected.current = null
-      onRowSelect([], event, null)
+      onSelectChange([], event, null)
     } else if (virtual && searching && event.key.toLowerCase() === 'f' && (event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey) {
       if (searchFolded) setActionsOpen(true)
       setFocusCount(n => n + 1)
@@ -473,7 +473,7 @@ export function Table<T>(props: TableProps<T>): React.ReactNode {
         selected={selectedSet.has(index) ? '' : undefined}
         last={displayIndex === count - 1 ? '' : undefined}
         className={rowClassName?.(row, index)}
-        onClick={onRowClick || onRowSelect ? (event: MouseEvent) => onRowActivate(event, displayIndex) : undefined}
+        onClick={onRowClick || onSelectChange ? (event: MouseEvent) => onRowActivate(event, displayIndex) : undefined}
       >
         {layout.order.map(key => renderCell(key, row, index, displayIndex))}
       </a-table-row>

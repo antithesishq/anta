@@ -86,7 +86,7 @@ function VirtualExample() {
   return (
     <div className={styles.demo}>
       <Table className={styles.table} data={RUNS_10K} virtualizer={VirtualScroll} columns={columns} height={420}
-        selected={selected} onRowSelect={setSelected} />
+        selected={selected} onSelectChange={setSelected} />
       <div className={styles.readout}>
         <Tag size="small" label="Selected" value={selected.length ? selected.slice(0, 5).join(', ') + (selected.length > 5 ? ', …' : '') : 'none'} />
       </div>
@@ -194,7 +194,7 @@ function SelectionExample() {
   const [selected, setSelected] = useState<number[]>([2, 3])
   return (
     <div className={styles.demo}>
-      <Table className={styles.table} data={RUNS_40} height={260} selected={selected} onRowSelect={setSelected}
+      <Table className={styles.table} data={RUNS_40} height={260} selected={selected} onSelectChange={setSelected}
         columns={{ id: { width: 120 }, suite: {}, status: {}, owner: {} }} />
       <div className={styles.readout}>
         <Tag size="small" label="Selected rows" value={selected.length ? [...selected].sort((a, b) => a - b).join(', ') : 'none'} />

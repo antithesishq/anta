@@ -125,7 +125,7 @@ export function Runs({ runs }: { runs: Run[] }) {
       columns={columns}
       height={420}
       selected={selected}
-      onRowSelect={setSelected}
+      onSelectChange={setSelected}
     />
   )
 }
@@ -305,7 +305,7 @@ field.
 
 ## Selection
 
-`onRowSelect` turns on selection. It receives the whole new selection, as
+`onSelectChange` turns on selection. It receives the whole new selection, as
 indices in `data`, on every row click. Pass it back through `selected`.
 
 | Input | Selection |
@@ -320,7 +320,7 @@ indices in `data`, on every row click. Pass it back through `selected`.
 
 ```tsx folded title="Controlled selection"
 const [selected, setSelected] = useState<number[]>([])
-<Table data={runs} selected={selected} onRowSelect={setSelected} />
+<Table data={runs} selected={selected} onSelectChange={setSelected} />
 ```
 
 `onRowClick` receives every row click with the row and its index, with or
@@ -447,7 +447,7 @@ Each prop links to the section that demonstrates it. `className`, `style`, and
 | [`borders`](#styling) | `{ row?, column? }` | both | Row and column borders. |
 | [`onRowClick`](#selection) | `(event, row: T, index) => void` | | Every row click. |
 | [`selected`](#selection) | `number[]` | | Selected rows, by index in `data`. |
-| [`onRowSelect`](#selection) | `(selected, event, index) => void` | | Turns on selection and receives each new selection. |
+| [`onSelectChange`](#selection) | `(selected, event, index) => void` | | Turns on selection and receives each new selection. |
 | [`filtering`](#filtering) | `false`, `TableFilterFn<T>` | | `false` removes filtering; a function replaces the built-in filter. |
 | [`filterOptions`](#filtering) | `TableFilterOption[]` | | Facets for the Filter menu, replacing the inferred ones. |
 | [`maxFilterOptions`](#filtering) | `number` | `100` | Inferred facets skip columns with more distinct values than this in their first 500 rows. |

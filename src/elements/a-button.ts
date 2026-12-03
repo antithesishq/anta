@@ -8,6 +8,16 @@ declare global {
   }
 }
 
+function disabledByFieldset(el: HTMLElement) {
+  for (let fieldset = el.parentElement?.closest("fieldset[disabled]"); fieldset; fieldset = fieldset.parentElement?.closest("fieldset[disabled]")) {
+    if (fieldset.namespaceURI !== "http://www.w3.org/1999/xhtml") continue;
+    const legend = Array.from(fieldset.children).find(child =>
+      child.localName === "legend" && child.namespaceURI === fieldset.namespaceURI);
+    if (!legend?.contains(el)) return true;
+  }
+  return false;
+}
+
 /** Install the one-per-document delegated key/click handlers that power Enter/
  *  Space activation, form submit/reset, and `data-custom-event`. Idempotent
  *  per document (the guard flag lives on the document object). Bind to the
@@ -94,7 +104,12 @@ function installDocumentHandlers(doc: Document | undefined) {
  *   mid-resolve.
  */
 export class AButtonElement extends HTMLElementBase {
-  static formAssociated = true;
+  static observedAttributes = ["tabindex"];
+
+  #fieldsetObserver?: MutationObserver;
+  #fieldsetDisabled = false;
+  #authoredTabIndex: string | null = null;
+  #syncingTabIndex = false;
 
   private internals?: ElementInternals;
   private popupAriaSource?: Element;
@@ -106,18 +121,60 @@ export class AButtonElement extends HTMLElementBase {
       this.internals = this.attachInternals?.();
       if (this.internals) this.internals.role = "button";
     } catch {}
+    this.addEventListener("click", (event) => {
+      if (!disabledByFieldset(this)) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }, true);
   }
 
   connectedCallback() {
     // Install on the button's OWN document so activation works in whatever
     // frame the element actually lives in (parent page or playground iframe).
     installDocumentHandlers(this.doc);
+    for (let fieldset = this.parentElement?.closest("fieldset"); fieldset; fieldset = fieldset.parentElement?.closest("fieldset")) {
+      this.#fieldsetObserver ??= new this.view.MutationObserver(() => this.#syncFieldsetDisabled());
+      this.#fieldsetObserver.observe(fieldset, {
+        attributes: true,
+        attributeFilter: ["disabled"],
+        childList: true,
+      });
+    }
+    this.#syncFieldsetDisabled();
     // Text can connect before this child upgrades or reconnects.
     if (this.parentElement?.localName === "a-text")
       this.dispatchEvent(new Event("anta-text-control-ready", { bubbles: true }));
   }
 
+  attributeChangedCallback(_name: string, _oldValue: string | null, value: string | null) {
+    if (this.#syncingTabIndex) return;
+    this.#authoredTabIndex = value;
+    if (this.#fieldsetDisabled) this.#applyTabIndex();
+  }
+
+  #applyTabIndex() {
+    this.#syncingTabIndex = true;
+    // An empty tabindex leaves this custom element unfocusable while allowing
+    // authors to remove the attribute and clear their stored tab order.
+    const value = this.#fieldsetDisabled && this.#authoredTabIndex !== null ? "" : this.#authoredTabIndex;
+    if (value === null) this.removeAttribute("tabindex");
+    else this.setAttribute("tabindex", value);
+    this.#syncingTabIndex = false;
+  }
+
+  #syncFieldsetDisabled() {
+    const disabled = disabledByFieldset(this);
+    if (disabled === this.#fieldsetDisabled) return;
+    this.#fieldsetDisabled = disabled;
+    if (disabled) this.internals?.states?.add("fieldset-disabled");
+    else this.internals?.states?.delete("fieldset-disabled");
+    if (this.internals) this.internals.ariaDisabled = disabled ? "true" : null;
+    this.#applyTabIndex();
+    if (disabled && this.matches(":focus")) this.blur();
+  }
+
   disconnectedCallback() {
+    this.#fieldsetObserver?.disconnect();
     if (this.#textToggleSource) this[SYNC_TEXT_TOGGLE]({ source: this.#textToggleSource, clear: true });
   }
 
@@ -161,8 +218,8 @@ function findForm(el: HTMLElement): HTMLFormElement | null {
     : null;
 }
 
-function isActivationBlocked(el: AButtonElement) {
-  return el.matches(":disabled") || el.hasAttribute("loading");
+function isActivationBlocked(el: HTMLElement) {
+  return el.hasAttribute("disabled") || el.hasAttribute("loading") || disabledByFieldset(el);
 }
 
 function handleClick(e: MouseEvent) {
@@ -187,16 +244,13 @@ function handleClick(e: MouseEvent) {
   const form = findForm(el);
   if (!form) return;
 
-  // Named form controls can shadow form properties, including the Button itself.
-  const formPrototype = HTMLFormElement.prototype;
-
   if (type === "submit") {
     // Detailed submission must obey the same constraints as the native submit.
-    if (!Reflect.get(formPrototype, "noValidate", form) && !formPrototype.reportValidity.call(form)) return;
+    if (!form.noValidate && !form.reportValidity()) return;
     // requestSubmit() (not submit()) so the form fires its `submit` event and
     // runs constraint validation. Baseline-available on every engine anta
     // targets (it relies on the Popover API elsewhere), so no fallback.
-    formPrototype.requestSubmit.call(form);
+    form.requestSubmit();
     // Richer event so listeners can inspect which button submitted.
     const formData = new FormData(form);
     const values = new Map<string, FormDataEntryValue | FormDataEntryValue[]>();
@@ -205,8 +259,7 @@ function handleClick(e: MouseEvent) {
       if (Array.isArray(previous)) previous.push(value);
       else values.set(name, previous === undefined ? value : [previous, value]);
     }
-    const fields: HTMLFormControlsCollection = Reflect.get(formPrototype, "elements", form);
-    for (const field of Array.from(fields)) {
+    for (const field of Array.from(form.elements)) {
       const name = field.getAttribute("name");
       if (!name || field.matches(":disabled")) continue;
       const arrayValue = Array.isArray((field as Element & { formValue?: unknown }).formValue);
@@ -216,7 +269,7 @@ function handleClick(e: MouseEvent) {
         values.set(name, value === undefined ? [] : Array.isArray(value) ? value : [value]);
       }
     }
-    EventTarget.prototype.dispatchEvent.call(form,
+    form.dispatchEvent(
       new CustomEvent("submitdetailed", {
         bubbles: true,
         cancelable: true,
@@ -232,7 +285,7 @@ function handleClick(e: MouseEvent) {
       }),
     );
   } else if (type === "reset") {
-    formPrototype.reset.call(form);
+    form.reset();
   }
 }
 

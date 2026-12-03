@@ -76,13 +76,13 @@ test('Button uses only HTML forms for explicit and ancestor targets', async t =>
   await page.setContent(`
     <form id="valid">
       <input name="field" value="original">
-      <a-button id="requestSubmit" type="submit"></a-button>
+      <a-button id="implicit" type="submit"></a-button>
       <a-button id="empty" type="submit" form=""></a-button>
     </form>
     <div id="wrong"></div>
     <a-button id="nonform" type="submit" form="wrong"></a-button>
     <a-button id="missing" type="submit" form="absent"></a-button>
-    <a-button id="elements" type="submit" form="valid"></a-button>
+    <a-button id="external" type="submit" form="valid"></a-button>
     <a-button id="reset" type="reset" form="valid"></a-button>
   `)
   await page.addScriptTag({ content: script })
@@ -106,8 +106,8 @@ test('Button uses only HTML forms for explicit and ancestor targets', async t =>
     svgChild.click()
     svgSubmit.click()
     const invalidSubmits = submits
-    document.getElementById('elements').click()
-    document.getElementById('requestSubmit').click()
+    document.getElementById('external').click()
+    document.getElementById('implicit').click()
     input.value = 'changed'
     document.getElementById('reset').click()
     return { invalidSubmits, submits, resetValue: input.value }
@@ -170,7 +170,10 @@ test('Button follows fieldset ancestry independently of its form owner', async t
   const page = await browser.newPage()
   t.after(() => page.close())
   await page.setContent(`
-    <form id="checkout"></form>
+    <form id="checkout">
+      <input name="street">
+      <a-button id="length" name="reset" type="button">Internal action</a-button>
+    </form>
     <fieldset disabled>
       <legend><a-button id="legend" tabindex="0" type="submit" form="checkout">Legend action</a-button></legend>
       <a-button id="save" tabindex="0" type="submit" form="checkout">Save</a-button>
@@ -182,6 +185,8 @@ test('Button follows fieldset ancestry independently of its form owner', async t
   await page.addStyleTag({ content: styles })
   await page.evaluate(() => {
     window.submits = 0
+    window.activations = 0
+    document.querySelector('#save').addEventListener('click', () => window.activations++)
     document.querySelector('form').addEventListener('submit', event => {
       event.preventDefault()
       window.submits++
@@ -193,6 +198,13 @@ test('Button follows fieldset ancestry independently of its form owner', async t
   const submits = () => page.evaluate(() => window.submits)
   const pointerEvents = () => save.evaluate(element => getComputedStyle(element).pointerEvents)
 
+  const form = page.locator('#checkout')
+  assert.deepEqual(await form.evaluate(element => ({
+    controls: Array.from(element.elements, control => control.getAttribute('name')),
+    length: element.length,
+    reset: typeof element.reset,
+    namedSave: typeof element['save'],
+  })), { controls: ['street'], length: 1, reset: 'function', namedSave: 'undefined' })
   assert.equal(await pointerEvents(), 'none')
   await page.locator('#legend').focus()
   assert.equal(await active(), 'legend')
@@ -212,14 +224,21 @@ test('Button follows fieldset ancestry independently of its form owner', async t
     }
   })
   assert.equal(await submits(), 0)
+  assert.equal(await page.evaluate(() => window.activations), 0)
   await page.locator('#legend').click()
   await page.locator('#outside').click()
   assert.equal(await submits(), 2)
 
-  await page.locator('fieldset').evaluate(element => { element.disabled = false })
+  await page.locator('fieldset').evaluate(element => {
+    const explicit = element.querySelector('#explicit')
+    explicit.tabIndex = 2
+    explicit.removeAttribute('tabindex')
+    element.disabled = false
+  })
   assert.equal(await pointerEvents(), 'auto')
   assert.equal(await save.getAttribute('disabled'), null)
-  assert.equal(await page.locator('#explicit').evaluate(element => element.matches(':disabled')), true)
+  assert.equal(await page.locator('#explicit').getAttribute('disabled'), '')
+  assert.equal(await page.locator('#explicit').getAttribute('tabindex'), null)
   await page.locator('#legend').focus()
   await page.keyboard.press('Tab')
   assert.equal(await active(), 'save')
@@ -227,4 +246,34 @@ test('Button follows fieldset ancestry independently of its form owner', async t
   await page.keyboard.press('Space')
   await save.click()
   assert.equal(await submits(), 5)
+})
+
+test('Button updates when the first legend changes or another fieldset disables it', async t => {
+  const page = await browser.newPage()
+  t.after(() => page.close())
+  await page.setContent(`
+    <fieldset id="outer">
+      <fieldset id="inner" disabled>
+        <legend><a-button id="first" tabindex="2">First</a-button></legend>
+        <legend><a-button id="second" tabindex="3">Second</a-button></legend>
+      </fieldset>
+    </fieldset>
+  `)
+  await page.addScriptTag({ content: script })
+  const first = page.locator('#first')
+  const second = page.locator('#second')
+  const isDisabled = element => element.evaluate(node => node.matches(':state(fieldset-disabled)'))
+  assert.equal(await isDisabled(first), false)
+  assert.equal(await isDisabled(second), true)
+  await page.locator('#inner').evaluate(element => element.prepend(element.lastElementChild))
+  assert.equal(await isDisabled(first), true)
+  assert.equal(await second.getAttribute('tabindex'), '3')
+  await page.locator('#outer').evaluate(element => { element.disabled = true })
+  assert.equal(await isDisabled(second), true)
+  await first.evaluate(element => {
+    element.tabIndex = 4
+    document.body.append(element)
+  })
+  assert.equal(await isDisabled(first), false)
+  assert.equal(await first.getAttribute('tabindex'), '4')
 })

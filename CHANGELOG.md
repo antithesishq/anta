@@ -9,6 +9,11 @@ changes are not listed.
 
 - [Icon](/icon/) has a `sun-moon` shape for system color mode.
 
+### Breaking
+
+- React consumers require React 19 for native custom-element event subscriptions.
+  See [installation guidance](/install/#installation).
+
 ### Fixed
 
 - [Switch](/switch/#label-and-hint) takes up only the track width when rendered without a label or hint.

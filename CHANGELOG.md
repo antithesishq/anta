@@ -7,6 +7,7 @@ changes are not listed.
 
 ### Added
 
+- [Button](/button/) accepts `native` to render a styled HTML button with native form behavior.
 - [Icon](/icon/) has a `sun-moon` shape for system color mode.
 
 ### Changed

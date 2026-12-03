@@ -277,3 +277,65 @@ test('Button updates when the first legend changes or another fieldset disables 
   assert.equal(await isDisabled(first), false)
   assert.equal(await first.getAttribute('tabindex'), '4')
 })
+
+test('Button native renders a styled HTML submitter and preserves native form behavior', async t => {
+  const requirePlot = createRequire(new URL('../plot/package.json', import.meta.url))
+  const result = await build({
+    stdin: { contents: `
+      import { createElement as h } from 'react'
+      import { createRoot } from 'react-dom/client'
+      import { Button } from './src/components/Button'
+      createRoot(document.querySelector('#mount')).render(h('form', { id: 'native-form' },
+        h(Button, { native: true, id: 'action', label: 'Action' }),
+        h(Button, { native: true, loading: true, id: 'loading', label: 'Loading' }),
+        h('fieldset', { disabled: true },
+          h(Button, { native: true, type: 'submit', id: 'publish', label: 'Publish',
+            className: 'publish-action', size: 'small', selected: true,
+            name: 'intent', value: 'publish', formAction: '/publish' }),
+        ),
+      ))
+    `, resolveDir: resolve('.') },
+    bundle: true,
+    write: false,
+    format: 'iife',
+    target: 'es2022',
+    jsx: 'automatic',
+    jsxImportSource: '@antadesign/anta',
+    alias: {
+      '@antadesign/anta/jsx-runtime': resolve('src/jsx-runtime.ts'),
+      'react-dom/client': requirePlot.resolve('react-dom/client'),
+      react: resolve('node_modules/react'),
+    },
+  })
+
+  const page = await browser.newPage()
+  t.after(() => page.close())
+  await page.setContent('<div id="mount"></div>')
+  await page.addScriptTag({ content: script })
+  await page.addStyleTag({ content: styles })
+  await page.addScriptTag({ content: result.outputFiles[0].text })
+  const submit = page.locator('button#publish[data-anta]')
+  await submit.waitFor()
+  assert.equal(await submit.getAttribute('native'), null)
+  assert.equal(await submit.getAttribute('class'), 'publish-action')
+  assert.equal(await submit.getAttribute('data-size'), 'small')
+  assert.equal(await submit.getAttribute('data-selected'), '')
+  assert.equal(await submit.getAttribute('formaction'), '/publish')
+  assert.equal(await submit.isDisabled(), true)
+  assert.equal(await submit.evaluate(element => getComputedStyle(element).pointerEvents), 'none')
+  assert.equal(await page.locator('#action').getAttribute('type'), 'button')
+  assert.equal(await page.locator('#loading').isDisabled(), true)
+
+  await page.locator('form').evaluate(form => {
+    window.submissions = []
+    form.addEventListener('submit', event => {
+      event.preventDefault()
+      window.submissions.push([event.submitter.id, ...new FormData(form, event.submitter).entries()])
+    })
+  })
+  await page.locator('#action').click()
+  assert.deepEqual(await page.evaluate(() => window.submissions), [])
+  await page.locator('fieldset').evaluate(element => { element.disabled = false })
+  await submit.press('Enter')
+  assert.deepEqual(await page.evaluate(() => window.submissions), [['publish', ['intent', 'publish']]])
+})

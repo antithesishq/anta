@@ -13,7 +13,7 @@ import '../src/elements'
 import '../src/tokens.css'
 import '../src/theme-antune.css'
 
-type Scene = { submitHotkey?: boolean; stickyActions?: boolean; slot?: string; columns?: number; labelWidth?: number | string; primary?: boolean }
+type Scene = { slot?: string; className?: string; columns?: number; labelWidth?: number | string; primary?: boolean }
 
 Object.assign(window, {
   /** Render the JSX components into `#mount` and record submissions. */
@@ -36,7 +36,7 @@ Object.assign(window, {
   renderControls() {
     const log = ((window as any).formLog ??= [])
     render(
-      <Form id="controls" submitHotkey style={{ width: 560 }} onSubmit={event => { event.preventDefault(); log.push(Object.fromEntries(new FormData(event.currentTarget as HTMLFormElement))) }}>
+      <Form id="controls" style={{ width: 560 }} onSubmit={event => { event.preventDefault(); log.push(Object.fromEntries(new FormData(event.currentTarget as HTMLFormElement))) }}>
         <Select name="field" label="Field" filter options={[{ value: 'alpha' }, { value: 'beta' }]} />
         <InputAutocomplete name="framework" label="Framework" suggestions={['React', 'Preact', 'Solid']} />
         <InputDate name="date" label="Date" />

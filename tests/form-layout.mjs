@@ -182,41 +182,17 @@ for (const engine of engines) {
     assert.ok(row.hint.y >= extra.bottom, 'and above the hint')
   })
 
-  test(`${engine.name()}: a sticky row of actions stays in view while the form scrolls`, async t => {
-    const fields = input('a', 'One') + input('b', 'Two') + input('c', 'Three') + input('d', 'Four') + input('e', 'Five')
-    const row = '<a-box display="flex" style="gap:8px"><a-button role="button" tabindex="0" type="submit"><a-button-label>Save</a-button-label></a-button></a-box>'
-    const { page } = await fixture(t, engine, `
-      <div id="sticky" style="width:520px;height:160px;overflow:auto"><a-form sticky-actions><form>${fields}${row}</form></a-form></div>
-      <div id="plain" style="width:520px;height:160px;overflow:auto"><form data-anta>${fields}${row}</form></div>
-    `)
-    const rowInView = id => page.locator(`#${id}`).evaluate(el => {
-      const view = el.getBoundingClientRect()
-      const box = el.querySelector('a-box').getBoundingClientRect()
-      return { fromBottom: Math.round(view.bottom - box.bottom), width: Math.round(box.width), canScroll: el.scrollHeight > el.clientHeight, opaque: getComputedStyle(el.querySelector('a-box')).backgroundColor !== 'rgba(0, 0, 0, 0)' }
-    })
-    assert.deepEqual(await rowInView('sticky'), { fromBottom: 0, width: 520, canScroll: true, opaque: true }, 'the row sits at the bottom of the scroll box before scrolling')
-    assert.ok((await rowInView('plain')).fromBottom < 0, 'in a native form the row is below the fold')
-    await page.locator('#sticky').evaluate(el => { el.scrollTop = 40 })
-    assert.equal((await rowInView('sticky')).fromBottom, 0, 'and stays there while the form scrolls')
-    await page.locator('#sticky').evaluate(el => { el.scrollTop = el.scrollHeight })
-    assert.equal((await rowInView('sticky')).fromBottom, 0, 'and at the end of the form')
-  })
-
-  test(`${engine.name()}: Form passes its props to a-form as variables and attributes`, async t => {
+  test(`${engine.name()}: Form renders one native form and passes its props to it`, async t => {
     const { page, errors } = await fixture(t, engine, '')
-    const host = page.locator('a-form:has(> #jsx)')
-    await page.evaluate(() => window.renderForm({ columns: 1, labelWidth: 96, slot: 'footer' }))
+    await page.evaluate(() => window.renderForm({ columns: 1, labelWidth: 96, slot: 'footer', className: 'settings' }))
     await page.waitForFunction(() => [...document.querySelectorAll('#jsx a-input')].every(el => el.shadowRoot))
-    assert.deepEqual(await host.evaluate(el => ({
-      hotkey: el.getAttribute('submit-hotkey'), sticky: el.hasAttribute('sticky-actions'), slot: el.slot, form: el.firstElementChild.localName, formAttributes: el.firstElementChild.getAttributeNames(),
-      columns: el.style.getPropertyValue('--form-columns'), labelWidth: el.style.getPropertyValue('--form-label-width'),
-    })), { hotkey: null, sticky: false, slot: 'footer', form: 'form', formAttributes: ['id'], columns: '1', labelWidth: '96px' })
+    assert.deepEqual(await page.locator('#jsx').evaluate(el => ({
+      tag: el.localName, parent: el.parentElement.id, wrappers: document.querySelectorAll('a-form').length,
+      marked: el.hasAttribute('data-anta'), slot: el.slot, className: el.className,
+      columns: el.style.getPropertyValue('--form-columns'), labelWidth: el.style.getPropertyValue('--form-label-width'), width: el.style.width,
+    })), { tag: 'form', parent: 'mount', wrappers: 0, marked: true, slot: 'footer', className: 'settings', columns: '1', labelWidth: '96px', width: '560px' })
     const [name] = await measure(page, '#jsx')
     near(name.label.width, 96, 'label column from the prop')
-    await page.evaluate(() => window.renderForm({ submitHotkey: true, stickyActions: true }))
-    assert.equal(await host.getAttribute('submit-hotkey'), '')
-    assert.equal(await host.getAttribute('sticky-actions'), '')
-    assert.equal(await page.locator('#jsx > a-box').evaluate(el => getComputedStyle(el).position), 'sticky')
     assert.deepEqual(errors, [])
   })
 

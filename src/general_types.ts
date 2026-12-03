@@ -1212,19 +1212,6 @@ export interface ARadioAttributes extends BaseAttributes {
 }
 
 /**
- * Attributes for the `<a-form>` custom element, which wraps a native `<form>`
- * and holds the submit hotkey. For the typed JSX wrapper use `Form` from
- * `@antadesign/anta`.
- */
-export interface AFormAttributes extends BaseAttributes {
-  /** Submits the wrapped form on Ctrl+Enter or Cmd+Enter, through its enabled
-   *  primary submit Button. Without it no key submits. */
-  'submit-hotkey'?: boolean | ''
-  /** Keeps the row of actions at the bottom of the nearest scrolling ancestor. */
-  'sticky-actions'?: boolean | ''
-}
-
-/**
  * Attributes for the `<a-radio-group>` custom element — the single-select
  * coordinator. It is the form-associated element (submits one `name=value`).
  * No shadow DOM: an optional group header (`<a-radio-group-label>` + an optional

@@ -16,13 +16,6 @@ export interface FormProps extends BaseProps, DOMEventHandlers {
    *  narrower than `fieldMin`.
    *  @defaultValue 1 */
   columns?: number
-  /** Submits the form on Ctrl+Enter or Cmd+Enter. The key clicks the form's
-   *  enabled primary submit `Button`. Without it no key submits. */
-  submitHotkey?: boolean
-  /** Keeps the row of actions in view at the bottom of the nearest scrolling
-   *  ancestor while the form scrolls. Place the submit `Button` directly inside
-   *  a `Box` that is a direct child of `Form`. */
-  stickyActions?: boolean
   /** Native `action` attribute: the URL the form submits to. */
   action?: string
   /** Native `method` attribute. */
@@ -44,24 +37,23 @@ export interface FormProps extends BaseProps, DOMEventHandlers {
 }
 
 /**
- * Use `Form` for a form with responsive field labels and an optional submit
- * hotkey. It renders `<a-form>` around a native
- * `<form>`. `className`, `style`, and `slot` go to `<a-form>`. Native attributes such
- * as `id`, `action`, and `method` go to the form, and `onSubmit` handles its
- * `submit` event.
+ * Use `Form` for a form with responsive field labels. It renders one native
+ * `<form data-anta>`, so `className`, `style`, `id`, and native attributes such
+ * as `action` and `method` all go to the form, and `onSubmit` handles its
+ * `submit` event. The layout is CSS only.
  *
  * @example Basic usage
  * ```tsx
- * <Form submitHotkey onSubmit={save}>
+ * <Form onSubmit={save}>
  *   <Input name="name" label="Name" required />
  *   <Input name="notes" label="Notes" multiline />
  *   <Button type="submit" priority="primary" label="Save" />
  * </Form>
  * ```
  *
- * @example Two columns with a sticky row of actions
+ * @example Two columns with a row of actions
  * ```tsx
- * <Form columns={2} stickyActions>
+ * <Form columns={2}>
  *   <Input name="source" label="Source" />
  *   <Input name="hours" label="Max compute hours" />
  *   <Box display="flex" gap={8}>
@@ -71,19 +63,16 @@ export interface FormProps extends BaseProps, DOMEventHandlers {
  * </Form>
  * ```
  */
-export const Form = ({ labelWidth, fieldMin, columns, submitHotkey, stickyActions, className, style, slot, children, ...rest }: FormProps) => {
+export const Form = ({ labelWidth, fieldMin, columns, className, style, children, ...rest }: FormProps) => {
   const columnStyle = columns != null && Number.isFinite(columns) ? { ...style, '--form-columns': Math.max(1, Math.floor(columns)) } : style
   return (
-    <a-form
-      submit-hotkey={submitHotkey ? '' : undefined}
-      sticky-actions={stickyActions ? '' : undefined}
-      slot={slot}
+    <form
+      data-anta=""
       class={className}
       style={lengthStyle(labelWidth, '--form-label-width', lengthStyle(fieldMin, '--form-field-min', columnStyle as React.CSSProperties))}
+      {...rest as any}
     >
-      <form {...rest as any}>
-        {children}
-      </form>
-    </a-form>
+      {children}
+    </form>
   )
 }

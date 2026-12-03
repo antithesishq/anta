@@ -2,19 +2,14 @@
 @layer anta.reset, anta.components, anta.theme;
 
 @layer anta.components {
-  /* `<a-form>` adds the submit hotkey around its native form and no box
-     styling of its own. */
-  a-form {
-    display: block;
-  }
+  /* Layout for a native form marked with `data-anta`, which is what `Form`
+     renders. Fields flow into one or more columns. In each field the label
+     sits beside the control while the label width, the label gap, and the
+     minimum field width fit in the field's own box, and above it otherwise.
+     Hints and inline controls use the same indent so they align with the
+     input. */
 
-  /* Layout for the form inside `<a-form>` and for a native form marked with
-     `data-anta`. Fields flow into one or more columns. In each field the label sits beside the control while the
-     label width, the label gap, and the minimum field width fit in the field's
-     own box, and above it otherwise. Hints and inline controls use the same
-     indent so they align with the input. */
-
-  :is(form[data-anta], a-form > form) {
+  form[data-anta] {
     /* The public variables are read with fallbacks, so a value set on the
        form or on any ancestor applies. */
     --_form-label-width: var(--form-label-width, 140px);
@@ -45,23 +40,23 @@
   /* Input, InputTime, and RadioGroup hold a label, a control, and a hint. The
      label floats, so a label taller than its control runs down beside the
      hint and does not push the hint away from the control. */
-  :is(form[data-anta], a-form > form) > a-input,
-  :is(form[data-anta], a-form > form) > a-input-time,
-  :is(form[data-anta], a-form > form) > a-radio-group {
+  form[data-anta] > a-input,
+  form[data-anta] > a-input-time,
+  form[data-anta] > a-radio-group {
     display: flow-root;
   }
   /* InputTime sizes to its content by default. Fill the cell so its label
      column lines up; the control keeps its natural width below. */
-  :is(form[data-anta], a-form > form) > a-input-time {
+  form[data-anta] > a-input-time {
     inline-size: auto;
   }
 
   /* The `:not(:defined)` selectors give an Input that has not upgraded yet the
      same arrangement, so the label does not move when it does. */
-  :is(form[data-anta], a-form > form) > a-input::part(label),
-  :is(form[data-anta], a-form > form) > a-input:not(:defined) > [slot="label"],
-  :is(form[data-anta], a-form > form) > a-input-time::part(label),
-  :is(form[data-anta], a-form > form) > a-radio-group > a-radio-group-label {
+  form[data-anta] > a-input::part(label),
+  form[data-anta] > a-input:not(:defined) > [slot="label"],
+  form[data-anta] > a-input-time::part(label),
+  form[data-anta] > a-radio-group > a-radio-group-label {
     float: inline-start;
     box-sizing: border-box;
     /* Exactly the label width beside the control, the full row above it. A
@@ -72,66 +67,66 @@
     margin-block-end: clamp(0px, calc(var(--_form-fits) * -1), 4px);
   }
   /* Center one line of label on a one-line field. No offset when stacked. */
-  :is(form[data-anta], a-form > form) > a-input::part(label),
-  :is(form[data-anta], a-form > form) > a-input:not(:defined) > [slot="label"],
-  :is(form[data-anta], a-form > form) > a-input-time::part(label) {
+  form[data-anta] > a-input::part(label),
+  form[data-anta] > a-input:not(:defined) > [slot="label"],
+  form[data-anta] > a-input-time::part(label) {
     padding-block-start: clamp(0px, var(--_form-fits), (var(--input-field-height, 28px) - 1lh) / 2);
   }
 
   /* Everything in the field column starts at the same offset, with or without
      a label before it. */
-  :is(form[data-anta], a-form > form) > a-input::part(field),
-  :is(form[data-anta], a-form > form) > a-input::part(hint),
-  :is(form[data-anta], a-form > form) > a-input:not(:defined)::after,
+  form[data-anta] > a-input::part(field),
+  form[data-anta] > a-input::part(hint),
+  form[data-anta] > a-input:not(:defined)::after,
   /* A plain child of an Input renders between its field and its hint. */
-  :is(form[data-anta], a-form > form) > a-input > :not([slot]),
-  :is(form[data-anta], a-form > form) > a-input-time::part(field),
-  :is(form[data-anta], a-form > form) > a-input-time::part(hint),
-  :is(form[data-anta], a-form > form) > a-radio-group > a-radio-list,
-  :is(form[data-anta], a-form > form) > a-radio-group > a-radio-group-hint,
-  :is(form[data-anta], a-form > form) > a-checkbox,
-  :is(form[data-anta], a-form > form) > a-switch,
-  :is(form[data-anta], a-form > form) > a-button,
-  :is(form[data-anta], a-form > form) > button[data-anta] {
+  form[data-anta] > a-input > :not([slot]),
+  form[data-anta] > a-input-time::part(field),
+  form[data-anta] > a-input-time::part(hint),
+  form[data-anta] > a-radio-group > a-radio-list,
+  form[data-anta] > a-radio-group > a-radio-group-hint,
+  form[data-anta] > a-checkbox,
+  form[data-anta] > a-switch,
+  form[data-anta] > a-button,
+  form[data-anta] > button[data-anta] {
     margin-inline-start: var(--_form-indent);
   }
   /* A control with no minimum width would shrink to nothing beside a
      full-width label. This minimum moves it below the label, where it fills
      the row. It is 1px under the public minimum so that an exact fit, which
      `--_form-fits` counts as fitting, keeps the control beside its label. */
-  :is(form[data-anta], a-form > form) > a-input::part(field),
-  :is(form[data-anta], a-form > form) > a-input:not(:defined)::after,
-  :is(form[data-anta], a-form > form) > a-radio-group > a-radio-list {
+  form[data-anta] > a-input::part(field),
+  form[data-anta] > a-input:not(:defined)::after,
+  form[data-anta] > a-radio-group > a-radio-list {
     min-inline-size: min(100%, var(--_form-field-min) - 1px);
   }
   /* The stand-in field is a plain block. As its own formatting context it
      moves below a full-width label, as the real field does. */
-  :is(form[data-anta], a-form > form) > a-input:not(:defined)::after {
+  form[data-anta] > a-input:not(:defined)::after {
     display: flow-root;
     box-sizing: border-box;
   }
-  :is(form[data-anta], a-form > form) > a-input::part(hint),
-  :is(form[data-anta], a-form > form) > a-input-time::part(hint) {
+  form[data-anta] > a-input::part(hint),
+  form[data-anta] > a-input-time::part(hint) {
     margin-block-start: 2px;
   }
-  :is(form[data-anta], a-form > form) > a-input-time::part(field) {
+  form[data-anta] > a-input-time::part(field) {
     inline-size: fit-content;
     max-inline-size: 100%;
   }
   /* Beside its label, the first option lines up with the label's first line.
      Above the options, the label keeps the group's own 10px spacing. */
-  :is(form[data-anta], a-form > form) > a-radio-group > a-radio-group-label {
+  form[data-anta] > a-radio-group > a-radio-group-label {
     margin-block-end: clamp(0px, calc(var(--_form-fits) * -1), 10px);
   }
-  :is(form[data-anta], a-form > form) > a-radio-group > a-radio-group-label + a-radio-list {
+  form[data-anta] > a-radio-group > a-radio-group-label + a-radio-list {
     margin-block-start: 0;
   }
 
-  :is(form[data-anta], a-form > form) > a-checkbox,
-  :is(form[data-anta], a-form > form) > a-switch {
+  form[data-anta] > a-checkbox,
+  form[data-anta] > a-switch {
     justify-self: start;
   }
-  :is(form[data-anta], a-form > form) > a-slider {
+  form[data-anta] > a-slider {
     box-sizing: border-box;
     padding-inline-start: var(--_form-indent);
   }
@@ -139,28 +134,18 @@
      column's width and it lines up with the controls above it. Treat a direct
      Box with a direct submit button as an action row. Other boxes keep their
      placement. */
-  :is(form[data-anta], a-form > form) > a-button,
-  :is(form[data-anta], a-form > form) > button[data-anta],
-  :is(form[data-anta], a-form > form) > a-box:has(> a-button[type="submit"], > button[data-anta][type="submit"]) {
+  form[data-anta] > a-button,
+  form[data-anta] > button[data-anta],
+  form[data-anta] > a-box:has(> a-button[type="submit"], > button[data-anta][type="submit"]) {
     grid-column: 1;
   }
-  :is(form[data-anta], a-form > form) > a-button,
-  :is(form[data-anta], a-form > form) > button[data-anta] {
+  form[data-anta] > a-button,
+  form[data-anta] > button[data-anta] {
     justify-self: start;
   }
-  /* Padding, so a background on the row covers its whole column when the row
-     is sticky. This replaces the inline-start side of the Box's own padding. */
-  :is(form[data-anta], a-form > form) > a-box:has(> a-button[type="submit"], > button[data-anta][type="submit"]) {
+  /* Padding, not margin, so a background set on the row covers its whole
+     column. This replaces the inline-start side of the Box's own padding. */
+  form[data-anta] > a-box:has(> a-button[type="submit"], > button[data-anta][type="submit"]) {
     padding-inline-start: var(--_form-indent);
-  }
-
-  /* `sticky-actions` on `<a-form>`: the row of actions stays at the block-end edge of the
-     nearest scroll container. It is opaque so the fields scroll under it. Set
-     `background` on the Box when the form sits on another surface. */
-  a-form[sticky-actions] > form > a-box:has(> a-button[type="submit"], > button[data-anta][type="submit"]) {
-    position: sticky;
-    inset-block-end: 0;
-    padding-block: 12px;
-    background: var(--bg-1);
   }
 }

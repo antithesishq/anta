@@ -7,7 +7,7 @@ changes are not listed.
 
 ### Added
 
-- [Form](/form/) aligns labels and fields in a form and stacks them in narrow containers. See [the submit hotkey](/form/#keyboard) and [sticky actions](/form/#actions) for the optional controls.
+- [Form](/form/) aligns labels and fields in a native form and stacks them in narrow containers. See the patterns for [a submit hotkey](/form/#submit-hotkey) and [sticky actions](/form/#actions).
 - [Icon](/icon/) has a `sun-moon` shape for system color mode.
 
 ### Fixed

@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'preact/hooks'
+import { useState } from 'preact/hooks'
 import { Button, Dialog, Form, Input, Select, Text, Title } from '@antadesign/anta'
+import { useElements } from './useElements'
 
 /**
  * Hydrated island for the Form docs: a Form in a Dialog, submitted by a
@@ -7,11 +8,9 @@ import { Button, Dialog, Form, Input, Select, Text, Title } from '@antadesign/an
  * the Button's `form` prop is the only link between them.
  */
 export default function FormDialogPreview() {
+  useElements()
   const [open, setOpen] = useState(false)
   const [created, setCreated] = useState<string | null>(null)
-  useEffect(() => {
-    import('@antadesign/anta/elements')
-  }, [])
 
   return (
     <>

@@ -36,6 +36,8 @@ before(async () => {
             ),
           }, {
             key: 'other', label: 'Other', kind: 'single', options: ['One'],
+          }, {
+            key: 'source', label: 'Source', kind: 'multiple', filter: true, options: ['Alpha', 'Beta'],
           }],
         }), document.body)
       `,
@@ -65,6 +67,28 @@ before(async () => {
 })
 
 after(async () => browser?.close())
+
+test('a facet search stays open when the pointer leaves its focused field', async t => {
+  const context = await browser.newContext({ viewport: { width: 1200, height: 800 } })
+  t.after(() => context.close())
+  const page = await context.newPage()
+  await page.addStyleTag({ content: css })
+  await page.addScriptTag({ content: script })
+
+  await page.getByText('Filter', { exact: true }).click()
+  await page.getByText('Source', { exact: true }).hover()
+  const editor = page.locator('a-menu[aria-label="Source options"]')
+  const search = page.getByRole('textbox', { name: 'Filter Source' })
+  await search.click()
+  await search.pressSequentially('Al')
+  await page.mouse.move(1100, 700)
+  await page.waitForTimeout(250)
+  assert.equal(await editor.evaluate(menu => menu.isOpen), true)
+  await search.pressSequentially('pha')
+  assert.equal(await search.inputValue(), 'Alpha')
+  await search.press('Escape')
+  assert.equal(await editor.evaluate(menu => menu.isOpen), false)
+})
 
 test('a nested select or link choice closes only its popup inside a persistent facet editor', async t => {
   const context = await browser.newContext({ viewport: { width: 1200, height: 800 } })

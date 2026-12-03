@@ -1934,19 +1934,17 @@ export class AMenuElement extends HTMLElementBase {
     this.cancelCloseTimer()
     this.closeTimer = setTimeout(() => {
       this.closeTimer = undefined
+      if (this.#hasKeyboardFocusInside) return
       this.requestClose()
     }, SUBMENU_CLOSE_DELAY)
   }
 
-  /** True when the document's focused element is inside this menu AND is
-   *  keyboard-focused (`:focus-visible`). Distinguishes "arrowed into the flyout"
-   *  (keep it open on hover-out) from a mouse-click focus (close as usual).
-   *  `activeElement` retargets to the shadow host at the document level, so a
-   *  focused menu item (or its delegated inner control) reads as a light-DOM
-   *  descendant here. */
+  /** Keep the flyout open while a control inside it matches `:focus-visible`.
+   *  Check containment on the shadow host, but read `:focus-visible` from the
+   *  focused control inside it. Text inputs also match after a mouse click. */
   get #hasKeyboardFocusInside(): boolean {
     const active = this.doc.activeElement as HTMLElement | null
-    return !!active && this.contains(active) && active.matches(':focus-visible')
+    return !!active && this.contains(active) && !!activeFocus(this.doc)?.matches(':focus-visible')
   }
   private holdHoverClose() {
     if (!this.isSubmenu || !this.#isHover || !this._shown || this.surface.matches(':hover')) return

@@ -3,6 +3,12 @@
 This page tracks changes that ship in `@antadesign/anta`. Documentation-only
 changes are not listed.
 
+## Unreleased
+
+### Fixed
+
+- Facet search submenus stay open when the pointer leaves a focused search field.
+
 ## 0.3.38 — October 29, 2026
 
 ### Added

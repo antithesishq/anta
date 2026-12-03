@@ -1440,6 +1440,19 @@ export interface ATreeAttributes extends BaseAttributes {
   /** A context menu is opening on an item: `detail.id`. Sent just before the
    *  `contextmenu` that opens a following `<a-menu context>`. */
   onitemmenu?: (event: CustomEvent<{ id: string }> | { nativeEvent: CustomEvent<{ id: string }> }) => void
+  /** An item asks to open or close, sent on the tree before the item's own
+   *  `statechange`. Cancelable: `preventDefault()` cancels the request. */
+  onitemstatechange?: (event: CustomEvent<ATreeItemStateChangeDetail> | { nativeEvent: CustomEvent<ATreeItemStateChangeDetail> }) => void
+  /** A leaf was selected, sent on the tree with the item's own `activate`. */
+  onitemactivate?: (event: CustomEvent<{ id: string }> | { nativeEvent: CustomEvent<{ id: string }> }) => void
+}
+
+/** Detail of an `<a-tree>`'s `itemstatechange`. */
+export type ATreeItemStateChangeDetail = {
+  id: string
+  next: 'open' | 'closed'
+  prev: 'open' | 'closed'
+  scope: 'item' | 'subtree'
 }
 
 /** One item of an `<a-tree>`. With `state` or `default-state` it can open;

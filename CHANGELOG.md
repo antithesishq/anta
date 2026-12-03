@@ -32,7 +32,8 @@ changes are not listed.
   `TreeSearchBar`, `treeSearch`, and `treeHighlight`; `TreeSearchBar`'s `partial` shows a count as `120+ matches` when a
   search stopped early. Inspector is built on Tree, and its search uses the same search field. In a [hand-built
   tree](/tree/#web-component), `data-opens-menu` marks an action that opens the context menu; behavior never reads ARIA
-  attributes.
+  attributes, and `a-tree` sends `itemstatechange` and `itemactivate` for every item, so one listener on the tree
+  answers for all of them.
 - [Icon](/icon/) has a `sun-moon` shape for system color mode.
 
 ### Changed

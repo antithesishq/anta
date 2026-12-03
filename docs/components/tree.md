@@ -381,11 +381,18 @@ one at a time also registers `a-button`, `a-icon`, and `a-tooltip`.
 | --- | --- | --- | --- |
 | `statechange` | `a-tree-item` | `{ next, prev, scope }` | Before an item opens or closes; cancelable |
 | `activate` | `a-tree-item` | | A leaf is selected |
+| `itemstatechange` | `a-tree` | `{ id, next, prev, scope }` | Before an item's own `statechange`; cancelable, and canceling it cancels the request |
+| `itemactivate` | `a-tree` | `{ id }` | With a leaf's `activate` |
 | `navigate` | `a-tree` | `{ id }` | Focus moves to another item; bubbles |
 | `itemmenu` | `a-tree` | `{ id }` | Just before a context menu opens on an item |
 
+`itemstatechange` and `itemactivate` let one listener on `a-tree` answer for
+every item. They need each item's `item-id`.
+
 Set `data-focus="<item-id>#<n>"` on `a-tree` to focus an item, and
 `data-reveal="<item-id>#<n>"` to scroll an item into view without focusing it.
+Both act only when they change after the tree is in the page: a value the tree
+starts with does nothing.
 
 ## Styling
 

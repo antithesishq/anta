@@ -239,9 +239,26 @@ export const Inspector = ({
   // Open rows are path keys, so they outlive the value: replacing it keeps the
   // rows whose paths still exist open. `expandDepth` applies to the first value.
   // Releasing `open` keeps the last keys it applied, as other controlled props do.
-  const controlled = open !== undefined
   const [initialOpen] = useState(() => defaultOpen ?? openIds(root, rowState))
-  const [openKeys, setInternalOpen] = useValueMirror<string[]>(open, initialOpen)
+  const [openKeys, setOwnOpen] = useValueMirror<string[]>(open, initialOpen)
+  // Every open or close goes through here: `apply` turns open keys into the
+  // requested ones. The caller hears the request; an uncontrolled Inspector
+  // applies it to its latest keys, so requests sent before a render lands, as
+  // from a worker, all hold.
+  const requestOpen = (
+    event: CustomEvent,
+    { id, state, scope }: { id: string; state: "open" | "closed"; scope: InspectorStateChangeDetail["scope"] },
+    apply: (open: readonly string[]) => string[],
+  ) => {
+    const next = apply(openKeys)
+    const before = new Set(openKeys)
+    const after = new Set(next)
+    // The requested row first, then the others the request changes.
+    const changed = state === "open" ? next.filter(key => !before.has(key)) : openKeys.filter(key => !after.has(key))
+    const ids = [id, ...changed.filter(key => key !== id)]
+    onStateChange?.(event, { ids, state, next, prev: openKeys, scope })
+    if (open === undefined && !event.defaultPrevented) setOwnOpen(list => apply(list))
+  }
   const [pages, setPages] = useState<ReadonlyMap<string, number>>(NO_PAGES)
   // The copy menu and a cycle's jump belong to one value; a new value starts fresh.
   const fresh: View = { root, menuRow: null, copyKeys: NO_COPY_KEYS, reveal: null }
@@ -293,10 +310,10 @@ export const Inspector = ({
     const path = matches[index].path
     const result = expandToPath(root, openKeys, path, chunkSize)
     if (result.length === openKeys.length) return
-    const event = revealEvent()
-    // expandToPath appends, so the keys past the current ones are the ancestors it opens.
-    onStateChange?.(event, { ids: result.slice(openKeys.length), state: "open", next: result, prev: openKeys, scope: "reveal" })
-    if (!controlled && !event.defaultPrevented) setInternalOpen(open => expandToPath(root, open, path, chunkSize))
+    // expandToPath appends, so the keys past the current ones are the ancestors
+    // it opens; the outermost is the requested row.
+    requestOpen(revealEvent(), { id: result[openKeys.length], state: "open", scope: "reveal" },
+      open => expandToPath(root, open, path, chunkSize))
   }
 
   const openSet = useMemo(() => new Set(openKeys), [openKeys])
@@ -399,21 +416,11 @@ export const Inspector = ({
           : undefined}
         onStateChange={(event, { ids: [id], state: requested, scope }) => {
           if (id === undefined) return
-          const opening = requested === "open"
           // Alt+click opens the whole subtree, reading it from the value, not
-          // just its loaded rows. Each request applies to the latest open keys,
-          // so requests sent before a render lands, as from a worker, all hold.
-          const apply = (open: readonly string[]) => scope === "subtree"
-            ? [...deepOpen(current.root, { ...state, open: new Set(open) }, id, opening)]
-            : applyOpenRequest(open, { ids: [id], state: requested })
-          const result = apply(openKeys)
-          const before = new Set(openKeys)
-          const after = new Set(result)
-          // The requested row first, then the others the request changes.
-          const ids = [id, ...(opening ? result.filter(key => !before.has(key)) : openKeys.filter(key => !after.has(key)))
-            .filter(key => key !== id)]
-          onStateChange?.(event, { ids, state: requested, next: result, prev: openKeys, scope })
-          if (!controlled && !event.defaultPrevented) setInternalOpen(open => apply(open))
+          // just its loaded rows.
+          requestOpen(event, { id, state: requested, scope }, open => scope === "subtree"
+            ? [...deepOpen(current.root, { ...state, open: new Set(open) }, id, requested === "open")]
+            : applyOpenRequest(open, { ids: [id], state: requested }))
         }}
         // The menu opens at once, and the copy items stay disabled until this
         // update names the row; from a worker, that's a round trip later.

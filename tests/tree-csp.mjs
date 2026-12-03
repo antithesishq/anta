@@ -54,6 +54,11 @@ const app = `
       for (const item of host.querySelectorAll('a-tree-item')) item.setAttribute('tabindex', item.getAttribute('item-id') === event.detail.id ? '0' : '-1')
     })
     host.addEventListener('itemmenu', record)
+    host.addEventListener('itemstatechange', event => {
+      record(event)
+      if (window.vetoTree) event.preventDefault()
+    })
+    host.addEventListener('itemactivate', record)
     document.addEventListener('contextmenu', record)
     for (const item of host.querySelectorAll('a-tree-item')) {
       item.addEventListener('statechange', event => {
@@ -552,6 +557,35 @@ for (const engine of engines) {
     await page.evaluate(() => document.querySelector('a-tree').setAttribute('data-focus', 'src/lib/b.ts#3'))
     await page.waitForTimeout(50)
     assert.equal(await focused(page), 'readme')
+  })
+
+  test.fast(`${name}: the tree hears every item's request and activation by id; a veto there stops the item's own`, async t => {
+    const page = await pageFor(t, engine)
+    await rowText(page, 'src/lib').click()
+    assert.deepEqual((await events(page, 'itemstatechange')).map(event => event.detail), [{ id: 'src/lib', next: 'open', prev: 'closed', scope: 'item' }])
+    assert.equal((await events(page, 'statechange')).length, 1)
+    await rowText(page, 'readme').click()
+    assert.deepEqual((await events(page, 'itemactivate')).map(event => event.detail), [{ id: 'readme' }])
+    await page.evaluate(() => { window.vetoTree = true })
+    await rowText(page, 'src/lib').click()
+    assert.equal((await events(page, 'itemstatechange')).length, 2)
+    assert.equal((await events(page, 'statechange')).length, 1, 'the item sent its own request after the tree vetoed it')
+    assert.ok((await shown(page)).includes('src/lib/b.ts'), 'the vetoed close applied')
+  })
+
+  test.fast(`${name}: data-focus and data-reveal a tree starts with do nothing; a later change acts`, async t => {
+    const page = await pageFor(t, engine, { kind: 'roving' })
+    await page.setViewportSize({ width: 600, height: 60 })
+    // Present when the tree is parsed and upgraded, as in server-rendered HTML.
+    await page.evaluate(() => {
+      const mount = document.querySelector('#mount')
+      mount.innerHTML = mount.innerHTML.replace('<a-tree ', '<a-tree data-focus="readme#1" data-reveal="readme#0" ')
+    })
+    await page.waitForTimeout(50)
+    assert.ok(await page.evaluate(() => document.activeElement === document.body), 'the starting data-focus took focus')
+    assert.equal(await page.evaluate(() => document.scrollingElement.scrollTop), 0, 'the starting data-reveal scrolled')
+    await page.evaluate(() => document.querySelector('a-tree').setAttribute('data-focus', 'readme#2'))
+    await page.waitForFunction(() => document.activeElement?.getAttribute('item-id') === 'readme')
   })
 
   test.fast(`${name}: closing the active item's parent moves the cursor to the parent`, async t => {

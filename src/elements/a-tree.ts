@@ -41,12 +41,19 @@ const isElement = (node: EventTarget): node is Element => (node as Node).nodeTyp
 //     The wrapper moves its roving tabindex to match.
 //   • `activate` (on the item, no bubbling) — a leaf was selected by click,
 //     Enter or Space.
+//   • `itemstatechange` { id, next, prev, scope } (on the tree, cancelable, no
+//     bubbling) — an item asks to open or close. The item sends it on its tree
+//     before its own `statechange`; canceling it cancels the request. Lets a renderer listen
+//     once on the tree instead of on every item.
+//   • `itemactivate` { id } (on the tree, no bubbling) — sent with `activate`.
 //   • `itemmenu` { id } (no bubbling) — a context menu is opening on an item, sent
 //     just before the `contextmenu` that opens a following <a-menu context>.
 //   • `data-focus="<id>#<n>"` — input: focus and reveal that item. A new `n`
 //     repeats the request, as in a-calendar.
 //   • `data-reveal="<id>#<n>"` — input: scroll that item into view without
 //     moving focus or the cursor.
+//   Both act only on a change after the tree first connects: the value it
+//   starts with, set before insertion or present when it upgrades, does nothing.
 //   • `data-opens-menu` on an action — input: pressing it opens the following
 //     <a-menu context> at that action. Behavior never reads ARIA attributes.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -67,6 +74,8 @@ export class ATreeElement extends HTMLElementBase {
   // Whether focus is in the tree, kept from focus events so a re-render that
   // removes the focused item can hand focus to its fallback.
   #focusWithin = false
+  // Set once the tree first connects; `data-focus` and `data-reveal` act only after.
+  #connected = false
   // Whether text in the tree was selected when the last press began; read by
   // the `contextmenu` that press opens.
   #selectedAtPress: boolean | undefined
@@ -87,6 +96,7 @@ export class ATreeElement extends HTMLElementBase {
   }
 
   connectedCallback() {
+    this.#connected = true
     // Closing an ancestor, or new data, can remove or hide the active item. A
     // hand-built tree closes by `state` alone, which hides the group in CSS.
     this.#observer ??= new this.view.MutationObserver(() => this.#keepActive())
@@ -98,11 +108,11 @@ export class ATreeElement extends HTMLElementBase {
   }
 
   attributeChangedCallback(name: string, _oldValue: string | null, value: string | null) {
-    if ((name !== 'data-focus' && name !== 'data-reveal') || !value) return
+    if ((name !== 'data-focus' && name !== 'data-reveal') || !value || !this.#connected) return
     const cut = value.lastIndexOf('#')
     const id = cut >= 0 ? value.slice(0, cut) : value
     // The same render may insert the item; wait for it.
-    queueMicrotask(() => {
+    this.view.queueMicrotask(() => {
       const item = this.#visibleItems().find(candidate => candidate.getItemId() === id)
       if (!item) return
       const behavior = this.view.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
@@ -215,7 +225,7 @@ export class ATreeElement extends HTMLElementBase {
     const from = event.target as Node
     // Chromium sends a removed item's focusout before the removal completes, so
     // decide after it: focus a removal took is #keepActive's to restore.
-    queueMicrotask(() => { if (from.isConnected) this.#focusWithin = false })
+    this.view.queueMicrotask(() => { if (from.isConnected) this.#focusWithin = false })
   }
 
   #onPointerDown = () => {
@@ -282,7 +292,11 @@ export class ATreeElement extends HTMLElementBase {
   #activate(item: ATreeItemElement, scope: TreeScope) {
     if (this.#disabled(item)) return
     if (item.isExpandable()) this.#toggle(item, scope)
-    else item.dispatchEvent(new this.view.CustomEvent('activate'))
+    else {
+      item.dispatchEvent(new this.view.CustomEvent('activate'))
+      const id = item.getItemId()
+      if (id !== null) this.#send('itemactivate', { id })
+    }
   }
 
   #toggle(item: ATreeItemElement, scope: TreeScope, next = item.isOpen() ? 'closed' as const : 'open' as const) {
@@ -471,7 +485,7 @@ export class ATreeElement extends HTMLElementBase {
     const onChange = (event: Event) => {
       if (event.target !== menu || (event as CustomEvent<{ next?: string }>).detail?.next !== 'closed') return
       // After the menu's own close, which hands focus back first; a vetoed close keeps watching.
-      queueMicrotask(() => {
+      this.view.queueMicrotask(() => {
         if ((menu as Element & { isOpen?: boolean }).isOpen) return
         menu.removeEventListener('statechange', onChange)
         if (this.#watchedMenu === menu) this.#watchedMenu = null

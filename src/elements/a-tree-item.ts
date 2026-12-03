@@ -74,8 +74,9 @@ export class ATreeItemElement extends HTMLElementBase {
   }
 
   /**
-   * Asks to open or close. Fires the cancelable `statechange`; an uncontrolled
-   * item applies it unless vetoed. Returns whether it was accepted, so `a-tree`
+   * Asks to open or close. Fires the cancelable `itemstatechange` on its
+   * `<a-tree>`, then its own cancelable `statechange`; an uncontrolled item
+   * applies it unless either is vetoed. Returns whether it was accepted, so `a-tree`
    * can carry a subtree request to the items under this one.
    * @internal Called by `a-tree`.
    */
@@ -83,6 +84,13 @@ export class ATreeItemElement extends HTMLElementBase {
     if (!this.isExpandable()) return false
     const prev: TreeItemOpenState = this.isOpen() ? 'open' : 'closed'
     if (next === prev && scope === 'item') return false
+    // Its tree hears the request first, so one listener there can answer for
+    // every item, as the Tree wrapper's does.
+    const tree = this.closest('a-tree')
+    const id = this.getItemId()
+    if (tree && id !== null && !tree.dispatchEvent(new this.view.CustomEvent('itemstatechange', {
+      cancelable: true, detail: { id, next, prev, scope },
+    }))) return false
     const accepted = this.dispatchEvent(new this.view.CustomEvent<TreeItemStateChangeDetail>('statechange', {
       cancelable: true, detail: { next, prev, scope },
     }))

@@ -4,10 +4,9 @@
 // stop private. The `a-tree` element handles every click and key and writes no
 // DOM; this wrapper renders what it reports. See src/elements/a-tree.ts.
 import { nativeStateChange, optionPresentationAttrs, useValueMirror } from "../anta_helpers"
-import type { ATreeItemAttributes, BaseProps, OptionPresentationProps } from "../general_types"
+import type { ATreeItemStateChangeDetail, BaseProps, OptionPresentationProps } from "../general_types"
 import type { IconShape } from "../elements/a-icon.shapes"
-import { useId, useMemo, useRef, useState } from "../jsx-runtime"
-import { useNativeEventProps } from "../native-event-props"
+import { useId, useMemo, useState } from "../jsx-runtime"
 import { Button } from "./Button"
 import { Tooltip } from "./Tooltip"
 
@@ -156,17 +155,10 @@ export function applyOpenRequest(open: readonly string[], { ids, state }: { ids:
   return [...open, ...ids.filter(id => !have.has(id))]
 }
 
-type ItemStateDetail = { next: "open" | "closed"; prev: "open" | "closed"; scope: "item" | "subtree" }
 const PRESETS = new Set(["chevron", "triangle", "plus"])
 const NO_IDS: string[] = []
 // Each duplicate id warns once, not on every render.
 const warnedDuplicateIds = new Set<string>()
-
-// One `<a-tree-item>`, so its listeners pass through the shared hydration gate.
-const TreeItemElement = ({ onstatechange, onactivate, ...props }: ATreeItemAttributes) => {
-  const events = useNativeEventProps({ onstatechange, onactivate })
-  return <a-tree-item {...props} {...events} />
-}
 
 const isPaired = (indicator: TreeIndicator): indicator is { closed: React.ReactNode; open: React.ReactNode } =>
   indicator != null && typeof indicator === "object" && "closed" in indicator && "open" in indicator
@@ -215,33 +207,31 @@ export const Tree = ({
   style,
   ...rest
 }: TreeProps) => {
-  const controlled = open !== undefined
   // Releasing `open` keeps the last list it applied, as other controlled props do.
-  const [openIds, setInternalOpen] = useValueMirror<string[]>(open, defaultOpen ?? NO_IDS)
+  const [openIds, setOwnOpen] = useValueMirror<string[]>(open, defaultOpen ?? NO_IDS)
   const openSet = useMemo(() => new Set(openIds), [openIds])
   // The roving Tab stop, kept current from the element's `navigate`.
   const [active, setActive] = useState<string | null>(null)
-  // The first render never focuses, so only a later request reaches the element.
-  const [initialFocus] = useState(() => focusRequest && `${focusRequest.id}#${focusRequest.n}`)
-  const focusSignal = focusRequest && `${focusRequest.id}#${focusRequest.n}`
-  // Each new `current` is a new scroll request; the first render's is skipped.
-  // A ref, not state: a render-phase setState commits the stale count first
-  // under Preact, which would change `data-reveal` twice and scroll twice.
-  const reveal = useRef<{ id: string | undefined; n: number }>({ id: current, n: 0 })
-  if (reveal.current.id !== current) reveal.current = { id: current, n: reveal.current.n + 1 }
-  const revealSignal = current !== undefined && reveal.current.n > 0 ? `${current}#${reveal.current.n}` : undefined
   const baseId = useId()
 
+  // Every open or close goes through here: the caller hears the request, and
+  // an uncontrolled Tree applies it to its latest list, so a second request
+  // before the render lands keeps the first.
+  const requestOpen = (event: CustomEvent, request: { ids: string[]; state: "open" | "closed"; scope: "item" | "subtree" }) => {
+    onStateChange?.(event, { ...request, next: applyOpenRequest(openIds, request), prev: openIds })
+    if (open === undefined && !event.defaultPrevented) setOwnOpen(list => applyOpenRequest(list, request))
+  }
+
   // Ids are an item's identity, so duplicates make open state ambiguous.
-  const seen = new Set<string>()
+  const byId = new Map<string, TreeItem>()
   const visible: string[] = []
   const walk = (list: TreeItem[], shown: boolean) => {
     for (const item of list) {
-      if (seen.has(item.id) && !warnedDuplicateIds.has(item.id)) {
+      if (byId.has(item.id) && !warnedDuplicateIds.has(item.id)) {
         warnedDuplicateIds.add(item.id)
         console.warn(`[anta] <Tree> duplicate item id=${JSON.stringify(item.id)}: ids must be unique.`)
       }
-      seen.add(item.id)
+      if (!byId.has(item.id)) byId.set(item.id, item)
       if (shown) visible.push(item.id)
       if (item.children) walk(item.children, shown && openSet.has(item.id))
     }
@@ -249,7 +239,9 @@ export const Tree = ({
   walk(items, true)
   const tabStop = active !== null && visible.includes(active) ? active : visible[0]
 
-  const events = useNativeEventProps({
+  // Listeners sit on the tree alone, bound directly as plain props: the element
+  // reports every item's request there, by id, so rows carry no listeners.
+  const events = {
     onnavigate: (e: ElementEvent<{ id: string }>) => {
       const { detail, isOwn } = nativeStateChange(e)
       if (isOwn && detail) setActive(detail.id)
@@ -258,18 +250,21 @@ export const Tree = ({
       const { event, detail } = nativeStateChange(e)
       if (detail) onItemMenu?.(event, detail)
     },
-  })
-  const requestState = (item: TreeItem) => (e: ElementEvent<ItemStateDetail>) => {
-    const { event, detail, isOwn } = nativeStateChange(e)
-    if (!isOwn || !detail) return
-    const request = {
-      ids: detail.scope === "subtree" ? subtreeIds(item) : [item.id],
-      state: detail.next,
-    }
-    onStateChange?.(event, { ...request, next: applyOpenRequest(openIds, request), prev: openIds, scope: detail.scope })
-    if (controlled || event.defaultPrevented) return
-    // Applied to the latest state, so a second request before the render lands keeps the first.
-    setInternalOpen(open => applyOpenRequest(open, request))
+    onitemstatechange: (e: ElementEvent<ATreeItemStateChangeDetail>) => {
+      const { event, detail, isOwn } = nativeStateChange(e)
+      const item = detail && byId.get(detail.id)
+      if (!isOwn || !detail || !item || item.children === undefined) return
+      requestOpen(event, {
+        ids: detail.scope === "subtree" ? subtreeIds(item) : [item.id],
+        state: detail.next,
+        scope: detail.scope,
+      })
+    },
+    onitemactivate: (e: ElementEvent<{ id: string }>) => {
+      const { event, detail, isOwn } = nativeStateChange(e)
+      const item = detail && byId.get(detail.id)
+      if (isOwn && item && item.children === undefined) item.onClick?.(event)
+    },
   }
 
   const indicatorNodes = (item: TreeItem, state: TreeItemState, expandable: boolean) => {
@@ -324,12 +319,8 @@ export const Tree = ({
       : null
     const marks = indicatorNodes(item, state, expandable)
     return (
-      <TreeItemElement
+      <a-tree-item
         key={item.id}
-        onstatechange={expandable ? requestState(item) : undefined}
-        onactivate={!expandable && item.onClick
-          ? (e: ElementEvent<undefined>) => item.onClick?.(nativeStateChange(e).event)
-          : undefined}
         {...itemAttrs}
         role="treeitem"
         item-id={item.id}
@@ -350,15 +341,17 @@ export const Tree = ({
         {isOpen && item.children!.length
           ? <a-tree-group role="group">{item.children!.map((child, i) => renderItem(child, depth + 1, `${path}-${i}`))}</a-tree-group>
           : null}
-      </TreeItemElement>
+      </a-tree-item>
     )
   }
 
   const tree = (
     <a-tree
       role="tree"
-      data-focus={focusSignal !== initialFocus ? focusSignal : undefined}
-      data-reveal={revealSignal}
+      // The element skips the values it starts with, so the first render never
+      // focuses or scrolls; each later change does.
+      data-focus={focusRequest && `${focusRequest.id}#${focusRequest.n}`}
+      data-reveal={current === undefined ? undefined : `${current}#0`}
       {...events}
       class={className}
       style={style}

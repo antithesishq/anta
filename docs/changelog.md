@@ -9,6 +9,10 @@ changes are not listed.
 
 - [Icon](/icon/) has a `sun-moon` shape for system color mode.
 
+### Changed
+
+- The Antithesis theme gives tables from `@antadesign/table` square corners (1px).
+
 ### Breaking
 
 - React consumers require React 19 for native custom-element event subscriptions.

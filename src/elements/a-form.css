@@ -20,11 +20,15 @@
 
     /* `--_form-fits` is far above zero while a label and field fit side by
        side and far below zero when they do not. Its percentage resolves
-       against the box of the property that reads it. The added 1px makes an
-       exact fit count as fitting. `--_form-indent` is where the field column
-       starts: the label width plus the gap, or zero when labels are above. */
+       against the box of the property that reads it. The added 0.995px makes
+       an exact fit count as fitting and keeps the switch point off any width a
+       browser lays out, which step by 1/64px or 1/60px. At a width where the
+       sum is zero, the label width, the gap, and the indent would disagree.
+       The factor is large enough that one such step reaches either extreme.
+       `--_form-indent` is where the field column starts: the label width plus
+       the gap, or zero when labels are above. */
     --_form-side: calc(var(--_form-label-width) + var(--_form-label-gap));
-    --_form-fits: calc((100% - var(--_form-side) - var(--_form-field-min) + 1px) * 9999);
+    --_form-fits: calc((100% - var(--_form-side) - var(--_form-field-min) + 0.995px) * 999999);
     --_form-indent: clamp(0px, var(--_form-fits), var(--_form-side));
 
     /* At most `--form-columns` columns, and fewer when a column would be

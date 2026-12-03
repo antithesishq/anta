@@ -54,13 +54,15 @@ for (const engine of engines) {
   test.fast(`${engine.name()}: label, field, and hint agree on both sides of the wrap threshold`, async t => {
     const { page } = await fixture(t, engine, `<form data-anta id="form">${input('name', 'Name', { hint: 'A hint.' })}</form>`)
     // 140 label + 12 gap + 200 field = 352. The layout allows 1px under that,
-    // so the samples sit on either side of 351.
-    for (const [width, beside] of [[340, false], [350.5, false], [351.2, true], [351.6, true], [352, true], [352.4, true], [400, true]]) {
+    // so the label moves beside the field just above 351. At 351 itself it is above.
+    for (const [width, beside] of [[340, false], [350.5, false], [350.99, false], [351, false], [351.02, true], [351.2, true], [351.6, true], [352, true], [352.4, true], [400, true]]) {
       await page.locator('#form').evaluate((form, width) => { form.style.width = `${width}px` }, width)
       const [row] = await measure(page, '#form')
       assert.equal(row.field.y < 1, beside, `field at ${width}px`)
       assert.equal(row.label.width < 200, beside, `label at ${width}px`)
       assert.equal(row.hint.x > 100, beside, `hint at ${width}px`)
+      near(row.field.x, beside ? 152 : 0, `field start at ${width}px`)
+      near(row.label.width, beside ? 140 : row.host.width, `label width at ${width}px`)
       assert.ok(row.field.width >= 199, `field collapsed at ${width}px`)
     }
   })

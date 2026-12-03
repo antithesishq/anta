@@ -319,7 +319,8 @@ jobs:
           changed=$(git diff --name-only "$TEST_BASE_SHA"...HEAD -- \
             'src/elements/a-form*' \
             'src/elements/a-input*' 'src/elements/a-button.*' 'src/elements/a-box.*' 'src/elements/a-select*' 'src/elements/a-menu*' \
-            src/components/{Form,Input,Button,Box,Select,InputAutocomplete,InputDate,InputTime}.tsx \
+            'src/elements/a-checkbox.*' \
+            src/components/{Form,Input,Button,Box,Checkbox,Select,InputAutocomplete,InputDate,InputTime}.tsx \
             'src/components/select-*' src/components/Select.css \
             src/{jsx-runtime,native-event-props,input-events,anta_helpers,button-content,element-base,general_types,index,bundle}.ts \
             src/elements/{index,key-activation,shadow-aria,input-focus-modality,input-trailing-actions}.ts \

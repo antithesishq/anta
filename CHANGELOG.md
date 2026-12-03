@@ -10,6 +10,15 @@ changes are not listed.
 - [Form](/form/) aligns labels and fields in a native form and stacks them in narrow containers. See the patterns for [a submit hotkey](/form/#submit-hotkey) and [sticky actions](/form/#actions).
 - [Icon](/icon/) has a `sun-moon` shape for system color mode.
 
+### Changed
+
+- The Antithesis theme gives tables from `@antadesign/table` square corners (1px).
+
+### Breaking
+
+- React consumers require React 19 for native custom-element event subscriptions.
+  See [installation guidance](/install/#installation).
+
 ### Fixed
 
 - [Switch](/switch/#label-and-hint) takes up only the track width when rendered without a label or hint.

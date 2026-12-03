@@ -122,6 +122,43 @@ test('a mouse wheel notch glides to the full distance instead of jumping', async
   assert.ok(Math.abs(total - 100) < 1, `glided ${total}px, the wheel asked for 100`)
 })
 
+test('a horizontal wheel notch and Shift + a wheel notch glide across too', async t => {
+  const page = await pageFor(t, { wide: true })
+  const scrollX = () => shadow(page, '.viewport', `parseFloat(el.style.getPropertyValue('--virtual-scroll-x')) || 0`)
+  await page.mouse.move(300, 300)
+  await page.mouse.wheel(300, 0)
+  await page.evaluate(() => window.frames(1))
+  const early = await scrollX()
+  assert.ok(early > 0 && early < 100, `moved ${early}px by the first frame, of 100`)
+  await settle(page, 300)
+  assert.ok(Math.abs(await scrollX() - 100) < 1, `glided ${await scrollX()}px, the wheel asked for 100`)
+  await page.keyboard.down('Shift')
+  await page.mouse.wheel(0, 300)
+  await page.keyboard.up('Shift')
+  await page.evaluate(() => window.frames(1))
+  const shifted = await scrollX() - 100
+  assert.ok(shifted > 0 && shifted < 100, `Shift + wheel moved ${shifted}px by the first frame, of 100`)
+  await settle(page, 300)
+  assert.ok(Math.abs(await scrollX() - 200) < 1, `glided to ${await scrollX()}px, the wheels asked for 200`)
+})
+
+test('an arrow key takes over from a horizontal glide, and a vertical scroll leaves it running', async t => {
+  const page = await pageFor(t, { wide: true })
+  const scrollX = () => shadow(page, '.viewport', `parseFloat(el.style.getPropertyValue('--virtual-scroll-x')) || 0`)
+  await page.mouse.move(300, 300)
+  await page.mouse.click(300, 300)
+  await page.mouse.wheel(600, 0)
+  await page.keyboard.press('ArrowDown')
+  await settle(page, 300)
+  assert.ok(Math.abs(await scrollX() - 200) < 1, `a vertical key left the glide at ${await scrollX()}px, of 200`)
+  await page.mouse.wheel(600, 0)
+  await page.keyboard.press('ArrowLeft')
+  await settle(page, 300)
+  // The wheel asked for another 200px; the key stops the glide short of it and steps 60px back.
+  const x = await scrollX()
+  assert.ok(x < 340, `moved to ${x}px after the key press`)
+})
+
 test('a key press takes over from a gliding wheel', async t => {
   const page = await pageFor(t)
   await page.mouse.move(300, 300)

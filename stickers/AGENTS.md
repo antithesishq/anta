@@ -29,7 +29,7 @@ The JSX runtime is anta's (`jsxImportSource: "@antadesign/anta"`).
 `@antadesign/anta` is a **peer dependency** (`>=0.3.31`) so stickers uses the
 compatible Anta version already installed by the consumer; the matching
 `workspace:*` dev dependency links the local package for builds. `lottie-web`
-is this package's own dependency; `react` is also a peer.
+is this package's own dependency; React 19 is also a peer.
 
 ## Build & dev
 

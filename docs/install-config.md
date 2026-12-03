@@ -2,6 +2,10 @@
 
 ## Installation
 
+React apps require React 19. Anta uses its native custom-element event support
+to connect field changes and component callbacks. Preact apps use
+`preact/compat`; custom JSX runtimes use `configure()`.
+
 ```sh
 npm install @antadesign/anta   # or pnpm / bun
 ```
@@ -278,7 +282,7 @@ workaround does not delay worker subscriptions or require access to UI-thread DO
 
 ### React
 
-Client-rendered React apps need no `configure()` call. Load the JavaScript and CSS
+Client-rendered React 19 apps need no `configure()` call. Load the JavaScript and CSS
 entries for your chosen import strategy before rendering. If your app hydrates
 server-rendered HTML, enable [browser hydration](#browser-hydration).
 
@@ -483,7 +487,7 @@ declare global {
 }
 ```
 
-With `@types/react` 18+ and `jsx: "react-jsx"`, JSX is module-scoped. Extend
+With `@types/react` 19 and `jsx: "react-jsx"`, JSX is module-scoped. Extend
 the `react` module instead:
 
 ```ts

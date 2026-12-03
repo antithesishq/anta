@@ -110,7 +110,6 @@ const SHADOW_STYLE = `
     left: 0;
     width: max(100%, var(--_cw, 0px));
     overflow-wrap: anywhere;
-    transform: translate(calc(-1 * var(--virtual-scroll-x, 0px)), var(--_y, 0px));
   }
   slot[name="empty"] {
     display: none;
@@ -148,22 +147,31 @@ const SHADOW_STYLE = `
     touch-action: none;
     user-select: none;
   }
+  /* The vertical bar starts below the header slot; the corner above it belongs to the header. */
   .bar.v {
-    top: 1px;
-    right: 1px;
-    bottom: 1px;
+    top: calc(var(--_hh, 0px) + var(--virtual-scroll-bar-inset, 1px));
+    right: var(--virtual-scroll-bar-inset, 1px);
+    bottom: var(--virtual-scroll-bar-inset, 1px);
     width: var(--_sb, 16px);
     flex-direction: column;
     border-top-right-radius: var(--virtual-scroll-radius);
     border-bottom-right-radius: var(--virtual-scroll-radius);
   }
-  /* Both bars sit 1px inside the edges, where the host's outline is drawn. */
+  /* Both bars sit inside the edges, where the host's outline is drawn. */
   .bar.h {
-    left: 1px;
-    right: calc(var(--_vbar, 0px) + 1px);
-    bottom: 1px;
+    left: var(--virtual-scroll-bar-inset, 1px);
+    right: calc(var(--_vbar, 0px) + var(--virtual-scroll-bar-inset, 1px));
+    bottom: var(--virtual-scroll-bar-inset, 1px);
     height: var(--_sb, 16px);
     flex-direction: row;
+  }
+  .corner {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: var(--_vbar, 0px);
+    height: var(--_hh, 0px);
+    box-sizing: border-box;
   }
   .bar[hidden] {
     display: none;
@@ -359,11 +367,17 @@ function hintContent(doc: Document, vertical: boolean): HTMLElement {
  * Custom properties, set on the host:
  * - `--virtual-scroll-thumb`, `--virtual-scroll-thumb-hover`, `--virtual-scroll-thumb-active`: thumb colors.
  * - `--virtual-scroll-bar-bg`: scrollbar background.
+ * - `--virtual-scroll-bar-inset`: the scrollbars' distance from the host's edges, `1px` by default to clear its
+ *   outline; `0px` when a container draws the border instead.
  * - `--virtual-scroll-mark-bg`, `--virtual-scroll-secondary-mark-bg`: mark colors.
  * - `--virtual-scroll-placeholder-line`: placeholder lines for rows not mounted yet; `transparent` hides them.
  * - `--virtual-scroll-x` (read only): the horizontal offset, inherited by rows and the `header` slot.
+ * - `--virtual-scroll-max-x` (read only): the largest horizontal offset, for cells pinned to the right edge.
+ * - `--virtual-scroll-thumb-start-x`, `--virtual-scroll-thumb-end-x` (read only): the horizontal thumb's distance from
+ *   the start and end of its track, `0px` without a horizontal scrollbar. Inherited like `--virtual-scroll-x`.
  *
- * Parts: `viewport`, `header`, `rows`, `empty`, `scrollbar` (vertical), and `scrollbar-x` (horizontal).
+ * Parts: `viewport`, `header`, `rows`, `empty`, `scrollbar` (vertical), `scrollbar-x` (horizontal), and
+ * `header-corner`, the empty corner beside the header and above the vertical scrollbar, which starts below the header.
  */
 export class AVirtualScrollElement extends HTMLElementBase {
   static observedAttributes = OBSERVED
@@ -398,6 +412,7 @@ export class AVirtualScrollElement extends HTMLElementBase {
   #rowsWidth = 0
   #rowsHeight = 0
   #hostHeight = 0
+  #corner: HTMLElement
   #vbarLength = 0
   #hbarLength = 0
   #headerHeight = 0
@@ -405,6 +420,7 @@ export class AVirtualScrollElement extends HTMLElementBase {
   #range: VirtualScrollRange | undefined
   #frame: number | undefined
   #wheelRemaining = 0
+  #wheelRemainingX = 0
   #wheelFrame: number | undefined
   #wheelTime = 0
   #wheelGliding = false
@@ -477,6 +493,7 @@ export class AVirtualScrollElement extends HTMLElementBase {
     this.#hThumb = div('thumb')
     this.#hThumb.append(div('thumb-fill'))
     this.#hbar.append(this.#hTrackStart, hTrackEnd, this.#hThumb)
+    this.#corner = capture('corner', 'header-corner')
 
     // Hints sit on each track and thumb, as in the original scrollbar: tracks wait longer than the thumb.
     for (const [parent, vertical, delay] of [
@@ -490,11 +507,11 @@ export class AVirtualScrollElement extends HTMLElementBase {
       this.#hints.push([parent, tooltip])
     }
 
-    shadow.append(style, this.#sizer, this.#viewport, this.#vbar, this.#hbar, div('ring'))
+    shadow.append(style, this.#sizer, this.#viewport, this.#corner, this.#vbar, this.#hbar, div('ring'))
 
     this.#rowsSlot.addEventListener('slotchange', () => this.#onSlotChange())
     // The scrollbars take the same wheel input as the rows, so the page never scrolls under them.
-    for (const surface of [this.#viewport, this.#vbar, this.#hbar]) {
+    for (const surface of [this.#viewport, this.#corner, this.#vbar, this.#hbar]) {
       surface.addEventListener('wheelinput', event => this.#onWheel((event as CustomEvent<CaptureWheelInput>).detail))
       surface.addEventListener('wheel', event => this.#onShiftWheel(event), { passive: false })
     }
@@ -626,9 +643,9 @@ export class AVirtualScrollElement extends HTMLElementBase {
   }
 
   // Thumb geometry runs on the bar's full length. Before the bars are measured, their
-  // CSS insets give the length: the vertical bar is inset 1px at each end.
+  // CSS insets give the length: the vertical bar runs beside the rows, inset 1px at each end by default.
   #verticalTrack(config: VirtualScrollConfig): number {
-    return this.#vbarLength || config.heightPx + this.#headerHeight - 2
+    return this.#vbarLength || config.heightPx - 2
   }
 
   #horizontalTrack(config: VirtualScrollConfig): number {
@@ -814,7 +831,11 @@ export class AVirtualScrollElement extends HTMLElementBase {
     style.setProperty('--_min', `${config.itemMinHeight}px`)
     style.setProperty('--_cw', `${this.#optionalNumber('content-width') ?? 0}px`)
     style.setProperty('--virtual-scroll-x', `${state.scrollX}px`)
+    style.setProperty('--virtual-scroll-max-x', `${maxScrollX(config)}px`)
     this.#vbar.style.setProperty('--_sb', `${config.scrollbarWidth}px`)
+    this.#vbar.style.setProperty('--_hh', `${this.#headerHeight}px`)
+    this.#corner.style.setProperty('--_hh', `${this.#headerHeight}px`)
+    this.#corner.style.setProperty('--_vbar', `${vbar}px`)
     this.#hbar.style.setProperty('--_sb', `${config.scrollbarWidth}px`)
     this.#hbar.style.setProperty('--_vbar', `${vbar}px`)
 
@@ -825,17 +846,19 @@ export class AVirtualScrollElement extends HTMLElementBase {
 
   /** Positions the mounted rows for `state`, with placeholder stripes where rows are not mounted. */
   #placeRows(state: VirtualScrollState, config: VirtualScrollConfig, viewport: number) {
-    const style = this.#viewport.style
+    // The offset goes on the slot's own transform, which rows do not inherit. As a custom property on any of their
+    // ancestors it would restyle every row and cell on every scroll frame.
+    const place = (y: string) => { this.#rowsSlot.style.transform = `translate(calc(-1 * var(--virtual-scroll-x, 0px)), ${y})` }
     let renderedHeight = 0
     for (let i = this.#renderedStart; i < this.#renderedEnd; i++) renderedHeight += this.#rowHeights(config).get(i) || config.itemMinHeight
     const hasRows = this.#renderedEnd > this.#renderedStart
     let top: number
     if (isBottomAligned(state)) {
       top = viewport - renderedHeight
-      style.setProperty('--_y', `calc(${viewport}px - 100%)`)
+      place(`calc(${viewport}px - 100%)`)
     } else {
       top = hasRows ? rowsOffset(state, config, this.#rowHeights(config), this.#renderedStart) : 0
-      style.setProperty('--_y', `${top}px`)
+      place(`${top}px`)
     }
     // Stripes mark rows that exist but have not been mounted yet, e.g. while a worker catches up.
     const bottom = top + renderedHeight
@@ -906,19 +929,28 @@ export class AVirtualScrollElement extends HTMLElementBase {
     }
     const showH = showHorizontalScrollbar(config) && config.count > 0
     this.#hbar.hidden = !showH
+    let thumbStart = 0
+    let thumbEnd = 0
     if (showH) {
-      const thumb = horizontalThumb(state, config, this.#horizontalTrack(config))
+      const track = this.#horizontalTrack(config)
+      const thumb = horizontalThumb(state, config, track)
       this.#hTrackStart.style.width = `${thumb.left + config.scrollbarWidth / 2}px`
       this.#hThumb.style.left = `${thumb.left}px`
       this.#hThumb.style.width = `${thumb.width}px`
       this.#hThumb.style.minWidth = `${config.scrollbarWidth}px`
+      thumbStart = thumb.left
+      thumbEnd = Math.max(0, track - thumb.left - thumb.width)
     }
+    this.#viewport.style.setProperty('--virtual-scroll-thumb-start-x', `${thumbStart}px`)
+    this.#viewport.style.setProperty('--virtual-scroll-thumb-end-x', `${thumbEnd}px`)
   }
 
   #setState(name: string, on: boolean) {
     const states = this.#internals?.states
     if (!states) return
     try {
+      // Chromium restyles on every add or delete, even one that changes nothing, and this runs every frame.
+      if (states.has(name) === on) return
       if (on) states.add(name)
       else states.delete(name)
     } catch {
@@ -948,7 +980,7 @@ export class AVirtualScrollElement extends HTMLElementBase {
       if (value === null) surface.removeAttribute(name)
       else surface.setAttribute(name, value)
     }
-    for (const surface of [this.#viewport, this.#vbar, this.#hbar]) {
+    for (const surface of [this.#viewport, this.#corner, this.#vbar, this.#hbar]) {
       set(surface, 'wheel-capture', directions || null)
       set(surface, 'wheel-activation', activation)
     }
@@ -1066,6 +1098,7 @@ export class AVirtualScrollElement extends HTMLElementBase {
     const xKey = `${targetLeft}:${targetWidth}:${insetStart ?? 0}:${insetEnd ?? 0}`
     if (xKey === reveal.xKey && !layoutChanged) return
     reveal.xKey = xKey
+    this.#stopWheelGlide('x')
     this.#state = revealX(this.#state, config, { left: targetLeft, width: targetWidth, insetStart, insetEnd })
   }
 
@@ -1074,8 +1107,8 @@ export class AVirtualScrollElement extends HTMLElementBase {
   }
 
   #update(next: VirtualScrollState, vertical = true) {
-    // Any other vertical scroll takes over from a gliding wheel.
-    if (vertical && !this.#wheelGliding) this.#stopWheelGlide()
+    // Any other scroll takes over from a gliding wheel on the same axis.
+    if (!this.#wheelGliding) this.#stopWheelGlide(vertical ? 'y' : 'x')
     if (!this.#state || next === this.#state) return
     if (vertical && (next.anchorIndex !== this.#state.anchorIndex || next.deltaPixels !== this.#state.deltaPixels)) this.#userScrolled()
     this.#state = next
@@ -1105,23 +1138,32 @@ export class AVirtualScrollElement extends HTMLElementBase {
     const dx = e.deltaX * scale
     this.#markScrolling()
     if (dy !== 0 && !state.small) {
-      if (this.#glides(e)) this.#glideWheel(dy)
+      if (this.#glides(e.deltaMode, e.deltaY)) this.#glideWheel(dy, 0)
       else this.#update(scrollByPixels(state, dy))
     }
-    if (dx !== 0 && showHorizontalScrollbar(config)) this.#update(scrollXBy(this.#state!, config, dx), false)
+    if (dx !== 0 && showHorizontalScrollbar(config)) {
+      if (this.#glides(e.deltaMode, e.deltaX)) this.#glideWheel(0, dx)
+      else this.#update(scrollXBy(this.#state!, config, dx), false)
+    }
   }
 
   /** Mouse wheels glide; trackpads and macOS, whose wheels already carry momentum, move at once. */
-  #glides(e: { deltaMode: number, deltaY: number }): boolean {
+  #glides(deltaMode: number, delta: number): boolean {
     if (this.view.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return false
-    if (e.deltaMode !== 0) return true
-    return !IS_MAC && Math.abs(e.deltaY) >= WHEEL_NOTCH_PX
+    if (deltaMode !== 0) return true
+    return !IS_MAC && Math.abs(delta) >= WHEEL_NOTCH_PX
   }
 
-  #glideWheel(dy: number) {
+  #glideWheel(dy: number, dx: number) {
     // A notch against the current glide reverses it rather than finishing the old one first.
-    if (Math.sign(dy) !== Math.sign(this.#wheelRemaining)) this.#wheelRemaining = 0
-    this.#wheelRemaining += dy
+    if (dy !== 0) {
+      if (Math.sign(dy) !== Math.sign(this.#wheelRemaining)) this.#wheelRemaining = 0
+      this.#wheelRemaining += dy
+    }
+    if (dx !== 0) {
+      if (Math.sign(dx) !== Math.sign(this.#wheelRemainingX)) this.#wheelRemainingX = 0
+      this.#wheelRemainingX += dx
+    }
     if (this.#wheelFrame !== undefined) return
     // The first share moves on this frame, so a notch never waits for the next one.
     this.#wheelTime = this.view.performance.now()
@@ -1131,18 +1173,32 @@ export class AVirtualScrollElement extends HTMLElementBase {
   #stepWheelGlide(elapsed: number) {
     const state = this.#state
     if (!state || !this.isConnected) return this.#stopWheelGlide()
-    let step = this.#wheelRemaining * (1 - Math.exp(-elapsed / WHEEL_GLIDE_MS))
+    const share = 1 - Math.exp(-elapsed / WHEEL_GLIDE_MS)
     // Finish once less than a pixel is left, rather than creeping through an invisible tail.
-    if (Math.abs(this.#wheelRemaining - step) < 1) step = this.#wheelRemaining
-    const next = scrollByPixels(state, step)
-    // At either edge the position stops moving; drop the rest instead of pushing into it.
-    if (!moved(state, next)) return this.#stopWheelGlide()
-    this.#wheelGliding = true
-    this.#update(next)
-    this.#wheelGliding = false
-    this.#markScrolling()
-    this.#wheelRemaining -= step
-    if (this.#wheelRemaining === 0) return this.#stopWheelGlide()
+    const stepOf = (remaining: number) => Math.abs(remaining - remaining * share) < 1 ? remaining : remaining * share
+    const dy = stepOf(this.#wheelRemaining)
+    const dx = stepOf(this.#wheelRemainingX)
+    let next = state
+    if (dy !== 0) {
+      const after = scrollByPixels(next, dy)
+      // At either edge the position stops moving; drop the rest instead of pushing into it.
+      if (after.anchorIndex === next.anchorIndex && after.deltaPixels === next.deltaPixels) this.#wheelRemaining = 0
+      else this.#wheelRemaining -= dy
+      next = after
+    }
+    if (dx !== 0) {
+      const after = scrollXBy(next, this.#config(), dx)
+      if (after.scrollX === next.scrollX) this.#wheelRemainingX = 0
+      else this.#wheelRemainingX -= dx
+      next = after
+    }
+    if (moved(state, next)) {
+      this.#wheelGliding = true
+      this.#update(next, next.anchorIndex !== state.anchorIndex || next.deltaPixels !== state.deltaPixels)
+      this.#wheelGliding = false
+      this.#markScrolling()
+    }
+    if (this.#wheelRemaining === 0 && this.#wheelRemainingX === 0) return this.#stopWheelGlide()
     this.#wheelFrame = this.view.requestAnimationFrame(now => {
       this.#wheelFrame = undefined
       // A frame's timestamp can precede the wheel event that started the glide; clamp to sane frame times.
@@ -1158,8 +1214,10 @@ export class AVirtualScrollElement extends HTMLElementBase {
     })
   }
 
-  #stopWheelGlide() {
-    this.#wheelRemaining = 0
+  #stopWheelGlide(axis?: 'x' | 'y') {
+    if (axis !== 'x') this.#wheelRemaining = 0
+    if (axis !== 'y') this.#wheelRemainingX = 0
+    if (this.#wheelRemaining !== 0 || this.#wheelRemainingX !== 0) return
     if (this.#wheelFrame !== undefined) this.view.cancelAnimationFrame(this.#wheelFrame)
     this.#wheelFrame = undefined
   }
@@ -1242,12 +1300,14 @@ export class AVirtualScrollElement extends HTMLElementBase {
     if (!state || event.defaultPrevented || !event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) return
     const config = this.#config()
     if (!showHorizontalScrollbar(config)) return
-    const delta = (event.deltaX || event.deltaY) * this.#wheelScale(event.deltaMode, config)
+    const raw = event.deltaX || event.deltaY
+    const delta = raw * this.#wheelScale(event.deltaMode, config)
     const next = scrollXBy(state, config, delta)
     if (!moved(state, next)) return
     event.preventDefault()
     this.#markScrolling()
-    this.#update(next, false)
+    if (this.#glides(event.deltaMode, raw)) this.#glideWheel(0, delta)
+    else this.#update(next, false)
   }
 
   #wheelScale(deltaMode: number, config: VirtualScrollConfig): number {

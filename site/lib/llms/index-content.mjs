@@ -13,7 +13,7 @@ state and conditional composition.
 Components use an attribute-driven DOM instead of utility-class stacks and
 wrapper elements. Web components never mutate their own attributes, so they
 work with Worker-driven UIs and other reactive renderers. JSX wrappers provide
-the React and Preact integration layer.`
+the React 19 and Preact integration layer.`
 
 function renderLinks(links) {
   return links.map(([title, path]) => `- [${title}](${SITE}${path})`).join('\n')
@@ -30,7 +30,7 @@ export function createLlmsIndex(catalog) {
 
 > Anta is an opinionated design system for building product interfaces. It provides
 > design tokens, declarative web components, and typed JSX wrappers. Use the same
-> components in React, Preact via compat, plain HTML, and custom JSX runtimes via \`configure()\`.
+> components in React 19, Preact via compat, plain HTML, and custom JSX runtimes via \`configure()\`.
 > Published as \`@antadesign/anta\` on npm.
 
 ${llmsGuidance}

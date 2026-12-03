@@ -62,8 +62,9 @@ Star baseline: `main` at `35d696ea0ce` (2026-11-03).
     keeps the fractional row so the view does not jump. Star maps every drag to a rounded row index.
 16. **Mouse wheels glide.** A notched wheel (line or page mode, or a pixel delta of 50px or more outside macOS) moves a
     share of its distance each frame, settling in about 100ms, so a flick reads as one motion instead of a run of jumps.
-    The first share moves on the wheel event's own frame. Trackpads, macOS, and `prefers-reduced-motion` move at once,
-    and any other vertical scroll or a reveal takes over from a glide. Star applies every wheel delta at once.
+    The first share moves on the wheel event's own frame. Horizontal notches (a tilt wheel or Shift + wheel) glide the
+    same way on their own axis. Trackpads, macOS, and `prefers-reduced-motion` move at once, and any other scroll on the
+    same axis or a reveal takes over from a glide. Star applies every wheel delta at once.
 
 ## Display
 
@@ -136,6 +137,10 @@ Star baseline: `main` at `35d696ea0ce` (2026-11-03).
 33. **Row selection and highlighting belong to the consumer.** Star's list owns `selected_sv` (click, Ctrl + click,
     and Shift + click ranges), `highlight_items`, and the `_selected` / `_highlighted` classes. The port renders none
     of it, so selection lives in the table and works the same whether its rows are virtualized or not.
+
+34. **Right-pinned cells need no offset from the renderer.** Rows inherit `--virtual-scroll-max-x` beside
+    `--virtual-scroll-x`, so a right-pinned cell translates by their difference in CSS. Star's table computes each
+    right-pinned cell's `left` from its own width math and `table_scroll_x` on every horizontal scroll.
 
 ## Kept identical on purpose
 

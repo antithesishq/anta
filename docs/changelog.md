@@ -9,6 +9,10 @@ changes are not listed.
 
 - [Icon](/icon/) has a `sun-moon` shape for system color mode.
 
+### Changed
+
+- The Antithesis theme gives tables from `@antadesign/table` square corners (1px).
+
 ### Fixed
 
 - [Switch](/switch/#label-and-hint) takes up only the track width when rendered without a label or hint.

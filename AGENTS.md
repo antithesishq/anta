@@ -1,6 +1,6 @@
 # Anta design system
 
-Anta is a portable UI component library, published as `@antadesign/anta`. It works in React, Preact through `preact/compat`, and custom JSX runtimes through `configure()`.
+Anta is a portable UI component library, published as `@antadesign/anta`. It works in React 19, Preact through `preact/compat`, and custom JSX runtimes through `configure()`.
 
 This pnpm workspace contains six publishable packages and one private site:
 

@@ -17,7 +17,7 @@ compatible `@antadesign/anta` already installed by your app and pulls
 npm install @antadesign/anta @antadesign/stickers
 ```
 
-`@antadesign/anta` and `react` are peer dependencies (or alias `react` →
+`@antadesign/anta` and React 19 are peer dependencies (or alias `react` →
 `preact/compat`). Stickers accepts Anta `>=0.3.31`, so it uses the compatible
 version already selected by your app. As with Anta, **pin exact installed
 versions** rather than floating tags.

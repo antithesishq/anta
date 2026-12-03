@@ -13,6 +13,11 @@ changes are not listed.
 
 - The Antithesis theme gives tables from `@antadesign/table` square corners (1px).
 
+### Breaking
+
+- React consumers require React 19 for native custom-element event subscriptions.
+  See [installation guidance](/install/#installation).
+
 ### Fixed
 
 - [Switch](/switch/#label-and-hint) takes up only the track width when rendered without a label or hint.

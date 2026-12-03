@@ -754,6 +754,8 @@ for (const engine of engines) {
       await expectOpen(true)
       await sidebar.locator('a[href="/text/"]').click()
       await page.waitForURL('https://anta.test/text/')
+      // Astro removes this marker when the view transition finishes.
+      await page.locator('html[data-astro-transition]').waitFor({ state: 'detached' })
       await expectOpen(true)
       assert.equal(await sidebar.evaluate(element => getComputedStyle(element).position), 'sticky')
     }

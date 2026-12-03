@@ -490,8 +490,11 @@ for (const engine of engines) {
     await page.locator('#field').focus();
     await page.keyboard.press('Space')
     assert.equal(await isClosed(page), true)
-    await page.locator('#disabled').evaluate(n => n.click())
-    assert.equal(await isClosed(page), false)
+    const disabled = page.locator('#disabled')
+    await disabled.evaluate(n => n.click())
+    assert.equal(await isClosed(page), true, 'Native click is suppressed on a disabled Button')
+    await disabled.dispatchEvent('click', { bubbles: true, composed: true })
+    assert.equal(await isClosed(page), false, 'A dispatched click on a disabled control is handled by the summary')
     await button(page).evaluate(n => n.click())
     await page.locator('#words').evaluate(n => {const range=document.createRange(); range.selectNodeContents(n); const s=document.getSelection(); s.removeAllRanges(); s.addRange(range)})
     await page.locator('#words').evaluate(n => n.dispatchEvent(new MouseEvent('click',{bubbles:true,composed:true,detail:1})))

@@ -213,7 +213,12 @@ function findForm(el: HTMLElement): HTMLFormElement | null {
   const candidate = formId === null
     ? el.closest("form")
     : el.ownerDocument.getElementById(formId);
-  return candidate?.namespaceURI === "http://www.w3.org/1999/xhtml" && candidate.localName === "form"
+  if (!candidate) return null;
+
+  // A form exposes controls by name and ID, which can shadow its DOM properties.
+  const namespace = Reflect.get(Element.prototype, "namespaceURI", candidate);
+  const localName = Reflect.get(Element.prototype, "localName", candidate);
+  return namespace === "http://www.w3.org/1999/xhtml" && localName === "form"
     ? candidate as HTMLFormElement
     : null;
 }
@@ -244,13 +249,16 @@ function handleClick(e: MouseEvent) {
   const form = findForm(el);
   if (!form) return;
 
+  // Use native methods and getters directly to bypass named form controls.
+  const formPrototype = HTMLFormElement.prototype;
   if (type === "submit") {
     // Detailed submission must obey the same constraints as the native submit.
-    if (!form.noValidate && !form.reportValidity()) return;
+    const noValidate = Reflect.get(formPrototype, "noValidate", form);
+    if (!noValidate && !formPrototype.reportValidity.call(form)) return;
     // requestSubmit() (not submit()) so the form fires its `submit` event and
     // runs constraint validation. Baseline-available on every engine anta
     // targets (it relies on the Popover API elsewhere), so no fallback.
-    form.requestSubmit();
+    formPrototype.requestSubmit.call(form);
     // Richer event so listeners can inspect which button submitted.
     const formData = new FormData(form);
     const values = new Map<string, FormDataEntryValue | FormDataEntryValue[]>();
@@ -259,7 +267,8 @@ function handleClick(e: MouseEvent) {
       if (Array.isArray(previous)) previous.push(value);
       else values.set(name, previous === undefined ? value : [previous, value]);
     }
-    for (const field of Array.from(form.elements)) {
+    const fields: HTMLFormControlsCollection = Reflect.get(formPrototype, "elements", form);
+    for (const field of Array.from(fields)) {
       const name = field.getAttribute("name");
       if (!name || field.matches(":disabled")) continue;
       const arrayValue = Array.isArray((field as Element & { formValue?: unknown }).formValue);
@@ -269,7 +278,8 @@ function handleClick(e: MouseEvent) {
         values.set(name, value === undefined ? [] : Array.isArray(value) ? value : [value]);
       }
     }
-    form.dispatchEvent(
+    EventTarget.prototype.dispatchEvent.call(
+      form,
       new CustomEvent("submitdetailed", {
         bubbles: true,
         cancelable: true,
@@ -285,7 +295,7 @@ function handleClick(e: MouseEvent) {
       }),
     );
   } else if (type === "reset") {
-    form.reset();
+    formPrototype.reset.call(form);
   }
 }
 

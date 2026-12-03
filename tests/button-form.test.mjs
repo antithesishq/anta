@@ -117,6 +117,50 @@ test('Button uses only HTML forms for explicit and ancestor targets', async t =>
   assert.deepEqual(result, { invalidSubmits: 0, submits: 2, resetValue: 'original' })
 })
 
+test('Button submits and resets forms when control names shadow native form properties', async t => {
+  const page = await browser.newPage()
+  t.after(() => page.close())
+  await page.addScriptTag({ content: script })
+  const results = await page.evaluate(() => {
+    const properties = ['localName', 'namespaceURI', 'noValidate', 'reportValidity', 'requestSubmit',
+      'elements', 'dispatchEvent', 'reset']
+    return properties.map((property, index) => {
+      document.body.innerHTML = `
+        <form id="checkout">
+          <input ${index % 2 ? 'id' : 'name'}="${property}" value="" required>
+          <select multiple name="choices"><option>First</option></select>
+          <a-button type="submit" id="inside">Save</a-button>
+        </form>
+        <a-button type="submit" form="checkout" id="outside">Save externally</a-button>
+        <a-button type="reset" form="checkout" id="reset-button">Reset</a-button>
+      `
+      const form = document.querySelector('form')
+      const input = document.querySelector('input')
+      const events = []
+      form.addEventListener('submit', event => { event.preventDefault(); events.push('submit') })
+      form.addEventListener('submitdetailed', event => {
+        events.push([event.detail.submitter.attrs.id, event.detail.formData.choices])
+      })
+      form.addEventListener('reset', () => events.push('reset'))
+      document.getElementById('inside').click()
+      const invalidEvents = events.splice(0)
+      input.value = 'changed'
+      document.getElementById('inside').click()
+      document.getElementById('outside').click()
+      document.getElementById('reset-button').click()
+      return { property, shadowed: form[property] === input, invalidEvents, events, value: input.value }
+    })
+  })
+  for (const { property, ...result } of results) {
+    assert.deepEqual(result, {
+      shadowed: true,
+      invalidEvents: [],
+      events: ['submit', ['inside', []], 'submit', ['outside', []], 'reset'],
+      value: '',
+    }, property)
+  }
+})
+
 test('Button retains array-valued field shapes with zero, one, and multiple entries',async t=>{
   const page=await browser.newPage();t.after(()=>page.close())
   await page.setContent(`<form id="values"><input name="single" value="one"><select multiple name="native"><option value="a" selected>A</option><option value="b">B</option></select><fieldset><a-input button name="custom" form-value='["first"]'></a-input></fieldset><a-button type="submit"></a-button></form><a-input form="values" name="external" form-value='[]'></a-input>`)

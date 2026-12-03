@@ -250,7 +250,7 @@
       }
     }
 
-    &[disabled] {
+    &:is([disabled], :disabled) {
       pointer-events: none;
       cursor: not-allowed;
 
@@ -491,7 +491,7 @@
       }
     }
 
-    &[disabled] {
+    &:is([disabled], :disabled) {
       background-color: var(--bg-secondary-disabled);
       color: var(--fg-disabled);
       &[priority="primary"] {
@@ -600,7 +600,7 @@
       a[role="button"][data-anta],
       button[data-anta],
       input[data-anta]:is([type="reset"], [type="submit"])
-    )[disabled] {
+    ):is([disabled], :disabled) {
       --anta-forced-foreground: GrayText;
 
       color: GrayText;

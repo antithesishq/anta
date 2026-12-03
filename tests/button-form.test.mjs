@@ -6,7 +6,7 @@ import { build } from 'esbuild'
 
 const requireSite = createRequire(new URL('../site/package.json', import.meta.url))
 const { chromium } = requireSite('playwright')
-let browser, script
+let browser, script, styles
 
 before(async () => {
   const result = await build({
@@ -18,6 +18,7 @@ before(async () => {
     target: 'es2022',
   })
   script = result.outputFiles.find(file => file.path.endsWith('.js')).text
+  styles = result.outputFiles.find(file => file.path.endsWith('.css')).text
   browser = await chromium.launch({ headless: true, channel: process.env.CAPTURE_TEST_BROWSER_CHANNEL || undefined })
 })
 
@@ -75,13 +76,13 @@ test('Button uses only HTML forms for explicit and ancestor targets', async t =>
   await page.setContent(`
     <form id="valid">
       <input name="field" value="original">
-      <a-button id="implicit" type="submit"></a-button>
+      <a-button id="requestSubmit" type="submit"></a-button>
       <a-button id="empty" type="submit" form=""></a-button>
     </form>
     <div id="wrong"></div>
     <a-button id="nonform" type="submit" form="wrong"></a-button>
     <a-button id="missing" type="submit" form="absent"></a-button>
-    <a-button id="external" type="submit" form="valid"></a-button>
+    <a-button id="elements" type="submit" form="valid"></a-button>
     <a-button id="reset" type="reset" form="valid"></a-button>
   `)
   await page.addScriptTag({ content: script })
@@ -105,8 +106,8 @@ test('Button uses only HTML forms for explicit and ancestor targets', async t =>
     svgChild.click()
     svgSubmit.click()
     const invalidSubmits = submits
-    document.getElementById('external').click()
-    document.getElementById('implicit').click()
+    document.getElementById('elements').click()
+    document.getElementById('requestSubmit').click()
     input.value = 'changed'
     document.getElementById('reset').click()
     return { invalidSubmits, submits, resetValue: input.value }
@@ -163,4 +164,67 @@ test('Button blocks native and detailed submission for invalid fields and respec
     return {invalid,bypass,valid:read()}
   })
   assert.deepEqual(result,{invalid:{submits:0,details:0},bypass:{submits:1,details:1},valid:{submits:2,details:2}})
+})
+
+test('Button follows fieldset ancestry independently of its form owner', async t => {
+  const page = await browser.newPage()
+  t.after(() => page.close())
+  await page.setContent(`
+    <form id="checkout"></form>
+    <fieldset disabled>
+      <legend><a-button id="legend" tabindex="0" type="submit" form="checkout">Legend action</a-button></legend>
+      <a-button id="save" tabindex="0" type="submit" form="checkout">Save</a-button>
+      <a-button id="explicit" tabindex="0" disabled>Disabled action</a-button>
+    </fieldset>
+    <a-button id="outside" tabindex="0" type="submit" form="checkout">Outside action</a-button>
+  `)
+  await page.addScriptTag({ content: script })
+  await page.addStyleTag({ content: styles })
+  await page.evaluate(() => {
+    window.submits = 0
+    document.querySelector('form').addEventListener('submit', event => {
+      event.preventDefault()
+      window.submits++
+    })
+  })
+
+  const save = page.locator('#save')
+  const active = () => page.evaluate(() => document.activeElement.id)
+  const submits = () => page.evaluate(() => window.submits)
+  const pointerEvents = () => save.evaluate(element => getComputedStyle(element).pointerEvents)
+
+  assert.equal(await pointerEvents(), 'none')
+  await page.locator('#legend').focus()
+  assert.equal(await active(), 'legend')
+  await save.evaluate(element => element.focus())
+  assert.equal(await active(), 'legend')
+  await page.keyboard.press('Tab')
+  assert.equal(await active(), 'outside')
+  await page.mouse.click(...await save.evaluate(element => {
+    const { x, y, width, height } = element.getBoundingClientRect()
+    return [x + width / 2, y + height / 2]
+  }))
+  await save.evaluate(element => {
+    element.click()
+    for (const key of ['Enter', ' ']) {
+      element.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))
+      element.dispatchEvent(new KeyboardEvent('keyup', { key, bubbles: true }))
+    }
+  })
+  assert.equal(await submits(), 0)
+  await page.locator('#legend').click()
+  await page.locator('#outside').click()
+  assert.equal(await submits(), 2)
+
+  await page.locator('fieldset').evaluate(element => { element.disabled = false })
+  assert.equal(await pointerEvents(), 'auto')
+  assert.equal(await save.getAttribute('disabled'), null)
+  assert.equal(await page.locator('#explicit').evaluate(element => element.matches(':disabled')), true)
+  await page.locator('#legend').focus()
+  await page.keyboard.press('Tab')
+  assert.equal(await active(), 'save')
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Space')
+  await save.click()
+  assert.equal(await submits(), 5)
 })

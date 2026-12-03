@@ -27,8 +27,7 @@ function installDocumentHandlers(doc: Document | undefined) {
     keys: ["Enter", " "],
     resolve: (t) =>
       (t as HTMLElement)?.closest?.("a-button") as AButtonElement | null,
-    blocked: (el) =>
-      el.hasAttribute("disabled") || el.hasAttribute("loading"),
+    blocked: isActivationBlocked,
     activate: (el) => el.click(),
   });
   doc.addEventListener("click", handleClick, true);
@@ -95,6 +94,8 @@ function installDocumentHandlers(doc: Document | undefined) {
  *   mid-resolve.
  */
 export class AButtonElement extends HTMLElementBase {
+  static formAssociated = true;
+
   private internals?: ElementInternals;
   private popupAriaSource?: Element;
   #textToggleSource?: Element;
@@ -160,6 +161,10 @@ function findForm(el: HTMLElement): HTMLFormElement | null {
     : null;
 }
 
+function isActivationBlocked(el: AButtonElement) {
+  return el.matches(":disabled") || el.hasAttribute("loading");
+}
+
 function handleClick(e: MouseEvent) {
   const el = (e.target as HTMLElement).closest(
     "a-button",
@@ -167,7 +172,7 @@ function handleClick(e: MouseEvent) {
   if (!el) return;
   // Block activation while disabled / loading — also covers a programmatic
   // `el.click()` that bypasses the CSS pointer-events guard.
-  if (el.hasAttribute("disabled") || el.hasAttribute("loading")) return;
+  if (isActivationBlocked(el)) return;
 
   // Optional bubbling event for analytics / workflow handlers.
   const customEvent = el.getAttribute("data-custom-event");
@@ -182,13 +187,16 @@ function handleClick(e: MouseEvent) {
   const form = findForm(el);
   if (!form) return;
 
+  // Named form controls can shadow form properties, including the Button itself.
+  const formPrototype = HTMLFormElement.prototype;
+
   if (type === "submit") {
     // Detailed submission must obey the same constraints as the native submit.
-    if (!form.noValidate && !form.reportValidity()) return;
+    if (!Reflect.get(formPrototype, "noValidate", form) && !formPrototype.reportValidity.call(form)) return;
     // requestSubmit() (not submit()) so the form fires its `submit` event and
     // runs constraint validation. Baseline-available on every engine anta
     // targets (it relies on the Popover API elsewhere), so no fallback.
-    form.requestSubmit();
+    formPrototype.requestSubmit.call(form);
     // Richer event so listeners can inspect which button submitted.
     const formData = new FormData(form);
     const values = new Map<string, FormDataEntryValue | FormDataEntryValue[]>();
@@ -197,7 +205,8 @@ function handleClick(e: MouseEvent) {
       if (Array.isArray(previous)) previous.push(value);
       else values.set(name, previous === undefined ? value : [previous, value]);
     }
-    for (const field of Array.from(form.elements)) {
+    const fields: HTMLFormControlsCollection = Reflect.get(formPrototype, "elements", form);
+    for (const field of Array.from(fields)) {
       const name = field.getAttribute("name");
       if (!name || field.matches(":disabled")) continue;
       const arrayValue = Array.isArray((field as Element & { formValue?: unknown }).formValue);
@@ -207,7 +216,7 @@ function handleClick(e: MouseEvent) {
         values.set(name, value === undefined ? [] : Array.isArray(value) ? value : [value]);
       }
     }
-    form.dispatchEvent(
+    EventTarget.prototype.dispatchEvent.call(form,
       new CustomEvent("submitdetailed", {
         bubbles: true,
         cancelable: true,
@@ -223,7 +232,7 @@ function handleClick(e: MouseEvent) {
       }),
     );
   } else if (type === "reset") {
-    form.reset();
+    formPrototype.reset.call(form);
   }
 }
 

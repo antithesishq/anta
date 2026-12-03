@@ -20,6 +20,7 @@ changes are not listed.
 
 ### Fixed
 
+- [Button](/button/) follows the disabled state of its enclosing fieldset and honors the first legend exception.
 - [Switch](/switch/#label-and-hint) takes up only the track width when rendered without a label or hint.
 - [Select](/select/) and other button-backed Inputs show the Antithesis focus ring only for keyboard focus.
 - [Slider](/slider/) keeps committed drag values within the current bounds when they change mid-drag.

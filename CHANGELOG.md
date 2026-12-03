@@ -7,6 +7,7 @@ changes are not listed.
 
 ### Added
 
+- [Button](/button/) accepts `native` to render a styled HTML button with native form behavior.
 - [Icon](/icon/) has a `sun-moon` shape for system color mode.
 
 ### Changed
@@ -20,6 +21,8 @@ changes are not listed.
 
 ### Fixed
 
+- [Button](/button/) submits and resets forms even when a field name or ID shadows a built-in form property.
+- [Button](/button/) follows the disabled state of its enclosing fieldset and honors the first legend exception.
 - [Switch](/switch/#label-and-hint) takes up only the track width when rendered without a label or hint.
 - [Select](/select/) and other button-backed Inputs show the Antithesis focus ring only for keyboard focus.
 - [Slider](/slider/) keeps committed drag values within the current bounds when they change mid-drag.

@@ -61,12 +61,7 @@ const hasDescription = description || Astro.slots.has('default')
 
   .name {
     margin: clamp(8px, 4cqi, 16px) 0 0;
-    overflow: hidden;
-    color: var(--text-1);
-    font: 300 clamp(16px, 9cqi, 30px) / 1.2 var(--serif);
-    text-overflow: ellipsis;
-    text-wrap: nowrap;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
   }
 
   .description {
@@ -77,10 +72,6 @@ const hasDescription = description || Astro.slots.has('default')
   }
 
   @container card (width < 163px) {
-    .name {
-      font-size: clamp(12px, 10cqi, 16px);
-    }
-
     .description {
       font-size: clamp(10px, 7.7cqi, var(--font-size-small));
       letter-spacing: normal;

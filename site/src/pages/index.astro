@@ -167,22 +167,8 @@ const team = [
     margin: 0;
   }
 
-  h1,
-  h2,
-  .guide-links a {
-    font-family: var(--serif);
-    font-weight: 300;
-    line-height: 1.12;
-  }
-
   h1 {
     max-width: 14ch;
-    font-size: clamp(36px, 3.2cqi, 48px);
-    text-wrap: balance;
-  }
-
-  h2 {
-    font-size: clamp(26px, 2.4cqi, 36px);
   }
 
   .intro {
@@ -213,7 +199,9 @@ const team = [
     gap: 12px;
     border-bottom: 1px solid color-mix(in oklch, currentColor 25%, transparent);
     color: var(--text-3-brand);
+    font-family: var(--serif);
     font-size: clamp(20px, 1.85cqi, 28px);
+    font-weight: 300;
     line-height: 1.5;
     text-decoration: none;
     transition: color 160ms ease-out, border-bottom-color 160ms ease-out;
@@ -266,11 +254,6 @@ const team = [
     --card-padding: 20px;
     --card-header-nudge: 0px;
     min-block-size: 156px;
-    font-size: clamp(18px, 1.85cqi, 24px);
-  }
-
-  .value > :global(a-card-content) {
-    font-size: inherit;
   }
 
   .value :global(a-card-body) {
@@ -279,11 +262,6 @@ const team = [
     font-size: var(--font-size-medium);
     overflow-wrap: break-word;
     text-wrap: balance;
-  }
-
-  .value h3 {
-    color: var(--text-1);
-    font: 500 1em / 1.2 var(--sans-serif);
   }
 
   .value > :global(a-card-media) {
@@ -381,7 +359,6 @@ const team = [
 
     h1 {
       max-width: none;
-      font-size: clamp(28px, 4cqi, 34px);
     }
 
     .intro {

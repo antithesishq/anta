@@ -1868,8 +1868,11 @@ export function copyText(node: InspectNode, options: Options = {}, limit = COPY_
 
 /**
  * A node as compact JSON, as `JSON.stringify` would write it, or the reason it
- * can't be. Where `JSON.stringify` drops or changes a value, so does this, and
- * `warning` says what changed: symbol keys and properties holding `undefined`,
+ * can't be. Where `JSON.stringify` drops or changes a value, so does this.
+ * `warning` names what changed, short enough for a menu item's hint, such as
+ * `Skips 1 undefined, 1 symbol key; writes 1 Date as ISO text`, and
+ * `warningDetails` has a line for each kind that says why and names its paths,
+ * such as `JSON has no symbol keys, so JSON.stringify skips them: [Symbol("internal")]`. What changes: symbol keys and properties holding `undefined`,
  * a function, or a symbol are skipped, as are an array's named properties;
  * those values in an array, an array's empty slots, `NaN`, `Infinity`, and
  * invalid Dates become `null`; a Date becomes its ISO text. Where
@@ -1879,16 +1882,16 @@ export function copyText(node: InspectNode, options: Options = {}, limit = COPY_
  * such as a getter, and JSON longer than `limit`. Reads only through the node,
  * so getters and Proxy traps stay contained as they do in the Inspector.
  */
-export function jsonText(node: InspectNode, limit = JSON_CHAR_LIMIT): { text: string; warning?: string } | { reason: string } {
+export function jsonText(node: InspectNode, limit = JSON_CHAR_LIMIT): { text: string; warning?: string; warningDetails?: string[] } | { reason: string } {
   let reason: string | undefined
   // JSON writes every copy of a repeated reference, so n nested `[x, x]` pairs
   // are 2^n long. `length` counts the output exactly as it's written, and
   // every value adds at least one character, so the limit also bounds the work.
   let length = 0
-  // What JSON.stringify drops or changes, by path, for the warning.
-  const skipped: string[] = []
-  const nulled: string[] = []
-  const dates: string[] = []
+  // What JSON.stringify drops or changes, by path and kind, for the warning.
+  const skipped: JsonChange[] = []
+  const nulled: JsonChange[] = []
+  const dates: JsonChange[] = []
   const over = () => {
     reason = `Too large to copy as JSON: over ${limit.toLocaleString('en-US')} characters`
     return undefined
@@ -1904,9 +1907,10 @@ export function jsonText(node: InspectNode, limit = JSON_CHAR_LIMIT): { text: st
     return true
   }
   // Values JSON.stringify skips in an object and writes as null in an array.
-  const omitted = (node: InspectNode) => node.kind === 'undefined' || node.kind === 'function' || node.kind === 'symbol'
-  const as_null = (path: string) => {
-    nulled.push(path)
+  const omitted = (node: InspectNode): node is InspectNode & { kind: 'undefined' | 'function' | 'symbol' } =>
+    node.kind === 'undefined' || node.kind === 'function' || node.kind === 'symbol'
+  const as_null = (path: string, kind: JsonChangeKind) => {
+    nulled.push({ path, kind })
     length += 4
     return 'null'
   }
@@ -1925,13 +1929,13 @@ export function jsonText(node: InspectNode, limit = JSON_CHAR_LIMIT): { text: st
       case 'boolean': case 'null': return JSON.stringify(Node.primitive(node))
       case 'number': {
         const value = Node.primitive(node) as number
-        return Number.isFinite(value) ? JSON.stringify(value) : as_null(path)
+        return Number.isFinite(value) ? JSON.stringify(value) : as_null(path, Number.isNaN(value) ? 'NaN' : 'Infinity')
       }
       case 'date': {
         // Through the engine's own toISOString, as Date's toJSON does; an invalid Date is null.
         const iso = guard(() => date_to_iso_string.call(Node.primitive(node)))
-        if (typeof iso !== 'string') return as_null(path)
-        dates.push(path)
+        if (typeof iso !== 'string') return as_null(path, 'invalid Date')
+        dates.push({ path, kind: 'Date' })
         return JSON.stringify(iso)
       }
       case 'array': {
@@ -1939,7 +1943,7 @@ export function jsonText(node: InspectNode, limit = JSON_CHAR_LIMIT): { text: st
         // JSON.stringify writes only the indices; named properties are skipped.
         for (let i = 0, child = extra?.childAt(0); child; child = extra?.childAt(++i)) {
           const key = child.value.path.at(-1)
-          skipped.push(typeof key === 'string' ? key_path(path, key) : path)
+          skipped.push({ path: typeof key === 'string' ? key_path(path, key) : path, kind: 'named array property' })
         }
         const out: string[] = []
         const ok = each(elements, (child, i) => {
@@ -1951,12 +1955,12 @@ export function jsonText(node: InspectNode, limit = JSON_CHAR_LIMIT): { text: st
             const until = next ? (next.value.segments[next.value.segments.length - 1] as { index?: number }).index ?? index + 1 : node.size ?? index + 1
             for (let slot = index; slot < until; slot++) {
               if (slot > index) length += 1
-              out.push(as_null(`${path}[${slot}]`))
+              out.push(as_null(`${path}[${slot}]`, 'empty slot'))
             }
             return length <= limit || over() !== undefined
           }
           if (omitted(child.value)) {
-            out.push(as_null(`${path}[${index}]`))
+            out.push(as_null(`${path}[${index}]`, child.value.kind))
             return true
           }
           const text = write(child.value, `${path}[${index}]`)
@@ -1973,8 +1977,12 @@ export function jsonText(node: InspectNode, limit = JSON_CHAR_LIMIT): { text: st
           const key = child.value.path.at(-1)
           if (child.key === undefined) return fail(KIND_NAMES.inaccessible, path) !== undefined
           // Skipped, as JSON.stringify skips them: symbol keys, and properties it can't write.
-          if (typeof key === 'symbol' || omitted(child.value)) {
-            skipped.push(typeof key === 'symbol' ? `${path}[${tokens_text(symbol_tokens(key))}]` : typeof key === 'string' ? key_path(path, key) : path)
+          if (typeof key === 'symbol') {
+            skipped.push({ path: `${path}[${tokens_text(symbol_tokens(key))}]`, kind: 'symbol key' })
+            return true
+          }
+          if (omitted(child.value)) {
+            skipped.push({ path: typeof key === 'string' ? key_path(path, key) : path, kind: child.value.kind })
             return true
           }
           if (typeof key !== 'string') return fail(KIND_NAMES.inaccessible, path) !== undefined
@@ -1992,24 +2000,86 @@ export function jsonText(node: InspectNode, limit = JSON_CHAR_LIMIT): { text: st
 
   const text = write(node, '')
   if (text === undefined) return { reason: reason! }
-  // Each change names its paths: the first three, then how many more.
-  const change = (paths: string[], what: (count: string, one: boolean) => string) => {
-    if (!paths.length) return undefined
-    const named = paths.filter(path => path !== '')
-    const shown = named.slice(0, 3).join(', ')
-    const rest = named.length - 3
-    const where = !named.length ? '' : ` (${shown}${rest > 0 ? `, and ${rest.toLocaleString('en-US')} more` : ''})`
-    return what(paths.length.toLocaleString('en-US'), paths.length === 1) + where
+  // The warning names what changed, by kind; each line of its details says why
+  // JSON.stringify changed it, then where: the first ten paths, then how many more.
+  const capital = (text: string) => text[0].toUpperCase() + text.slice(1)
+  const count = (n: number) => n.toLocaleString('en-US')
+  const change = (entries: JsonChange[], how: JsonChangeHow) => {
+    if (!entries.length) return undefined
+    const kinds = new Map<JsonChangeKind, string[]>()
+    for (const { path, kind } of entries) kinds.set(kind, [...kinds.get(kind) ?? [], path])
+    // Up to two kinds are named; past that, the summary counts them all as one.
+    const named = kinds.size <= 2
+      ? [...kinds].map(([kind, paths]) => {
+        const nouns = (how === 'skip' && JSON_SKIPPED_NOUNS[kind]) || JSON_CHANGE_NOUNS[kind]
+        return `${count(paths.length)} ${nouns[paths.length === 1 ? 0 : 1]}`
+      }).join(', ')
+      : `${count(entries.length)} ${how === 'skip' ? 'properties' : 'values'}`
+    const summary = how === 'skip' ? `skips ${named}` : how === 'null' ? `writes ${named} as null` : `writes ${named} as ISO text`
+    const details = [...kinds].map(([kind, paths]) => {
+      const why = JSON_CHANGE_WHY[(how === 'null' ? `${kind} null` : kind) as JsonChangeLine]
+      const listed = paths.filter(path => path !== '')
+      if (!listed.length) return why
+      const rest = listed.length - JSON_WARNING_PATHS
+      return `${why}: ${listed.slice(0, JSON_WARNING_PATHS).join(', ')}${rest > 0 ? `, and ${count(rest)} more` : ''}`
+    })
+    return { summary, details }
   }
-  const changes = [
-    change(skipped, (n, one) => `skips ${n} ${one ? 'property' : 'properties'}`),
-    change(nulled, (n, one) => `writes ${n} ${one ? 'value' : 'values'} as null`),
-    change(dates, (n, one) => `writes ${n} ${one ? 'Date' : 'Dates'} as text`),
-  ].filter((part): part is string => part !== undefined)
+  const changes = [change(skipped, 'skip'), change(nulled, 'null'), change(dates, 'date')]
+    .filter((part): part is { summary: string; details: string[] } => part !== undefined)
   if (!changes.length) return { text }
-  const listed = changes.join('; ')
-  return { text, warning: listed[0].toUpperCase() + listed.slice(1) }
+  return {
+    text,
+    warning: capital(changes.map(part => part.summary).join('; ')),
+    warningDetails: changes.flatMap(part => part.details),
+  }
 }
+
+/** What Copy JSON changes, for its warning. */
+type JsonChangeKind = 'symbol key' | 'undefined' | 'function' | 'symbol' | 'named array property' | 'empty slot' | 'NaN' | 'Infinity' | 'invalid Date' | 'Date'
+type JsonChange = { path: string; kind: JsonChangeKind }
+type JsonChangeHow = 'skip' | 'null' | 'date'
+type JsonChangeLine = Exclude<JsonChangeKind, 'empty slot' | 'NaN' | 'Infinity' | 'invalid Date'> | `${'undefined' | 'function' | 'symbol' | 'empty slot' | 'NaN' | 'Infinity' | 'invalid Date'} null`
+
+/** Each kind in a warning's summary: one, then several. */
+const JSON_CHANGE_NOUNS: Record<JsonChangeKind, [string, string]> = {
+  'symbol key': ['symbol key', 'symbol keys'],
+  'undefined': ['undefined', 'undefined'],
+  'function': ['function', 'functions'],
+  'symbol': ['symbol', 'symbols'],
+  'named array property': ['named array property', 'named array properties'],
+  'empty slot': ['empty slot', 'empty slots'],
+  'NaN': ['NaN', 'NaN'],
+  'Infinity': ['Infinity', 'Infinity'],
+  'invalid Date': ['invalid Date', 'invalid Dates'],
+  'Date': ['Date', 'Dates'],
+}
+
+/** A skipped property, named by what it held where that reads better than the value's kind. */
+const JSON_SKIPPED_NOUNS: Partial<Record<JsonChangeKind, [string, string]>> = {
+  'undefined': ['undefined property', 'undefined properties'],
+  'symbol': ['symbol value', 'symbol values'],
+}
+
+/** Why JSON.stringify skipped or changed each kind, for a warning's details. */
+const JSON_CHANGE_WHY: Record<JsonChangeLine, string> = {
+  'symbol key': 'JSON has no symbol keys, so JSON.stringify skips them',
+  'undefined': 'JSON has no undefined, so JSON.stringify skips properties holding it',
+  'function': 'JSON has no functions, so JSON.stringify skips properties holding them',
+  'symbol': 'JSON has no symbols, so JSON.stringify skips properties holding them',
+  'named array property': 'JSON arrays hold only their items, so JSON.stringify skips named properties',
+  'Date': 'JSON has no dates, so JSON.stringify writes them as ISO text',
+  'undefined null': 'JSON has no undefined, so JSON.stringify writes it as null in arrays',
+  'function null': 'JSON has no functions, so JSON.stringify writes them as null in arrays',
+  'symbol null': 'JSON has no symbols, so JSON.stringify writes them as null in arrays',
+  'empty slot null': "JSON can't hold an array's empty slots, so JSON.stringify writes them as null",
+  'NaN null': 'JSON has no NaN, so JSON.stringify writes it as null',
+  'Infinity null': 'JSON has no Infinity, so JSON.stringify writes it as null',
+  'invalid Date null': 'An invalid Date has no ISO text, so JSON.stringify writes it as null',
+}
+
+/** Paths each line of a Copy JSON warning's details names before counting the rest. */
+const JSON_WARNING_PATHS = 10
 
 const KIND_NAMES: Record<NodeKind, string> = {
   'string': 'a string', 'number': 'a number', 'bigint': 'a bigint', 'boolean': 'a boolean', 'null': 'null',

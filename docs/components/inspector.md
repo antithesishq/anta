@@ -462,8 +462,10 @@ copies the value in the text form the rows use, which keeps Maps, cycles, and
 errors intact. **Copy JSON** copies the value as compact JSON, as
 `JSON.stringify` writes it, without running any of the value's code. Where
 `JSON.stringify` drops or changes part of a value, the item still copies and
-shows a warning that lists what changed and where, such as
-`Skips 2 properties (.note, [Symbol("internal")])`: symbol keys and properties holding `undefined`, a function,
+shows a warning that names what changed, such as `Skips 1 undefined property,
+1 symbol key`. Its tooltip says why and where, such as `JSON has no symbol keys,
+so JSON.stringify skips them: [Symbol("internal")]`.
+Symbol keys and properties holding `undefined`, a function,
 or a symbol are skipped; those values in an array, empty slots, `NaN`, and
 `Infinity` become `null`; and a Date becomes its ISO text. It's unavailable,
 and says where, for what `JSON.stringify` throws on, a cycle or a bigint; for

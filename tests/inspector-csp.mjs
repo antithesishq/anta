@@ -655,9 +655,16 @@ for (const engine of engines) {
     const lossy = (await copyItems(page))[1]
     assert.deepEqual(lossy, {
       label: 'Copy JSON', disabled: false, copy: '{"id":"t1","at":"1970-01-01T00:00:00.000Z"}',
-      hint: 'Skips 2 properties (.note, [Symbol("internal")]); writes 1 Date as text (.at)',
+      hint: 'Skips 1 undefined property, 1 symbol key; writes 1 Date as ISO text',
     })
     assert.equal(await page.locator('a-menu-item', { hasText: 'Copy JSON' }).first().getAttribute('tone'), 'warning')
+    // The paths are in the item's tooltip, a line per change, so they can't widen the menu.
+    const details = await page.locator('a-menu-item', { hasText: 'Copy JSON' }).first().locator('a-tooltip > div').allTextContents()
+    assert.deepEqual(details.filter(line => line !== ''), [
+      'JSON has no undefined, so JSON.stringify skips properties holding it: .note',
+      'JSON has no symbol keys, so JSON.stringify skips them: [Symbol("internal")]',
+      'JSON has no dates, so JSON.stringify writes them as ISO text: .at',
+    ])
     if (engine === chromium) {
       await page.locator('a-menu-item', { hasText: 'Copy JSON' }).first().click()
       await until(page, async () => await page.evaluate(() => navigator.clipboard.readText()) === lossy.copy, 'Copy JSON did not copy with a warning')

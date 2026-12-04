@@ -8,6 +8,7 @@ import { matchQueryRegex } from "../match-query"
 import { applyOpenRequest, Tree, type TreeAction, type TreeItem } from "./Tree"
 import { treeHighlight } from "./tree-search"
 import { TreeSearchBar } from "./TreeSearchBar"
+import { Tooltip } from "./Tooltip"
 
 /** The request an Inspector's `onStateChange` receives. */
 export type InspectorStateChangeDetail = {
@@ -460,10 +461,16 @@ export const Inspector = ({
           copy={json && "text" in json ? json.text : ""}
           disabled={waiting || !json || "reason" in json}
           // What JSON.stringify would drop or change shows as a warning; the copy still works.
+          // The hint only counts the changes, so long paths can't widen the menu;
+          // the tooltip names them.
           tone={json && "warning" in json && json.warning ? "warning" : undefined}
           hint={json ? ("reason" in json ? json.reason : json.warning) : undefined}
           onCopied={() => update(({ copyKeys }) => ({ copyKeys: remount(copyKeys, "json") }))}
-        />
+        >
+          {json && "warningDetails" in json && json.warningDetails
+            ? <Tooltip placement="right">{json.warningDetails.map((line, i) => <div key={i}>{line}</div>)}</Tooltip>
+            : null}
+        </MenuItemCopy>
         <MenuItemCopy
           key={`path-${current.copyKeys.path}`}
           label="Copy path"

@@ -11,7 +11,10 @@ changes are not listed.
   results, errors, and logs. Use [`layout="inline"`](/inspector/#show-a-value-inline) to place a value in a sentence or
   table cell. Rows can be [copied from a menu](/inspector/#copy-values-and-paths), opened by right-click or a row's ⋯
   button, as a value, JSON, or a JavaScript path, and the tree supports the
-  [keyboard](/inspector/#keyboard-accessibility). Rows end 120 characters from the Inspector's start, set by
+  [keyboard](/inspector/#keyboard-accessibility). Copy JSON writes what `JSON.stringify` would: where that skips or
+  changes part of a value, such as a symbol key, an `undefined` property, or a Date, the item still copies and shows a
+  warning naming what changed, with a tooltip that says why and where; it's unavailable, with the reason and path, for cycles, bigints, Maps, Sets,
+  class instances, errors, and getters. Rows end 120 characters from the Inspector's start, set by
   `--inspector-row-width`, or at [`previewBudget`](/inspector/#limit-summary-length) characters. In a
   [narrow container](/inspector/#fit-a-narrow-container), rows keep part of their text and the tree scrolls sideways.
   Classes can choose how they appear by implementing

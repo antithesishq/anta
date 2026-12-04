@@ -447,25 +447,38 @@ test('jsonText refuses what JSON.stringify throws on or would write as a mislead
 test('jsonText writes what JSON.stringify would, and warns about what it drops or changes', () => {
   const holes = [1, , , 4]
   const named = Object.assign([1], { extra: 2 })
+  // [value, warning, details]: the warning names what changed, by kind; each
+  // line of the details says why, then names the paths.
+  const skips = what => `JSON has no ${what}, so JSON.stringify skips properties holding ${what === 'undefined' ? 'it' : 'them'}`
+  const nulls = what => `JSON has no ${what}, so JSON.stringify writes ${what === 'undefined' ? 'it' : 'them'} as null in arrays`
   const cases = [
-    [{ a: 1, [Symbol('s')]: 2 }, 'Skips 1 property ([Symbol("s")])'],
-    [{ b: undefined, f() {}, s: Symbol('x'), c: 1 }, 'Skips 3 properties (.b, .f, .s)'],
-    [[1, undefined, () => 1, Symbol('y')], 'Writes 3 values as null ([1], [2], [3])'],
-    [holes, 'Writes 2 values as null ([1], [2])'],
-    [new Array(3), 'Writes 3 values as null ([0], [1], [2])'],
-    [{ n: NaN, i: -Infinity }, 'Writes 2 values as null (.n, .i)'],
-    [named, 'Skips 1 property (.extra)'],
-    [{ d: new Date(0), bad: new Date(NaN) }, 'Writes 1 value as null (.bad); writes 1 Date as text (.d)'],
-    [{ s: Symbol('k'), list: [undefined], when: new Date(0) }, 'Skips 1 property (.s); writes 1 value as null (.list[0]); writes 1 Date as text (.when)'],
-    // Past three paths, the rest are counted; a change at the root has no path to list.
-    [{ a: 1, b: undefined, c: undefined, d: undefined, e: undefined, f: undefined }, 'Skips 5 properties (.b, .c, .d, and 2 more)'],
-    [NaN, 'Writes 1 value as null'],
-    [{ a: [1, 'x', null, true] }, undefined],
+    [{ a: 1, [Symbol('s')]: 2 }, 'Skips 1 symbol key', ['JSON has no symbol keys, so JSON.stringify skips them: [Symbol("s")]']],
+    // Past two kinds, the summary counts them all as one; the details keep each kind.
+    [{ b: undefined, f() {}, s: Symbol('x'), c: 1 }, 'Skips 3 properties',
+      [`${skips('undefined')}: .b`, `${skips('functions')}: .f`, `${skips('symbols')}: .s`]],
+    [[1, undefined, () => 1, Symbol('y')], 'Writes 3 values as null',
+      [`${nulls('undefined')}: [1]`, `${nulls('functions')}: [2]`, `${nulls('symbols')}: [3]`]],
+    [holes, 'Writes 2 empty slots as null', ["JSON can't hold an array's empty slots, so JSON.stringify writes them as null: [1], [2]"]],
+    [new Array(3), 'Writes 3 empty slots as null', ["JSON can't hold an array's empty slots, so JSON.stringify writes them as null: [0], [1], [2]"]],
+    [{ n: NaN, i: -Infinity }, 'Writes 1 NaN, 1 Infinity as null',
+      ['JSON has no NaN, so JSON.stringify writes it as null: .n', 'JSON has no Infinity, so JSON.stringify writes it as null: .i']],
+    [named, 'Skips 1 named array property', ['JSON arrays hold only their items, so JSON.stringify skips named properties: .extra']],
+    [{ d: new Date(0), bad: new Date(NaN) }, 'Writes 1 invalid Date as null; writes 1 Date as ISO text',
+      ['An invalid Date has no ISO text, so JSON.stringify writes it as null: .bad', 'JSON has no dates, so JSON.stringify writes them as ISO text: .d']],
+    [{ s: Symbol('k'), list: [undefined], when: new Date(0) }, 'Skips 1 symbol value; writes 1 undefined as null; writes 1 Date as ISO text',
+      [`${skips('symbols')}: .s`, `${nulls('undefined')}: .list[0]`, 'JSON has no dates, so JSON.stringify writes them as ISO text: .when']],
+    [{ note: undefined, onDone() {} }, 'Skips 1 undefined property, 1 function', [`${skips('undefined')}: .note`, `${skips('functions')}: .onDone`]],
+    // Past ten paths, the rest are counted; a change at the root has no path to list.
+    [Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`k${i}`, undefined])), 'Skips 12 undefined properties',
+      [`${skips('undefined')}: .k0, .k1, .k2, .k3, .k4, .k5, .k6, .k7, .k8, .k9, and 2 more`]],
+    [NaN, 'Writes 1 NaN as null', ['JSON has no NaN, so JSON.stringify writes it as null']],
+    [{ a: [1, 'x', null, true] }, undefined, undefined],
   ]
-  for (const [value, warning] of cases) {
+  for (const [value, warning, details] of cases) {
     const json = core.jsonText(core.describe(value, { symbol_keys: true }))
     assert.equal(json.text, JSON.stringify(value), `text for ${JSON.stringify(value)}`)
     assert.equal(json.warning, warning, `warning for ${JSON.stringify(value)}`)
+    assert.deepEqual(json.warningDetails, details, `details for ${JSON.stringify(value)}`)
   }
   // A getter isn't run, so it can't be written; the copy is refused instead.
   const array = Object.defineProperty([1, 2], 1, { get() { throw new Error('ran') }, enumerable: true })

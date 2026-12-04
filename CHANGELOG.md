@@ -7,6 +7,38 @@ changes are not listed.
 
 ### Added
 
+- [Inspector](/inspector/) shows any JavaScript value as a tree that opens one level at a time, for exploring test
+  results, errors, and logs. Use [`layout="inline"`](/inspector/#show-a-value-inline) to place a value in a sentence or
+  table cell. Rows can be [copied from a menu](/inspector/#copy-values-and-paths), opened by right-click or a row's ⋯
+  button, as a value, JSON, or a JavaScript path, and the tree supports the
+  [keyboard](/inspector/#keyboard-accessibility). Copy JSON writes what `JSON.stringify` would: where that skips or
+  changes part of a value, such as a symbol key, an `undefined` property, or a Date, the item still copies and shows a
+  warning naming what changed, with a tooltip that says why and where; it's unavailable, with the reason and path, for cycles, bigints, Maps, Sets,
+  class instances, errors, and getters. Rows end 120 characters from the Inspector's start, set by
+  `--inspector-row-width`, or at [`previewBudget`](/inspector/#limit-summary-length) characters. In a
+  [narrow container](/inspector/#fit-a-narrow-container), rows keep part of their text and the tree scrolls sideways.
+  Classes can choose how they appear by implementing
+  [`inspectorRepr`](/inspector/#custom-types). Long lists open in [ranges](/inspector/#show-long-lists) of
+  `chunkSize` items. The open rows can be [controlled](/inspector/#control-which-rows-are-open) by path key, revealed
+  with `inspectorExpandToPath` and `current`, and they [carry over](/inspector/#replace-the-value) when the value
+  changes. `searchable` adds a [search field](/inspector/#search-a-value) that reveals each match; `inspectorSearch`
+  returns the same matches, with `complete` set to false when a value that repeats the same object many times stops the
+  search early.
+- [Tree](/tree/) shows nested items that open and close, rendered from `items` data, such as a folder browser. Rows can
+  carry [actions and a context menu](/tree/#add-actions-and-a-context-menu), the open items can be
+  [controlled](/tree/#control-the-open-items) and their children loaded when they open, and the tree supports the
+  [keyboard](/tree/#keyboard-accessibility) as one Tab stop. Each `onStateChange` request names the items it changes in
+  `ids` and their requested `state`, which `applyOpenRequest` applies to your latest open list, so requests that arrive
+  before a render, as from a worker, all hold. Inspector's `onStateChange` works the same way.
+  [`current`](/tree/#mark-the-current-item) marks an item and scrolls it into view without moving focus, and `toolbar`
+  places content, such as a search field, before the tree. [Search](/tree/#search) attaches to any Tree with
+  `TreeSearchBar`, `treeSearch`, and `treeHighlight`; `TreeSearchBar`'s `partial` shows a count as `120+ matches` when a
+  search stopped early. Inspector is built on Tree, and its search uses the same search field. In a [hand-built
+  tree](/tree/#web-component), `data-opens-menu` marks an action that opens the context menu; behavior never reads ARIA
+  attributes, and `a-tree` sends `itemstatechange` and `itemactivate` for every item, so one listener on the tree
+  answers for all of them. With [`deferItemMenu`](/tree/#add-actions-and-a-context-menu), a context menu closes and
+  waits until its `<Menu context>` renders `data-menu-ready` for the request `onItemMenu` names, so it never shows the
+  previous item's actions; Inspector uses it for its copy menu.
 - [Button](/button/) accepts `native` to render a styled HTML button with native form behavior.
 - [Icon](/icon/) has a `sun-moon` shape for system color mode.
 

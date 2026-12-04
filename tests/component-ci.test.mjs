@@ -181,7 +181,7 @@ test('Autocomplete CI gate selects its source and test dependencies without unre
     git(['commit','--allow-empty','-m','Baseline'])
     const selection = workflow.jobs['select-components'].steps.find(step=>step.id==='component-tests').run
     for (const [path,wanted] of [
-      ['src/components/InputAutocomplete.tsx',true],['src/components/select-options.tsx',true],
+      ['src/components/InputAutocomplete.tsx',true],['src/components/select-options.tsx',true],['src/match-query.ts',true],
       ['src/components/Input.tsx',true],['src/elements/a-menu.ts',true],
       ['src/anta_helpers.ts',true],['src/button-content.ts',true],['src/elements/input-trailing-actions.ts',true],
       ['tests/input-autocomplete-csp.mjs',true],['tests/input-autocomplete-types.fixture.tsx',true],

@@ -182,16 +182,16 @@
   }
 
   @media (any-pointer: fine) {
-    a-box[edge-scroll][fade]:not(:state(drag-scrolling), :focus-visible):state(edge-scroll-left):is(
+    a-box[edge-scroll][fade]:not(:state(drag-scrolling)):state(edge-scroll-left):is(
       :dir(ltr):state(hidden-start-x), :dir(rtl):state(hidden-end-x)
     ):state(scrollable-x) {
-      &, & * { cursor: w-resize; }
+      &, & *, & *::part(input), & *::part(input-label) { cursor: w-resize !important; }
     }
 
-    a-box[edge-scroll][fade]:not(:state(drag-scrolling), :focus-visible):state(edge-scroll-right):is(
+    a-box[edge-scroll][fade]:not(:state(drag-scrolling)):state(edge-scroll-right):is(
       :dir(ltr):state(hidden-end-x), :dir(rtl):state(hidden-start-x)
     ):state(scrollable-x) {
-      &, & * { cursor: e-resize; }
+      &, & *, & *::part(input), & *::part(input-label) { cursor: e-resize !important; }
     }
   }
 

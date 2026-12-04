@@ -191,15 +191,22 @@ test('Drag scrolling preserves link clicks and releases on JSX prop removal', as
 
 test('A quick mouse drag coasts after release and stops with reduced motion', async t => {
   const page = await pageFor(t, { 'drag-scroll': '' })
-  const drag = async page => {
+  const drag = async (page, pause = 0) => {
     await page.mouse.move(165, 65)
     await page.mouse.down()
     await page.mouse.move(105, 65, { steps: 4 })
+    if (pause) await new Promise(resolve => setTimeout(resolve, pause))
     await page.mouse.up()
   }
 
-  await drag(page)
-  await page.waitForFunction(() => box.scrollLeft > 70)
+  await drag(page, 105)
+  await page.waitForFunction(() => box.scrollLeft > 65)
+  await page.mouse.move(100, 65)
+  await page.mouse.down()
+  const stoppedAt = await page.evaluate(() => box.scrollLeft)
+  await page.evaluate(() => frames(5))
+  assert.equal(await page.evaluate(() => box.scrollLeft), stoppedAt)
+  await page.mouse.up()
   const reduced = await pageFor(t, { 'drag-scroll': '' })
   await reduced.emulateMedia({ reducedMotion: 'reduce' })
   await drag(reduced)
@@ -252,7 +259,7 @@ test('Only the faded horizontal edges scroll by half the visible width', async t
   assert.equal(await scrollLeft(), 0)
 })
 
-test('Controls at a faded edge retain their clicks and cursors', async t => {
+test('The narrow arrow strip takes precedence over controls it overlaps', async t => {
   const page = await pageFor(t, { 'drag-scroll': '', 'edge-scroll': '', fade: '' })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.evaluate(() => {
@@ -262,7 +269,7 @@ test('Controls at a faded edge retain their clicks and cursors', async t => {
     window.controlClicks = []
     Array.from(content.children).forEach((control, index) => {
       Object.assign(control.style, {
-        position: 'absolute', left: '185px', top: `${10 + index * 17}px`,
+        position: 'absolute', left: '175px', top: `${10 + index * 17}px`,
         width: '85px', height: '15px', padding: 0,
         cursor: control.localName === 'input' ? 'text' : 'pointer',
       })
@@ -272,15 +279,20 @@ test('Controls at a faded edge retain their clicks and cursors', async t => {
   await page.waitForFunction(() => box.matches(':state(hidden-end-x)'))
   const { x, y, width } = await page.locator('a-box').boundingBox()
   const edgeX = x + width - 6
+  const controlX = x + width - 18
   const cursor = (x, y) => page.evaluate(([x, y]) => getComputedStyle(document.elementFromPoint(x, y)).cursor, [x, y])
 
   for (let index = 0; index < 5; index++) {
-    await page.mouse.move(edgeX, y + 2)
-    assert.equal(await cursor(edgeX, y + 2), 'e-resize')
     const controlY = y + 15 + index * 17
     await page.mouse.move(edgeX, controlY)
-    assert.equal(await cursor(edgeX, controlY), index === 1 ? 'text' : 'pointer')
+    assert.equal(await cursor(edgeX, controlY), 'e-resize')
     await page.mouse.click(edgeX, controlY)
+    assert.equal(await page.evaluate(() => box.scrollLeft), 100)
+    assert.equal(await page.evaluate(() => controlClicks.length), index)
+    await page.evaluate(() => { box.scrollLeft = 0 })
+    await page.mouse.move(controlX, controlY)
+    assert.equal(await cursor(controlX, controlY), index === 1 ? 'text' : 'pointer')
+    await page.mouse.click(controlX, controlY)
     assert.equal(await page.evaluate(() => box.scrollLeft), 0)
   }
   assert.deepEqual(await page.evaluate(() => controlClicks), [0, 1, 2, 3, 4])

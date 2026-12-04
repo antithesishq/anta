@@ -93,6 +93,13 @@ const team = [
 
     <section aria-labelledby="values-title">
       <h2 id="values-title">Things we care about</h2>
+      <svg class="value-art-filter" width="0" height="0" aria-hidden="true" focusable="false">
+        <filter id="value-art-tint" color-interpolation-filters="sRGB">
+          <feFlood class="value-art-color" result="brand" />
+          <feBlend in="SourceGraphic" in2="brand" mode="luminosity" />
+          <feComposite in2="SourceAlpha" operator="in" />
+        </filter>
+      </svg>
       <div class="values split">
         {values.map(({ id, title, description, width, height }) => (
           <Card
@@ -278,21 +285,22 @@ const team = [
     flex: 0 0 52%;
   }
 
+  .value-art-filter {
+    position: absolute;
+  }
+
+  .value-art-color {
+    flood-color: var(--anta-seed-brand);
+  }
+
   .value-art {
     position: absolute;
     inset: auto 0 12px;
     display: block;
     width: 100%;
     height: auto;
+    filter: url("#value-art-tint");
     opacity: 0.85;
-  }
-
-  :global(.dark) .value-art {
-    mix-blend-mode: exclusion;
-  }
-
-  :global(.dark) .value-powerful .value-art {
-    opacity: 0.75;
   }
 
   .value-powerful {

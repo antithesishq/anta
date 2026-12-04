@@ -47,6 +47,11 @@
 
   a-box[drag-scroll]::-webkit-scrollbar { display: none; }
 
+  a-box[drag-scroll]:focus-visible {
+    outline: 2px solid var(--focus-ring, Highlight);
+    outline-offset: 2px;
+  }
+
   @media (any-pointer: fine) {
     a-box[drag-scroll]:is(:state(scrollable-x), :state(scrollable-y)) { cursor: grab; }
     a-box[drag-scroll]:state(drag-scrolling) {
@@ -127,6 +132,11 @@
     mask-composite: exclude, add, add;
     mask-repeat: no-repeat;
     mask-size: 100% 100%;
+  }
+
+  /* A mask can clip the outline outside the box. */
+  a-box[drag-scroll][fade]:state(fade-mask-active):focus-visible {
+    mask-image: none;
   }
 
   /* Same two channels as `gap`: the wrapper's `fadeSize` writes the inline

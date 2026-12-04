@@ -187,6 +187,25 @@ test('Drag scrolling preserves link clicks and releases on JSX prop removal', as
   assert.equal(await page.evaluate(() => box.scrollLeft), 80)
 })
 
+test('A drag-scroll Box keeps its keyboard focus ring outside the fade mask', async t => {
+  const page = await pageFor(t, { 'drag-scroll': '', fade: '', tabindex: '0' })
+  const maskImage = () => page.evaluate(() => getComputedStyle(box).maskImage)
+  assert.notEqual(await maskImage(), 'none')
+  await page.evaluate(() => {
+    const before = document.createElement('button')
+    box.before(before)
+    before.focus()
+  })
+  await page.keyboard.press('Tab')
+  assert.deepEqual(await page.evaluate(() => ({
+    keyboardFocus: box.matches(':focus-visible'),
+    outlineWidth: getComputedStyle(box).outlineWidth,
+    mask: getComputedStyle(box).maskImage,
+  })), { keyboardFocus: true, outlineWidth: '2px', mask: 'none' })
+  await page.keyboard.press('Shift+Tab')
+  assert.notEqual(await maskImage(), 'none')
+})
+
 test('Box defaults to border-box dimensions while scroll states and snapshots stay current', async t => {
   const page = await pageFor(t, { observe: 'size', fade: '' })
   assert.deepEqual(await page.evaluate(async () => {

@@ -50,17 +50,30 @@ edges hide content while scrolling. `fade` enables both automatically.
 
 Set `dragScroll` so readers can grab overflowing content with a mouse. Box
 defaults to `overflow: auto` and hides the scrollbars. It follows the axes that
-can scroll, so you can constrain one with CSS. Wheel and touch scrolling still
-work. Set `tabIndex={0}` so readers can focus the Box for native keyboard
-scrolling. Use `drag-scroll` on a raw `<a-box>`.
+can scroll, so you can constrain one with CSS. Set `tabIndex={0}` to make it
+reachable by keyboard. Box shows a focus ring when you tab to it. Use
+`drag-scroll` on a raw `<a-box>`.
+
+If you also set `fade`, the edge fade pauses while the Box itself has a
+keyboard focus ring.
+
+Drag the tags or the space around the controls to scroll. Type in Search or
+pick a Status, then click Reset to restore both fields.
 
 ```tsx
-<Box dragScroll fade display="flex" gap={8} padding={10} round={8} tabIndex={0}
-  role="region" aria-label="Topics" style={{ width: 'min(260px, 100%)', border: '1px solid var(--border-4)' }}>
-  {['Frontend', 'Design systems', 'Accessibility', 'Performance'].map(label => (
-    <Tag key={label} size="small" label={label} style={{ flex: 'none' }} />
-  ))}
-</Box>
+<form style={{ width: 'min(460px, 100%)' }}>
+  <Box dragScroll fade display="flex" gap={12} padding={12} round={8} tabIndex={0}
+    role="region" aria-label="Project filters"
+    style={{ alignItems: 'end', border: '1px solid var(--border-4)' }}>
+    <Button type="reset" label="Reset" style={{ flex: 'none' }} />
+    <Input label="Search" name="search" style={{ flex: '0 0 132px' }} />
+    <Select label="Status" name="status" options={['All', 'Open', 'Closed']}
+      defaultValue="All" style={{ flex: '0 0 132px' }} />
+    {['Frontend', 'Design systems', 'Accessibility', 'Performance'].map(label => (
+      <Tag key={label} size="small" label={label} style={{ flex: 'none' }} />
+    ))}
+  </Box>
+</form>
 ```
 
 ### Fading a clipped edge

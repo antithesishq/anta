@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- PlotSurface preserves server-rendered hosts during hydration and transfers its canvases once its JSX recipient is ready. React SSR consumers can enable native events with Anta’s `hydratingEvents` option. Requires Anta 0.3.40 or later.
+
 ## 0.2.0
 
 - **Breaking:** Load `@antadesign/plot/plot.css` for [JSX plots, surfaces, and standalone charts](https://anta.design/plot/#styling). Every chart host requires this stylesheet, replacing per-instance injected styles.

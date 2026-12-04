@@ -25,6 +25,7 @@ changes are not listed.
 
 ### Fixed
 
+- Checkbox, Switch, MenuItem, Box, and Capture deliver native callbacks after React SSR hydration with `hydratingEvents: true`. Box reports its current observation when the hydrated listeners attach.
 - [Checkbox](/checkbox/), [Switch](/switch/), [RadioGroup](/radio/),
   [Slider](/slider/), [InputTime](/input-time/), [InputAutocomplete](/input-autocomplete/),
   and [Calendar](/input-date/#calendar) accept a typed `form` prop for association with an external form.

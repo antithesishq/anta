@@ -1,6 +1,7 @@
 import type { BaseProps, ToneScope } from '../general_types'
 import type { IconShape } from '../elements/a-icon.shapes'
 import { neutralToneAttr, toneStyle } from '../anta_helpers'
+import { useNativeEventProps } from '../native-event-props'
 
 /* Display shortcut tokens mapped to `KeyboardEvent.key` names. */
 const SHORTCUT_KEYS: Record<string, string> = {
@@ -285,6 +286,11 @@ export const MenuItem = ({
       <a-menu-item-label>{label}</a-menu-item-label>
     ))
 
+  const events = useNativeEventProps({
+    // Menu emits selection from the owning item and preserves the mouse modifiers.
+    onmenuselect: href == null && onSelect ? (e: MouseEvent) => onSelect(e, { value, label }) : undefined,
+  })
+
   if (href != null) {
     const linkAttrs = {
       'data-anta-menu-item': '',
@@ -334,12 +340,7 @@ export const MenuItem = ({
       // a-menu's off-DOM `:state(open)` (see a-menu-item.css).
       aria-disabled={disabled ? 'true' : undefined}
       aria-keyshortcuts={keyShortcuts}
-      // Pure projection — no DOM walking. `a-menu` decides which item was
-      // genuinely activated (on the UI thread, via the composed path) and fires a
-      // pre-filtered `menuselect` on it (skipping submenu parents + bubbled child
-      // clicks). It's a MouseEvent, so `onSelect` still sees the modifier keys
-      // (e.g. `Select`'s Alt/Option-click isolate reads `altKey`).
-      onmenuselect={onSelect ? (e: any) => onSelect(e, { value, label }) : undefined}
+      {...events}
       class={className}
       {...rest}
       {...switchBehavior}

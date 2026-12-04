@@ -13,6 +13,7 @@ import type {
 } from '../box-types'
 import { boxObservation } from '../box-observation'
 import type { BaseProps } from '../general_types'
+import { useNativeEventProps } from '../native-event-props'
 
 /** JSX props for the observing light-DOM `<a-box>` container. */
 export interface BoxProps extends BaseProps {
@@ -135,6 +136,10 @@ export const Box = ({
   boxStyle = lengthStyle(padding, '--box-padding', boxStyle)
   boxStyle = lengthStyle(margin, '--box-margin', boxStyle)
   boxStyle = lengthStyle(fade ? fadeSize : undefined, '--box-fade-size', boxStyle)
+  const events = useNativeEventProps({
+    onmeasurechange: customEventHandler(onMeasureChange),
+    oncontextchange: customEventHandler(onContextChange),
+  }, { afterHydration: { 'data-anta-observation-ready': onMeasureChange || onContextChange ? '' : undefined } })
   return (
     <a-box
       display={display === 'block' ? undefined : display}
@@ -148,8 +153,7 @@ export const Box = ({
       throttle={throttle}
       fade={fade ? '' : undefined}
       fade-size={fade && fadeSize != null ? cssLength(fadeSize) : undefined}
-      onmeasurechange={customEventHandler(onMeasureChange)}
-      oncontextchange={customEventHandler(onContextChange)}
+      {...events}
       class={className}
       style={boxStyle}
       {...rest}

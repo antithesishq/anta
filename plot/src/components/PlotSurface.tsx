@@ -1,3 +1,4 @@
+import { useNativeEventProps } from '@antadesign/anta/native-event-props'
 import type { BaseAttributes, BaseProps } from '@antadesign/anta/general_types'
 import type { capture_attributes } from '../core/interactions/zoom_pan'
 import type { PlotSurfaceEventMap, PlotSurfacePresentation } from '../core/presentation/surface'
@@ -46,25 +47,32 @@ export const PlotSurface = ({
     onMeasureChange, onContextChange, onWheelInput, onPointerInput,
     onPlotMove, onPlotLeave, onPlotClick,
     onZoomRequest, onCanvasTransfer, onSurfaceError, ...rest
-}: PlotSurfaceProps) => (
-    <a-plot-surface
-        {...rest}
-        class={className}
-        presentation={presentation == null ? undefined : JSON.stringify(presentation)}
-        canvas-owner={canvasOwner}
-        input-scope={inputScope}
-        cursor={cursor}
-        onmeasurechange={onMeasureChange}
-        oncontextchange={onContextChange}
-        onwheelinput={onWheelInput}
-        onpointerinput={onPointerInput}
-        onplotmove={onPlotMove}
-        onplotleave={onPlotLeave}
-        onplotclick={onPlotClick}
-        onzoomrequest={onZoomRequest}
-        oncanvastransfer={onCanvasTransfer}
-        onsurfaceerror={onSurfaceError}
-    >
-        {children}
-    </a-plot-surface>
-)
+}: PlotSurfaceProps) => {
+    const events = useNativeEventProps({
+        onmeasurechange: onMeasureChange,
+        oncontextchange: onContextChange,
+        onwheelinput: onWheelInput,
+        onpointerinput: onPointerInput,
+        onplotmove: onPlotMove,
+        onplotleave: onPlotLeave,
+        onplotclick: onPlotClick,
+        onzoomrequest: onZoomRequest,
+        oncanvastransfer: onCanvasTransfer,
+        onsurfaceerror: onSurfaceError,
+    }, { afterMount: { 'data-anta-plot-mount': 'ready' } })
+
+    return (
+        <a-plot-surface
+            {...rest}
+            class={className}
+            presentation={presentation == null ? undefined : JSON.stringify(presentation)}
+            canvas-owner={canvasOwner}
+            input-scope={inputScope}
+            cursor={cursor}
+            data-anta-plot-mount="pending"
+            {...events}
+        >
+            {children}
+        </a-plot-surface>
+    )
+}

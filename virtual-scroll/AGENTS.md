@@ -15,18 +15,21 @@ adapter. The table package (`table/`) takes `VirtualScroll` as its virtualizer.
   conventional names such as `index.ts`, `package.json`, and `README.md`. Entry
   files keep the name of their export subpath.
 - `src/components/` holds the `VirtualScroll` JSX wrapper. It uses Anta's
-  configured hooks and never registers elements or touches the DOM.
+  configured hooks and never registers elements or touches the DOM. Route native
+  event props through the shared helper. After React hydration, let the ready
+  attribute request the current range, position, and content size through the
+  element's usual reporting path.
 - `src/entries/` defines the package exports. `source` must stay renderer-free
   for worker-side renderers; `scripts/verify-package.mjs` enforces it.
 - Use Anta only through its public entries: `anta_helpers`, `jsx-runtime`,
-  `general_types`, `capture-types`, and element entries such as
+  `native-event-props`, `general_types`, `capture-types`, and element entries such as
   `elements/a-capture` and `elements/a-tooltip`. Never import Anta internals
   such as `elements/capture-input`.
 - `scripts/build.mjs` emits ESM, declarations, and `virtual-scroll.css`, and
   prepends the stylesheet import to the element entries. Anta and React stay
   external.
 
-Anta is a peer dependency (`^0.3.30`); keep `workspace:*` only in
+Anta is a peer dependency (`^0.3.40`); keep `workspace:*` only in
 devDependencies. React is also a peer. Never add Star imports, notebook demos,
 or notebook type shims here.
 

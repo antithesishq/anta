@@ -2,6 +2,7 @@
 import { useState } from 'preact/hooks'
 import { Button, Select } from '@antadesign/anta'
 import ColorPicker from '../ColorPicker'
+import FromWebsite from './FromWebsite.tsx'
 import { FONTS, type FontId, type Level, type ThemeState } from './model.ts'
 import { Field, Seg, type Update } from './controls.tsx'
 import { seedsFor } from './sources.ts'
@@ -20,9 +21,11 @@ function Section({ title, children }: { title: string; children: any }) {
   )
 }
 
-export default function RailTheme({ state, update, pickerRev, dark, onDark }: {
+export default function RailTheme({ state, update, onWebsite, pickerRev, dark, onDark }: {
   state: ThemeState
   update: Update
+  /** Applies suggestions read from a website. */
+  onWebsite: (change: (s: ThemeState) => ThemeState) => void
   /** Changes when seeds change from outside the pickers, so they remount with the new value. */
   pickerRev: number
   /** The preview's color mode. It is not part of the theme. */
@@ -30,6 +33,7 @@ export default function RailTheme({ state, update, pickerRev, dark, onDark }: {
   onDark: (dark: boolean) => void
 }) {
   const [statusRev, setStatusRev] = useState(0)
+  const [websiteOpen, setWebsiteOpen] = useState(false)
   const own = seedsFor(state.base)
   const inUse = effectiveSeeds(state, own)
   const isStatus = (tone: string): tone is (typeof STATUS)[number] => (STATUS as readonly string[]).includes(tone)
@@ -77,7 +81,10 @@ export default function RailTheme({ state, update, pickerRev, dark, onDark }: {
     <div className={styles.panelBody}>
       <Section title="Colors">
         {/* The brand is the seed the colors below follow, so it comes first. */}
-        {picker('brand', 'Brand color')}
+        {picker('brand', 'Brand color', (
+          <Button priority="quaternary" size="small" paddingless onClick={() => setWebsiteOpen(true)}>Pick from website</Button>
+        ))}
+        <FromWebsite state={state} open={websiteOpen} onOpenChange={setWebsiteOpen} onApply={onWebsite} />
         {/* The four status colors, two by two. They follow the brand until one is
             changed; Reset then returns them to following it. */}
         <div className={styles.statusGrid}>

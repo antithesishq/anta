@@ -4,10 +4,16 @@
   "pages_build_output_dir": "./dist",
   "compatibility_date": "2026-09-06",
   "compatibility_flags": ["nodejs_compat"],
-  "services": [{ "binding": "SEARCH_CHAT", "service": "anta-search-chat" }],
+  "services": [
+    { "binding": "SEARCH_CHAT", "service": "anta-search-chat" },
+    { "binding": "THEME_READER", "service": "anta-theme-reader" }
+  ],
   "env": {
     "preview": {
-      "services": [{ "binding": "SEARCH_CHAT", "service": "anta-search-chat-preview" }]
+      "services": [
+        { "binding": "SEARCH_CHAT", "service": "anta-search-chat-preview" },
+        { "binding": "THEME_READER", "service": "anta-theme-reader-preview" }
+      ]
     }
   }
 }

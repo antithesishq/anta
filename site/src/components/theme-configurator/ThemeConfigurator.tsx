@@ -103,7 +103,7 @@ export default function ThemeConfigurator() {
   }
 
   const post = () => frame.current?.contentWindow?.postMessage(
-    { type: 'anta-theme-preview', theme: previewTheme(state), dark, css: generated },
+    { type: 'anta-theme-preview', theme: previewTheme(state), dark, css: generated, view: 'list' },
     location.origin,
   )
   useEffect(post, [generated, dark, state.base])
@@ -132,7 +132,11 @@ export default function ThemeConfigurator() {
         {/* Stays in view while the page scrolls the preview. It never scrolls
             inside itself: taller than the window, it sticks by its bottom edge. */}
         <div ref={sticky} className={styles.panelSticky}>
-        <RailTheme state={state} update={update} pickerRev={pickerRev} dark={dark} onDark={setDark} />
+        <RailTheme state={state} update={update} pickerRev={pickerRev} dark={dark} onDark={setDark}
+          onWebsite={(change) => {
+            setState(change)
+            setPickerRev((r) => r + 1)
+          }} />
         {/* One stack of buttons 8px apart. */}
         <div className={styles.footer}>
           <div className={styles.footerActions}>

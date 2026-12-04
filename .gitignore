@@ -20,6 +20,7 @@ site/.cache/
 site/.wrangler/
 site/worker-configuration.d.ts
 site/chat-configuration.d.ts
+site/reader-configuration.d.ts
 site/.dev.vars*
 site/src/api.json
 site/src/generated/

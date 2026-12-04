@@ -1,0 +1,23 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "anta-theme-reader",
+  "main": "lib/theme-from-url/reader-worker.ts",
+  "compatibility_date": "2026-09-06",
+  "compatibility_flags": ["nodejs_compat"],
+  // page.evaluate() sends the collector's source to the browser; esbuild's
+  // keep-names helper would add a call the page does not define.
+  "keep_names": false,
+  "workers_dev": false,
+  "preview_urls": false,
+  "browser": { "binding": "BROWSER" },
+  // Reads per visitor IP. Simple limits accept a period of 10 or 60 seconds.
+  "ratelimits": [{ "name": "READ_LIMIT", "namespace_id": "1101", "simple": { "limit": 6, "period": 60 } }],
+  "observability": { "enabled": true, "head_sampling_rate": 1 },
+  "env": {
+    "preview": {
+      "name": "anta-theme-reader-preview",
+      "browser": { "binding": "BROWSER" },
+      "ratelimits": [{ "name": "READ_LIMIT", "namespace_id": "1102", "simple": { "limit": 6, "period": 60 } }]
+    }
+  }
+}

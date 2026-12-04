@@ -85,6 +85,24 @@ function MenuSample() {
   )
 }
 
+/**
+ * The From website dialog's sample: a page title and body text for the font
+ * and size, and a button in every tone for the colors and corners.
+ */
+export function Sample() {
+  return (
+    <div className={styles.sample}>
+      <div>
+        <Title level={3}>Checkout service</Title>
+        <Text>Four runs finished in the last 24 hours. One failed and is ready to debug.</Text>
+      </div>
+      <Row>
+        {TONES.map((tone) => <Button key={tone} tone={tone} priority="primary">{cap(tone)}</Button>)}
+      </Row>
+    </div>
+  )
+}
+
 /** `rev` changes whenever the theme does, so text contrast is measured again. */
 export default function Catalog({ rev }: { rev: number }) {
   return (

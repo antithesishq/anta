@@ -8,65 +8,6 @@
 .page *::after {
   box-sizing: border-box;
 }
-.main {
-  display: grid;
-  align-content: start;
-  gap: 16px;
-  padding: 24px 28px;
-  min-width: 0;
-  overflow: hidden;
-}
-.header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-}
-.stats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-}
-.stat {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-}
-.statValue {
-  font-size: var(--font-size-heading-2);
-  line-height: var(--line-height-heading-2);
-  font-weight: 600;
-  color: var(--text-1);
-}
-.row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-}
-/* Native tables keep Anta's reset rows. The frame matches Card's border;
-   separate borders let the corners round. */
-.table {
-  width: 100%;
-  border-collapse: separate;
-  border-spacing: 0;
-  border: 1px solid var(--border-4);
-  border-radius: 8px;
-  overflow: hidden;
-}
-.table thead th {
-  background: var(--bg-2);
-}
-.table :is(th, td) {
-  vertical-align: middle;
-}
-.filters {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 180px auto;
-  align-items: center;
-  gap: 8px;
-}
 .stripLabel {
   width: 80px;
   font-size: var(--font-size-tiny);
@@ -122,7 +63,7 @@
   gap: 16px;
   align-items: start;
 }
-/* The From website dialog's sample: one compact screen, always light. */
+/* The From website dialog's sample: a few rows of components, always light. */
 .samplePage {
   background: var(--bg-1);
   color: var(--text-2);
@@ -179,4 +120,9 @@
   border: 1px solid var(--border-3);
   border-radius: 8px;
   box-shadow: 0 8px 24px color-mix(in oklch, #000 12%, transparent);
+}
+.sample {
+  display: grid;
+  gap: 16px;
+  padding: 20px 24px;
 }

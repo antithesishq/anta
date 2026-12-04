@@ -84,7 +84,7 @@ function Sample({ state }: { state: ThemeState }) {
   // The document starts on its catalog view; until it reports the sample's
   // size the frame holds the sample's usual height and stays hidden, so the
   // dialog neither jumps nor shows the wrong content.
-  const [height, setHeight] = useState(420)
+  const [height, setHeight] = useState(150)
   const [ready, setReady] = useState(false)
   const css = useMemo(() => previewCss(state), [state])
   const post = () => frame.current?.contentWindow?.postMessage(

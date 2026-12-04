@@ -8,19 +8,22 @@
  * It also records the current Polaris CDN snapshot and its font resources.
  * Source-copy and independently versioned systems use the explicit component
  * boundaries documented on their cards.
+ * Pass --anta-only with an optional local tarball to measure Anta by itself.
  */
 import { build } from 'esbuild'
 import { execFile } from 'node:child_process'
 import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { gzipSync } from 'node:zlib'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { promisify } from 'node:util'
 
 const run = promisify(execFile)
+const [mode, tarball] = process.argv.slice(2)
+const antaOnly = mode === '--anta-only'
 
 const packages = [
-  ['anta', '@antadesign/anta@0.3.16'],
+  ['anta', '@antadesign/anta@0.3.40'],
   ['webawesome', '@awesome.me/webawesome@3.10.0'],
   ['mui', '@mui/material@9.2.0'],
   ['antd', 'antd@6.5.2'],
@@ -445,20 +448,9 @@ async function polarisSnapshot() {
   }
 }
 
-const installDir = await mkdtemp(join(tmpdir(), 'anta-comparison-'))
-
-try {
-  await writeFile(installDir + '/package.json', JSON.stringify({ private: true }))
-  console.log('Installing benchmark packages…')
-  await run('npm', [
-    'install', '--no-save', '--ignore-scripts', '--legacy-peer-deps', '--loglevel=error',
-    ...packages.map(([, spec]) => spec),
-    ...atlaskitPackages, ...atlaskitSupportPackages,
-    ...untitledSupportPackages, ...shadcnSupportPackages,
-  ], { cwd: installDir })
-
+async function measurePackages(installDir, targets) {
   const results = []
-  for (const [id, spec] of packages.filter(([id]) => !id.includes('-') && id !== 'stylex')) {
+  for (const [id, spec] of targets) {
     const contents = id === 'webawesome'
       ? await webAwesomeEntry(installDir)
       : entryFor(id)
@@ -484,7 +476,9 @@ try {
 
   console.log('Full-package ESM imports; React and React DOM external; gzip level 9.')
   console.table(results)
+}
 
+async function measureSnapshots(installDir) {
   const atlaskitOutput = await build({
     stdin: { contents: atlaskitEntry(), resolveDir: installDir, sourcefile: 'atlaskit.ts' },
     bundle: true,
@@ -515,6 +509,21 @@ try {
   const polaris = await polarisSnapshot()
   console.log('Polaris CDN snapshot; component styles ship in polaris.js, while Inter and icons load at runtime.')
   console.table([polaris])
+}
+
+const scopedPackages = antaOnly ? packages.filter(([id]) => id === 'anta') : packages
+const sources = scopedPackages.map(([, spec]) => antaOnly && tarball ? resolve(tarball) : spec)
+if (!antaOnly) sources.push(...atlaskitPackages, ...atlaskitSupportPackages, ...untitledSupportPackages, ...shadcnSupportPackages)
+const installDir = await mkdtemp(join(tmpdir(), 'anta-comparison-'))
+
+try {
+  await writeFile(join(installDir, 'package.json'), JSON.stringify({ private: true }))
+  console.log('Installing benchmark packages…')
+  await run('npm', [
+    'install', '--no-save', '--ignore-scripts', '--legacy-peer-deps', '--loglevel=error', ...sources,
+  ], { cwd: installDir })
+  await measurePackages(installDir, scopedPackages.filter(([id]) => !id.includes('-') && id !== 'stylex'))
+  if (!antaOnly) await measureSnapshots(installDir)
 } finally {
   await rm(installDir, { force: true, recursive: true })
 }

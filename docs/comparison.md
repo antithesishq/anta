@@ -6,7 +6,7 @@
 
 | System | Version | Frameworks | Styling | License | Browser baseline | Browser policy |
 | --- | --- | --- | --- | --- | --- | --- |
-| [Anta](https://anta.design) | @antadesign/anta 0.3.26 | Web components; React and Preact wrappers | Plain CSS + CSS-variable tokens | MIT | 2025 | Chrome / Edge 135 (2025), Safari 17.4 (2024), and Firefox 136 (2025), or later. Requires custom elements, ElementInternals, ARIA element references, custom states, Popover, and modern CSS. |
+| [Anta](https://anta.design) | @antadesign/anta 0.3.40 | Web components; React and Preact wrappers | Plain CSS + CSS-variable tokens | MIT | 2025 | Chrome / Edge 135 (2025), Safari 17.4 (2024), and Firefox 136 (2025), or later. Requires custom elements, ElementInternals, ARIA element references, custom states, Popover, and modern CSS. |
 | [MUI (Material UI)](https://mui.com/material-ui/) | @mui/material 9.4.0 | React | CSS-in-JS (Emotion) | MIT core + paid MUI X | 2024 | Chrome 117 (2023), Edge 121 (2024), Firefox 121 (2024), and Safari 17.0 (2023), or later. |
 | [Mantine](https://mantine.dev) | @mantine/core 9.6.0 | React | CSS Modules + CSS variables | MIT | 2022 | Tested on Chromium 108 (2022), Firefox 101 (2022), and Safari 15.4 (2022), or later. |
 | [Astryx](https://astryx.atmeta.com) | @astryxdesign/core 0.5.3 | React | StyleX (precompiled atomic CSS) | MIT | 2024 / 2026 | Two documented tiers: functional support at Baseline 2024 and full fidelity at Baseline 2026. Older functional-tier browsers need a positioning fallback for anchored overlays. |
@@ -43,11 +43,11 @@ download costs.
 
 | Field | Value |
 | --- | --- |
-| Version | @antadesign/anta 0.3.26 |
+| Version | @antadesign/anta 0.3.40 |
 | Delivery | Styled web components + JSX wrappers |
-| Gzipped size | ~100 KiB |
-| Measured version | @antadesign/anta 0.3.16 |
-| Measurement scope | Wrappers, elements, CSS, tokens, and reset. Excludes React, the branded theme, and stickers. |
+| Gzipped size | ~150 KiB |
+| Measured version | @antadesign/anta 0.3.40 (December 2026 release build) |
+| Measurement scope | Wrappers, elements, CSS, tokens, and reset. Excludes React, optional themes, and companion packages. |
 | Browser support | Chrome / Edge 135 (2025), Safari 17.4 (2024), and Firefox 136 (2025), or later. Requires custom elements, ElementInternals, ARIA element references, custom states, Popover, and modern CSS. |
 
 #### Strengths
@@ -58,7 +58,7 @@ download costs.
 
 #### Trade-offs
 
-- No data grid or chart components in the published package.
+- Table and Plot ship as separate packages.
 - Requires modern browsers and provides no baseline polyfills.
 - The API is still in 0.x and can change between minor releases.
 
@@ -77,7 +77,7 @@ download costs.
 | Delivery | Styled React components |
 | Gzipped size | ~170 KiB |
 | Measured version | @mui/material 9.2.0 |
-| Measurement scope | Material UI core and Emotion. Excludes React, icons, MUI X, and date adapters. |
+| Measurement scope | All Material UI core exports and Emotion. Excludes React, React DOM, Material Icons, MUI X, and date adapters. |
 | Browser support | Chrome 117 (2023), Edge 121 (2024), Firefox 121 (2024), and Safari 17.0 (2023), or later. |
 
 #### Strengths
@@ -454,7 +454,7 @@ download costs.
 | Dialog: Modal, drawer, sheet | [Included](./components/dialog.md) | [Included](https://mui.com/material-ui/react-dialog/) | [Included](https://mantine.dev/core/modal/) | [Included](https://astryx.atmeta.com/components/Dialog) | [Included](https://ant.design/components/modal) | [Included](https://gravity-ui.com/components/uikit/modal) | [Included](https://ui.shadcn.com/docs/components/dialog) | [Included](https://www.untitledui.com/react/components/modals) | [Included](https://blueprintjs.com/docs/#core/components/dialog) | [Basic or community-only](https://carbondesignsystem.com/components/modal/usage/) | [Included](https://atlassian.design/components/modal-dialog/examples) | [Included](https://webawesome.com/docs/components/dialog/) | [Basic or community-only](https://shopify.dev/docs/api/app-home/web-components/overlays/modal) |
 | Notification: Toast, banner, inline alert | [Included](./components/toaster.md) | [Included](https://mui.com/material-ui/react-snackbar/) | [Included](https://mantine.dev/x/notifications/) | [Included](https://astryx.atmeta.com/components/Toast) | [Included](https://ant.design/components/message) | [Included](https://gravity-ui.com/components/uikit/toaster) | [Included](https://ui.shadcn.com/docs/components/sonner) | [Paid tier](https://www.untitledui.com/react/components/notifications) | [Included](https://blueprintjs.com/docs/#core/components/toast) | [Included](https://carbondesignsystem.com/components/notification/usage/) | [Included](https://atlassian.design/components/flag/examples) | [Included](https://webawesome.com/docs/components/toast/) | [Basic or community-only](https://shopify.dev/docs/api/app-home/web-components/feedback-and-status-indicators/banner) |
 | Expander: Disclosure / Accordion | [Included](./components/expander.md) | [Included](https://mui.com/material-ui/react-accordion/) | [Included](https://mantine.dev/core/accordion/) | [Included](https://astryx.atmeta.com/components/Collapsible) | [Included](https://ant.design/components/collapse) | [Included](https://gravity-ui.com/components/uikit/disclosure) | [Included](https://ui.shadcn.com/docs/components/accordion) | [Paid tier](https://www.untitledui.com/react/marketing/faq-sections/faq-accordion-04-brand) | [Included](https://blueprintjs.com/docs/#core/components/collapse) | [Included](https://carbondesignsystem.com/components/accordion/usage/) | Not shipped | [Included](https://webawesome.com/docs/components/accordion/) | Not shipped |
-| Table: Table / data grid | [Basic or community-only](./packages/table.md) | [Included](https://mui.com/material-ui/react-table/) | [Basic or community-only](https://mantine.dev/core/table/) | [Included](https://astryx.atmeta.com/components/Table) | [Included](https://ant.design/components/table) | [Included](https://gravity-ui.com/components/uikit/table) | [Included](https://ui.shadcn.com/docs/components/table) | [Included](https://www.untitledui.com/react/components/tables) | [Included](https://blueprintjs.com/docs/#table) | [Included](https://carbondesignsystem.com/components/data-table/usage/) | [Included](https://atlassian.design/components/dynamic-table/examples) | [Paid tier](https://webawesome.com/docs/components/data-grid/) | [Included](https://shopify.dev/docs/api/app-home/web-components/layout-and-structure/table) |
+| Table: Table / data grid | [Included](./packages/table.md) | [Included](https://mui.com/material-ui/react-table/) | [Basic or community-only](https://mantine.dev/core/table/) | [Included](https://astryx.atmeta.com/components/Table) | [Included](https://ant.design/components/table) | [Included](https://gravity-ui.com/components/uikit/table) | [Included](https://ui.shadcn.com/docs/components/table) | [Included](https://www.untitledui.com/react/components/tables) | [Included](https://blueprintjs.com/docs/#table) | [Included](https://carbondesignsystem.com/components/data-table/usage/) | [Included](https://atlassian.design/components/dynamic-table/examples) | [Paid tier](https://webawesome.com/docs/components/data-grid/) | [Included](https://shopify.dev/docs/api/app-home/web-components/layout-and-structure/table) |
 | Tag / Badge: Tag, badge, chip, lozenge | [Included](./components/tag.md) | [Included](https://mui.com/material-ui/react-chip/) | [Included](https://mantine.dev/core/badge/) | [Included](https://astryx.atmeta.com/components/Badge) | [Included](https://ant.design/components/tag) | [Included](https://gravity-ui.com/components/uikit/label) | [Included](https://ui.shadcn.com/docs/components/badge) | [Included](https://www.untitledui.com/react/components/tags) | [Included](https://blueprintjs.com/docs/#core/components/tag) | [Included](https://carbondesignsystem.com/components/tag/usage/) | [Included](https://atlassian.design/components/tag/examples) | [Included](https://webawesome.com/docs/components/tag/) | [Included](https://shopify.dev/docs/api/app-home/web-components/feedback-and-status-indicators/badge) |
 | Progress: Bar, spinner, skeleton | [Included](./components/progress.md) | [Included](https://mui.com/material-ui/react-progress/) | [Included](https://mantine.dev/core/progress/) | [Included](https://astryx.atmeta.com/components/ProgressBar) | [Included](https://ant.design/components/progress) | [Included](https://gravity-ui.com/components/uikit/progress) | [Included](https://ui.shadcn.com/docs/components/progress) | [Included](https://www.untitledui.com/react/components/progress-indicators) | [Included](https://blueprintjs.com/docs/#core/components/progress-bar) | [Included](https://carbondesignsystem.com/components/progress-bar/usage/) | [Included](https://atlassian.design/components/progress-bar/examples) | [Included](https://webawesome.com/docs/components/progress-bar/) | [Basic or community-only](https://shopify.dev/docs/api/app-home/web-components/feedback-and-status-indicators/spinner) |
 | Avatar: Avatar / avatar group | [Included](./components/avatar.md) | [Included](https://mui.com/material-ui/react-avatar/) | [Included](https://mantine.dev/core/avatar/) | [Included](https://astryx.atmeta.com/components/Avatar) | [Included](https://ant.design/components/avatar) | [Included](https://gravity-ui.com/components/uikit/avatar) | [Included](https://ui.shadcn.com/docs/components/avatar) | [Included](https://www.untitledui.com/react/components/avatars) | Not shipped | Not shipped | [Included](https://atlassian.design/components/avatar/examples) | [Included](https://webawesome.com/docs/components/avatar/) | [Included](https://shopify.dev/docs/api/app-home/web-components/media-and-visuals/avatar) |

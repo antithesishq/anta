@@ -97,6 +97,8 @@ test('comparison includes every system, coverage category, example, and measured
   }
   assert.match(markdown, /https:\/\/webawesome.com\/docs\/components\/resize-observer\//)
   assert.match(markdown, /\[Included \(Box, Capture\)\]\(\/box\/\)/)
+  assert.match(markdown, /\| Table: Table \/ data grid \| \[Included\]\(\/table\/\) \|/)
+  assert.match(markdown, /^### Shopify Polaris$/m)
   assert.doesNotMatch(markdown, /\{AS_OF\}|<ComparisonMatrix|<CoverageMatrix|<SystemCards/)
 })
 

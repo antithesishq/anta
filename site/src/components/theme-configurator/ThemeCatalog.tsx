@@ -1,8 +1,9 @@
 /**
  * The preview's "All components" view: each component in its tones,
- * priorities and states, so a theme can be checked piece by piece. Brand and
- * neutral come first in every row; the status tones follow. The Text
- * contrast group checks each tone's text. Menu items sit on a stand-in menu
+ * priorities and states, so a theme can be checked piece by piece. Neutral
+ * and brand come first in every row, then the status tones. Where neutral and
+ * brand both appear, they show the same content. The Text contrast group
+ * checks each tone's text. Menu items sit on a stand-in menu
  * surface; the other overlays (Dialog, Tooltip, Toaster) are left out: they
  * open over the page.
  */
@@ -13,7 +14,7 @@ import {
 import Contrast from './ThemeContrast.tsx'
 import styles from './ThemeScreens.module.css'
 
-const TONES = ['brand', 'neutral', 'info', 'success', 'warning', 'critical'] as const
+const TONES = ['neutral', 'brand', 'info', 'success', 'warning', 'critical'] as const
 const STATUS = ['info', 'success', 'warning', 'critical'] as const
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1)
 const LEVELS = [1, 2, 3, 4, 5] as const
@@ -29,10 +30,10 @@ function Group({ title, children }: { title: string; children: any }) {
   )
 }
 
-/** `baseline` lines up text of different sizes on one baseline. */
-function Row({ label, baseline, children }: { label?: string; baseline?: boolean; children: any }) {
+/** `align` lines up items of different sizes: text on its baseline, controls on their bottom edge. */
+function Row({ label, align, children }: { label?: string; align?: 'baseline' | 'bottom'; children: any }) {
   return (
-    <div className={baseline ? `${styles.catalogRow} ${styles.baseline}` : styles.catalogRow}>
+    <div className={align ? `${styles.catalogRow} ${styles[align]}` : styles.catalogRow}>
       {label && <span className={styles.stripLabel}>{label}</span>}
       {children}
     </div>
@@ -42,15 +43,18 @@ function Row({ label, baseline, children }: { label?: string; baseline?: boolean
 /**
  * The background and border scales of every tone, one row each: `bg-1…5`
  * fills, then `border-1…5` as 1px frames on `bg-1`, as components draw them.
+ * The columns share the container's width; each tile names its token on hover.
  * `bg-1` is neutral only, so the toned rows mark its cell with a dash.
  */
 function Scales() {
   return (
     <div className={styles.scales}>
+      <span className={`${styles.scaleHead} ${styles.scaleGroup}`} style={{ gridColumn: '2 / 7' }}>bg-n</span>
+      <span className={`${styles.scaleHead} ${styles.scaleGroup}`} style={{ gridColumn: '8 / 13' }}>border-n</span>
       <span />
-      {LEVELS.map((level) => <span key={`b${level}`} className={styles.scaleHead}>bg-{level}</span>)}
+      {LEVELS.map((level) => <span key={`b${level}`} className={styles.scaleHead}>{level}</span>)}
       <span />
-      {LEVELS.map((level) => <span key={`d${level}`} className={styles.scaleHead}>border-{level}</span>)}
+      {LEVELS.map((level) => <span key={`d${level}`} className={styles.scaleHead}>{level}</span>)}
       {TONES.map((tone) => [
         <span key={tone} className={styles.stripLabel}>{tone}</span>,
         ...LEVELS.map((level) => (tone !== 'neutral' && level === 1
@@ -65,14 +69,17 @@ function Scales() {
   )
 }
 
-/** Menu items on a stand-in for the menu's popover surface, so they read as an open menu. */
-function MenuSample({ tone }: { tone: 'neutral' | 'brand' }) {
+/**
+ * Menu items on a stand-in for the menu's popover surface, so they read as an
+ * open menu. Items are neutral; Delete is critical, the destructive action.
+ */
+function MenuSample() {
   return (
-    <div className={styles.menuSurface} role="menu" aria-label={`${cap(tone)} menu`}>
-      <MenuItem icon="book-open" label="Overview" hint="Project summary" tone={tone} />
-      <MenuItem icon="chat" label="Comments" hint="3 unread" selected tone={tone} />
-      <MenuItem icon="file" label="Files" kbd="⌘S" tone={tone} />
-      <MenuItem icon="edit" label="Rename" disabled tone={tone} />
+    <div className={styles.menuSurface} role="menu" aria-label="Menu">
+      <MenuItem icon="book-open" label="Overview" hint="Project summary" />
+      <MenuItem icon="chat" label="Comments" hint="3 unread" selected />
+      <MenuItem icon="file" label="Files" kbd="⌘S" />
+      <MenuItem icon="edit" label="Rename" disabled />
       <MenuItem icon="trash" label="Delete" tone="critical" />
     </div>
   )
@@ -83,11 +90,11 @@ export default function Catalog({ rev }: { rev: number }) {
   return (
     <div className={styles.catalog}>
       <Group title="Text">
-        <Row label="Title" baseline>
+        <Row label="Title" align="baseline">
           {([1, 2, 3, 4, 5, 6] as const).map((level) => <Title key={level} level={level}>Title {level}</Title>)}
         </Row>
-        <Row label="Size" baseline>
-          {(['large', 'medium', 'small'] as const).map((size) => <Text key={size} size={size}>{cap(size)}</Text>)}
+        <Row label="Size" align="baseline">
+          {(['small', 'medium', 'large'] as const).map((size) => <Text key={size} size={size}>{cap(size)}</Text>)}
         </Row>
         {(['primary', 'secondary', 'tertiary', 'quaternary'] as const).map((priority) => (
           <Row key={priority} label={cap(priority)}>
@@ -103,13 +110,16 @@ export default function Catalog({ rev }: { rev: number }) {
             <Button priority={priority as any} disabled>Disabled</Button>
           </Row>
         ))}
-        <Row label="With icons">
+        <Row label="Icons">
           <Button tone="brand" priority="primary" icon="plus">New run</Button>
           <Button priority="secondary" iconTrailing="arrow-right">Continue</Button>
           <Button priority="secondary" icon="settings" aria-label="Settings" />
+        </Row>
+        <Row label="Loading">
           <Button tone="brand" priority="primary" loading>Saving</Button>
-          <Button size="small" priority="secondary">Small</Button>
-          <Button size="large" priority="secondary">Large</Button>
+        </Row>
+        <Row label="Sizes" align="bottom">
+          {(['small', 'medium', 'large'] as const).map((size) => <Button key={size} size={size} priority="secondary">{cap(size)}</Button>)}
         </Row>
       </Group>
 
@@ -142,7 +152,7 @@ export default function Catalog({ rev }: { rev: number }) {
         <div className={styles.catalogFields}>
           <Input label="Input" defaultValue="Checkout resilience" hint="A hint under the field." />
           <Input label="Placeholder" placeholder="Search runs…" leading={<Icon shape="search" />} />
-          <Input label="Disabled" defaultValue="Read only" disabled />
+          <Input label="Disabled" defaultValue="Checkout resilience" disabled />
           {STATUS.map((status) => <Input key={status} label={cap(status)} defaultValue="Value" status={status} hint={`${cap(status)} message.`} />)}
           <Select label="Select" defaultValue="eu" options={[{ value: 'eu', label: 'Europe' }, { value: 'us', label: 'United States' }]} />
           <InputNumber label="Number" defaultValue={12} />
@@ -152,49 +162,69 @@ export default function Catalog({ rev }: { rev: number }) {
         </div>
       </Group>
 
-      <Group title="Slider, Progress, Loader">
+      <Group title="Slider">
         <div className={styles.catalogFields}>
-          <Slider label="Brand" tone="brand" defaultValue={40} />
-          <Slider label="Neutral" defaultValue={60} />
-          <Slider label="Range" tone="brand" defaultValue={[20, 70]} />
-          {TONES.map((tone) => <Progress key={tone} tone={tone} value={tone === 'neutral' ? 35 : 68} label={cap(tone)} />)}
+          {(['neutral', 'brand'] as const).map((tone) => <Slider key={tone} label={cap(tone)} tone={tone} defaultValue={40} />)}
+          <Slider label="Brand range" tone="brand" defaultValue={[20, 70]} />
         </div>
-        <Row label="Loader"><Loader /><Loader tone="brand" /><Loader value={60} tone="brand" /></Row>
+      </Group>
+
+      <Group title="Progress">
+        <div className={styles.catalogFields}>
+          {TONES.map((tone) => <Progress key={tone} tone={tone} value={68} label={cap(tone)} />)}
+          {/* Without a value, Progress plays its indeterminate loading animation. */}
+          {(['neutral', 'brand'] as const).map((tone) => <Progress key={`${tone}-loading`} tone={tone} label={`${cap(tone)} loading`} />)}
+        </div>
+      </Group>
+
+      <Group title="Loader">
+        {(['neutral', 'brand'] as const).map((tone) => (
+          <Row key={tone} label={cap(tone)}>
+            {/* 16 is the default, the icon size. */}
+            {[16, 24, 32].map((size) => <Loader key={size} size={size} tone={tone} />)}
+          </Row>
+        ))}
       </Group>
 
       <Group title="Tabs">
-        {(['primary', 'secondary', 'tertiary'] as const).map((priority) => (
-          <Row key={priority} label={cap(priority)}>
-            <Tabs label={`${cap(priority)} tabs`} priority={priority} defaultValue="a" options={[{ value: 'a', label: 'Overview' }, { value: 'b', label: 'Runs' }, { value: 'c', label: 'Settings' }, { value: 'd', label: 'Disabled', disabled: true }]} />
+        {([['Primary', 'primary', undefined], ['Brand', 'primary', 'brand'], ['Secondary', 'secondary', undefined], ['Tertiary', 'tertiary', undefined]] as const).map(([label, priority, tone]) => (
+          <Row key={label} label={label}>
+            <Tabs label={`${label} tabs`} priority={priority} tone={tone} defaultValue="a" options={[{ value: 'a', label: 'Overview' }, { value: 'b', label: 'Runs' }, { value: 'c', label: 'Settings' }, { value: 'd', label: 'Disabled', disabled: true }]} />
           </Row>
         ))}
-        <Row label="Brand">
-          <Tabs label="Brand tabs" tone="brand" defaultValue="a" options={[{ value: 'a', label: 'Week' }, { value: 'b', label: 'Month' }, { value: 'c', label: 'Year' }]} />
-        </Row>
       </Group>
 
       <Group title="Steps">
-        <Steps label="Brand steps" tone="brand" defaultValue="b" options={[{ value: 'a', label: 'Source', state: 'completed' }, { value: 'b', label: 'Setup', state: 'incomplete' }, { value: 'c', label: 'Invite', state: 'incomplete' }]} />
-        <Steps label="Neutral steps" defaultValue="b" options={[{ value: 'a', label: 'Build', hint: 'Done', state: 'completed' }, { value: 'b', label: 'Explore', hint: 'Running', state: 'incomplete' }, { value: 'c', label: 'Report', hint: 'Not started', state: 'incomplete' }]} />
+        {(['neutral', 'brand'] as const).map((tone) => (
+          <Steps key={tone} label={`${cap(tone)} steps`} tone={tone} defaultValue="b" options={[{ value: 'a', label: 'Build', hint: 'Done', state: 'completed' }, { value: 'b', label: 'Explore', hint: 'Running', state: 'incomplete' }, { value: 'c', label: 'Report', hint: 'Not started', state: 'incomplete' }]} />
+        ))}
       </Group>
 
       <Group title="Menu">
         <div className={styles.catalogRow}>
-          <MenuSample tone="neutral" />
-          <MenuSample tone="brand" />
+          <MenuSample />
         </div>
       </Group>
 
       <Group title="Banner">
-        {TONES.map((tone) => <Banner key={tone} tone={tone} message={`${cap(tone)}: changes apply to new runs.`} />)}
+        {TONES.map((tone) => (
+          <Banner key={tone} tone={tone} message={`${cap(tone)}: changes apply to new runs.`}
+            actions={<Button size="small" priority="primary" tone={tone}>Review</Button>} />
+        ))}
       </Group>
 
-      <Group title="Card and Expander">
+      <Group title="Card">
         <div className={styles.catalogFields}>
-          <Card header="Neutral card" subtitle="With a subtitle"><Text>Card content sits on the card surface.</Text></Card>
-          <Card header="Brand card" subtitle="With an icon" tone="brand" icon="search-check"><Text>Toned cards tint their surface.</Text></Card>
+          {(['neutral', 'brand'] as const).map((tone) => (
+            <Card key={tone} header={`${cap(tone)} card`} subtitle="With an icon and a subtitle" tone={tone} icon="search-check"><Text>Card content sits on the card surface.</Text></Card>
+          ))}
+        </div>
+      </Group>
+
+      <Group title="Expander">
+        <div className={styles.catalogFields}>
           {(['primary', 'secondary', 'tertiary'] as const).map((priority) => (
-            <Expander key={priority} title={`${cap(priority)} expander`} priority={priority} defaultOpen={priority === 'secondary'}><Text>Details shown when open.</Text></Expander>
+            <Expander key={priority} title={`${cap(priority)} expander`} priority={priority} defaultOpen><Text>Details shown when open.</Text></Expander>
           ))}
         </div>
       </Group>

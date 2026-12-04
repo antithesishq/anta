@@ -108,6 +108,9 @@
 .baseline {
   align-items: baseline;
 }
+.bottom {
+  align-items: end;
+}
 .catalogFields {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -127,10 +130,14 @@
 /* Backgrounds and borders: a label column, five fills, a gap, five frames. */
 .scales {
   display: grid;
-  grid-template-columns: 80px repeat(5, 56px) 8px repeat(5, 56px);
+  grid-template-columns: 80px repeat(5, minmax(0, 1fr)) 8px repeat(5, minmax(0, 1fr));
   gap: 6px 8px;
   align-items: center;
-  justify-content: start;
+}
+/* Spans its five columns, with a rule to the numbers below. */
+.scaleGroup {
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--border-5);
 }
 .scaleHead {
   font-size: var(--font-size-tiny);

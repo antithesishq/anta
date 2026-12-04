@@ -59,10 +59,9 @@ export default function ThemeConfigurator() {
   // attribute patching during hydration (see site/AGENTS.md).
   useEffect(() => {
     const raw = new URLSearchParams(location.search).get(PARAM)
-    // Links made when Antune and Antithesis were bases open as the default theme,
-    // and links with a neutral choice open tinted: neither has a control now.
+    // Links made when Antune and Antithesis were bases open as the default theme.
     const saved = raw ? decodeState(raw, seedsFor) : stateFor('default')
-    setState(saved.base === 'default' ? { ...saved, neutral: 'tinted' } : stateFor('default'))
+    setState(saved.base === 'default' ? saved : stateFor('default'))
     setRestored(true)
     setPickerRev((r) => r + 1)
   }, [])

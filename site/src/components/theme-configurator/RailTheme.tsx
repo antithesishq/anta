@@ -40,7 +40,7 @@ export default function RailTheme({ state, update, onWebsite, pickerRev, dark, o
   /** A status color following the brand. */
   const following = (tone: (typeof STATUS)[number], brand: string) => harmonizedStatus(own[tone], brand, own.brand)
   /** Pickers show the color in use: a status color may be following the brand. */
-  const pickerValue = (tone: keyof ThemeState['seeds']) => inUse[tone]
+  const pickerValue = (tone: keyof ThemeState['seeds']) => (tone === 'neutral' ? state.seeds.neutral : inUse[tone])
   /**
    * Pickers read their value at mount: status pickers remount when the brand
    * changes (they may follow it) or after Reset. The key ignores the status
@@ -85,6 +85,10 @@ export default function RailTheme({ state, update, onWebsite, pickerRev, dark, o
           <Button priority="quaternary" size="small" paddingless onClick={() => setWebsiteOpen(true)}>Pick from website</Button>
         ))}
         <FromWebsite state={state} open={websiteOpen} onOpenChange={setWebsiteOpen} onApply={onWebsite} />
+        <Seg label="Neutral" options={['Grey', 'Tinted', 'Custom']}
+          value={['grey', 'tinted', 'custom'].indexOf(state.neutral)}
+          onChange={(i) => update((s) => ({ ...s, neutral: (['grey', 'tinted', 'custom'] as const)[i] }))} />
+        {state.neutral === 'custom' && picker('neutral', 'Custom neutral')}
         {/* The four status colors, two by two. They follow the brand until one is
             changed; Reset then returns them to following it. */}
         <div className={styles.statusGrid}>

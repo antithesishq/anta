@@ -31,7 +31,7 @@ const stores = new WeakMap<Window, BoxWindowStore>()
 const FADE_TRANSITION_MS = 140
 const FADE_SCROLL_INTERVAL_MS = 50
 const DRAG_SCROLL_THRESHOLD = 5
-const EDGE_SCROLL_WIDTH = 12
+const EDGE_SCROLL_WIDTH = 16
 const DRAG_SCROLL_CONTROLS = [
   'a-box[drag-scroll], button, input, textarea, select, summary, label, [draggable="true"]',
   'a-button, a-input, a-slider, a-checkbox, a-switch, a-radio, a-menu-item, a-tab',

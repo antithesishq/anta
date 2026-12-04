@@ -46,6 +46,23 @@ edges hide content while scrolling. `fade` enables both automatically.
 .edge:state(scrollable-y) { border-color: var(--border-3-info); }
 ```
 
+### Drag to scroll
+
+Set `dragScroll` so readers can grab overflowing content with a mouse. Box
+defaults to `overflow: auto` and hides the scrollbars. It follows the axes that
+can scroll, so you can constrain one with CSS. Wheel and touch scrolling still
+work. Set `tabIndex={0}` so readers can focus the Box for native keyboard
+scrolling. Use `drag-scroll` on a raw `<a-box>`.
+
+```tsx
+<Box dragScroll fade display="flex" gap={8} padding={10} round={8} tabIndex={0}
+  role="region" aria-label="Topics" style={{ width: 'min(260px, 100%)', border: '1px solid var(--border-4)' }}>
+  {['Frontend', 'Design systems', 'Accessibility', 'Performance'].map(label => (
+    <Tag key={label} size="small" label={label} style={{ flex: 'none' }} />
+  ))}
+</Box>
+```
+
 ### Fading a clipped edge
 
 `fade` masks edges with hidden content and eases the mask as scrolling reveals
@@ -317,13 +334,14 @@ const canvasRef = useRef<HTMLCanvasElement>(null)
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `display?` | 'block' \| 'inline-block' \| 'flex' \| 'inline-flex' \| 'grid' \| 'inline-grid' | block | Layout model for the host. Sizing, alignment, mask, and shadow properties stay ordinary `className` / `style` CSS on the Box itself. |
+| `dragScroll?` | boolean | — | Lets readers drag overflowing content with the primary mouse button. Defaults to `overflow: auto` and hides native scrollbars. Wheel, touch, and keyboard scrolling remain native. Set `tabIndex={0}` to make the scroll area directly reachable from the keyboard. |
 | `fade?` | boolean | — | Fades out every edge that currently hides clipped content, and drops the fade from an edge once the reader scrolls to it. |
 | `fadeSize?` | number \| string | 24 | Depth of the `fade` gradient. A `number` is pixels; a string is any CSS length. |
 | `gap?` | number \| string | — | Gap between children, matching the CSS `gap` property. A `number` is pixels; a string is any CSS length or two-value gap (`'1rem'`, `'8px 16px'`). Applies while the Box is a flex or grid container. |
 | `includeRectsFor?` | string | — | CSS selector for descendants whose border boxes are included in `measurement.rects` when Box measures. Coordinates are relative to this Box's top-left border edge; matches are in document order. Box reads and compares matching rects for each measurement event. With `observe="scroll"`, use `throttle` when the selector matches many descendants; it also delays CSS state updates after the initial read. |
 | `margin?` | number \| string | — | Outer spacing, matching CSS `margin`. Numbers are pixels; strings accept CSS shorthand, `auto`, negative lengths, and custom properties. Omission adds no style. |
-| `observe?` | 'width' \| 'height' \| 'size' \| 'context' \| 'overflow' \| 'edges' \| 'scroll' \| 'all' \| readonly BoxObservation[] | — | One selection or an array of selections, in any order. `'size'` watches width and height; `'context'` watches rendering context; `'overflow'` watches content dimensions and clipping. `'edges'` reports which edges hide content; `'scroll'` reports offsets, potentially every frame; `'all'` selects everything. Selections are independent: use `['size', 'edges']` to combine them. A measurement handler implies `'size'` when no measurement is selected; a context handler adds `'context'`. Size skips content and scroll observers; overflow adds content observation; hidden edges and scroll add scroll reads. Without handlers or `fade`, omission stays idle. |
-| `observeOffscreen?` | boolean | — | Keeps measurement events and CSS clipping states current outside the viewport. Has no effect unless `observe` or `fade` selects measurement. |
+| `observe?` | 'width' \| 'height' \| 'size' \| 'context' \| 'overflow' \| 'edges' \| 'scroll' \| 'all' \| readonly BoxObservation[] | — | One selection or an array of selections, in any order. `'size'` watches width and height; `'context'` watches rendering context; `'overflow'` watches content dimensions and clipping. `'edges'` reports which edges hide content; `'scroll'` reports offsets, potentially every frame; `'all'` selects everything. Selections are independent: use `['size', 'edges']` to combine them. A measurement handler implies `'size'` when no measurement is selected; a context handler adds `'context'`. Size skips content and scroll observers; overflow adds content observation; hidden edges and scroll add scroll reads. Without handlers, `fade`, or `dragScroll`, omission stays idle. |
+| `observeOffscreen?` | boolean | — | Keeps measurement events and CSS clipping states current outside the viewport when `observe`, `fade`, or `dragScroll` enables measurement. |
 | `onContextChange?` | (event, detail) => void | — | Fired after Box's browser and local rendering context changes. `detail` contains the changed fields and a full current snapshot. |
 | `onMeasureChange?` | (event, detail) => void | — | Fired when a selected measurement field changes. `detail.changed` contains fields changed since the previous event; `detail.current` includes the full snapshot with matching rects. Rect changes alone do not trigger an event. |
 | `padding?` | number \| string | — | Inner spacing, matching CSS `padding`. Numbers are pixels; strings accept CSS shorthand, percentages, and custom properties. Omission adds no style. |

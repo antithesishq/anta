@@ -114,6 +114,32 @@ edges hide content while scrolling. `fade` enables both automatically.
 .edge:state(scrollable-y) { border-color: var(--border-3-info); }
 ```
 
+### Drag to scroll
+
+Set `dragScroll` so readers can grab overflowing content with a mouse. Box
+defaults to `overflow: auto` and hides the scrollbars. It follows the axes that
+can scroll, so you can constrain one with CSS. Wheel and touch scrolling still
+work. Set `tabIndex={0}` so readers can focus the Box for native keyboard
+scrolling. Use `drag-scroll` on a raw `<a-box>`.
+
+<Preview align="stretch" justify="flex-start">
+  <Box dragScroll fade display="flex" gap={8} padding={10} round={8} tabIndex={0}
+    role="region" aria-label="Topics" style={{ width: 'min(260px, 100%)', border: '1px solid var(--border-4)' }}>
+    {['Frontend', 'Design systems', 'Accessibility', 'Performance'].map(label => (
+      <Tag key={label} size="small" label={label} style={{ flex: 'none' }} />
+    ))}
+  </Box>
+</Preview>
+
+```tsx folded
+<Box dragScroll fade display="flex" gap={8} padding={10} round={8} tabIndex={0}
+  role="region" aria-label="Topics" style={{ width: 'min(260px, 100%)', border: '1px solid var(--border-4)' }}>
+  {['Frontend', 'Design systems', 'Accessibility', 'Performance'].map(label => (
+    <Tag key={label} size="small" label={label} style={{ flex: 'none' }} />
+  ))}
+</Box>
+```
+
 ### Fading a clipped edge
 
 `fade` masks edges with hidden content and eases the mask as scrolling reveals

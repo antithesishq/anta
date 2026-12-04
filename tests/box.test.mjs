@@ -115,6 +115,78 @@ test('HTML spacing supports shorthand and auto margins with a CSS fallback', asy
     childPadding: '0px', childMargin: '0px', override: ['5px', '7px'] })
 })
 
+test('Drag scrolling uses the native scrollport and keeps wheel and keyboard scrolling', async t => {
+  const page = await pageFor(t, { 'drag-scroll': '' })
+  await page.waitForFunction(() => box.matches(':state(scrollable-x):state(scrollable-y)'))
+  assert.equal(await page.evaluate(() => getComputedStyle(box).scrollbarWidth), 'none')
+  const scrollPosition = () => page.evaluate(() => [box.scrollLeft, box.scrollTop])
+
+  await page.mouse.move(120, 65)
+  await page.mouse.down()
+  await page.mouse.move(117, 62)
+  assert.deepEqual(await scrollPosition(), [0, 0])
+  await page.mouse.move(50, 35)
+  assert.deepEqual(await scrollPosition(), [70, 30])
+  assert.ok(await page.evaluate(() => box.matches(':state(drag-scrolling)')))
+  await page.mouse.move(10, 10)
+  await page.mouse.up()
+  const [draggedLeft, draggedTop] = await scrollPosition()
+  assert.ok(draggedLeft > 70 && draggedTop > 30, 'Dragging continues outside the Box')
+  assert.ok(await page.evaluate(() => !box.matches(':state(drag-scrolling)')))
+
+  await page.mouse.move(100, 50)
+  await page.mouse.wheel(0, 50)
+  await page.waitForFunction(top => box.scrollTop > top, draggedTop)
+  await page.evaluate(() => {
+    box.tabIndex = 0
+    box.focus()
+    window.readKeyDefault = new Promise(resolve => {
+      window.addEventListener('keydown', event => resolve(event.defaultPrevented), { once: true })
+    })
+  })
+  assert.ok(await page.evaluate(() => document.activeElement === box))
+  await page.keyboard.press('ArrowRight')
+  assert.equal(await page.evaluate(() => readKeyDefault), false)
+  // Headless WebKit does not scroll even a plain focusable native scrollport on ArrowRight.
+  if (process.env.BOX_TEST_BROWSER !== 'webkit') {
+    await page.waitForFunction(left => box.scrollLeft > left, draggedLeft)
+  }
+})
+
+test('Drag scrolling preserves link clicks and releases on JSX prop removal', async t => {
+  const page = await pageFor(t, {})
+  await page.evaluate(() => {
+    box.remove()
+    renderBox({ dragScroll: true, style: { overflowY: 'hidden' } })
+    window.box = document.querySelector('a-box')
+    window.clicks = []
+    box.firstElementChild.innerHTML = '<a href="#topic" style="display:inline-block;width:180px;height:40px">Topic</a>'
+    box.addEventListener('click', event => {
+      clicks.push(event.target.localName)
+      event.preventDefault()
+    })
+  })
+  assert.ok(await page.evaluate(() => box.hasAttribute('drag-scroll')))
+  await page.mouse.click(100, 40)
+  assert.deepEqual(await page.evaluate(() => clicks), ['a'])
+
+  await page.mouse.move(100, 40)
+  await page.mouse.down()
+  await page.mouse.move(40, 30)
+  await page.mouse.up()
+  assert.deepEqual(await page.evaluate(() => [box.scrollLeft, box.scrollTop, clicks]), [60, 0, ['a']])
+
+  await page.mouse.move(100, 40)
+  await page.mouse.down()
+  await page.mouse.move(80, 40)
+  assert.equal(await page.evaluate(() => box.scrollLeft), 80)
+  await page.evaluate(() => renderBox({ dragScroll: false, style: { overflowY: 'hidden' } }))
+  assert.ok(await page.evaluate(() => !box.hasAttribute('drag-scroll') && !box.matches(':state(drag-scrolling)')))
+  await page.mouse.move(40, 40)
+  await page.mouse.up()
+  assert.equal(await page.evaluate(() => box.scrollLeft), 80)
+})
+
 test('Box defaults to border-box dimensions while scroll states and snapshots stay current', async t => {
   const page = await pageFor(t, { observe: 'size', fade: '' })
   assert.deepEqual(await page.evaluate(async () => {

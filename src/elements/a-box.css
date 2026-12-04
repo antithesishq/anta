@@ -27,7 +27,7 @@
 
 @layer anta.components {
   /* `a-box` intentionally has no shadow root: it is the consumer's actual CSS
-     box, while its element class only observes the browser state around it. */
+     box, while its element class adds optional observation and interaction. */
   a-box {
     display: block;
     min-width: 0;
@@ -39,6 +39,21 @@
   a-box[display="inline-flex"] { display: inline-flex; }
   a-box[display="grid"] { display: grid; }
   a-box[display="inline-grid"] { display: inline-grid; }
+
+  a-box[drag-scroll] {
+    overflow: auto;
+    scrollbar-width: none;
+  }
+
+  a-box[drag-scroll]::-webkit-scrollbar { display: none; }
+
+  @media (any-pointer: fine) {
+    a-box[drag-scroll]:is(:state(scrollable-x), :state(scrollable-y)) { cursor: grab; }
+    a-box[drag-scroll]:state(drag-scrolling) {
+      cursor: grabbing;
+      user-select: none;
+    }
+  }
 
   /* The wrapper's `gap={8}` becomes an inline --box-gap, the same channel custom
      tones use, and inline always outranks this layer. The typed attr() is a

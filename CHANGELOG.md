@@ -9,6 +9,7 @@ changes are not listed.
 
 - [Button](/button/) accepts `native` to render a styled HTML button with native form behavior.
 - [Icon](/icon/) has a `sun-moon` shape for system color mode.
+- [Box](/box/#drag-to-scroll) accepts `dragScroll` to add mouse dragging and hide scrollbars while keeping native scrolling.
 
 ### Changed
 

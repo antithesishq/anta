@@ -12,13 +12,14 @@ import { Select } from './select/Select'
 import { Dialog } from './dialog/Dialog'
 import { Expander } from './expander/Expander'
 import { Plot } from './plot/Plot'
+import { Form } from './form/Form'
 import './AppFixture.css'
 
 const fixtureNames = {
   button: 'Button', checkbox: 'Checkbox', 'radio-group': 'RadioGroup',
   switch: 'Switch', slider: 'Slider', tabs: 'Tabs', input: 'Input',
   calendar: 'Calendar', select: 'Select', dialog: 'Dialog',
-  expander: 'Expander', plot: 'Plot',
+  expander: 'Expander', plot: 'Plot', form: 'Form',
 } satisfies Record<typeof fixtureTypes[number], string>
 
 type PropsByType = {
@@ -34,6 +35,7 @@ type PropsByType = {
   'dialog': Omit<ComponentProps<typeof Dialog>, 'id'>
   'expander': Omit<ComponentProps<typeof Expander>, 'id'>
   'plot': Omit<ComponentProps<typeof Plot>, 'id'>
+  'form': Omit<ComponentProps<typeof Form>, 'id'>
 }
 
 export type FixtureDescription = {
@@ -54,25 +56,34 @@ function renderFixture(fixture: FixtureDescription) {
     case 'dialog': return <Dialog {...fixture.props} id={fixture.id} />
     case 'expander': return <Expander {...fixture.props} id={fixture.id} />
     case 'plot': return <Plot {...fixture.props} id={fixture.id} />
+    case 'form': return <Form {...fixture.props} id={fixture.id} />
   }
+}
+
+function card(fixture: FixtureDescription) {
+  return <article key={fixture.id} data-fixture-card={fixture.id} data-fixture-type={fixture.type}>
+    <h2>{fixtureNames[fixture.type]}</h2>
+    {renderFixture(fixture)}
+  </article>
 }
 
 type AppState = {
   fixtures: FixtureDescription[]
   revision: number
   seed: number
-  onlyPlot: boolean
+  only: 'plot' | 'form' | null
 }
 export default function AppFixture() {
   const [state, setState] = useState<AppState>(() => {
     const params = new URLSearchParams(location.search)
     const input = params.get('seed')
-    const onlyPlot = params.get('only') === 'plot'
+    const requested = params.get('only')
+    const only = requested === 'plot' || requested === 'form' ? requested : null
     const parsed = input?.trim() ? Number(input) : NaN
     const seed = Number.isSafeInteger(parsed) && parsed >= 0 && parsed <= 0xffff_ffff
       ? parsed
       : crypto.getRandomValues(new Uint32Array(1))[0]
-    return { fixtures: generateNextFixtures([], seed, 0, onlyPlot), revision: 0, seed, onlyPlot }
+    return { fixtures: generateNextFixtures([], seed, 0, only), revision: 0, seed, only }
   })
   useLayoutEffect(() => {
     function advance() {
@@ -80,7 +91,7 @@ export default function AppFixture() {
         const revision = current.revision + 1
         return {
           ...current,
-          fixtures: generateNextFixtures(current.fixtures, (current.seed + revision) >>> 0, revision, current.onlyPlot),
+          fixtures: generateNextFixtures(current.fixtures, (current.seed + revision) >>> 0, revision, current.only),
           revision,
         }
       })
@@ -96,11 +107,10 @@ export default function AppFixture() {
     </header>
     <form data-fixture-form onSubmit={event => event.preventDefault()}>
       <div data-fixture-list>
-        {state.fixtures.map((fixture) => <article key={fixture.id} data-fixture-card={fixture.id} data-fixture-type={fixture.type}>
-          <h2>{fixtureNames[fixture.type]}</h2>
-          {renderFixture(fixture)}
-        </article>)}
+        {state.fixtures.filter(fixture => fixture.type !== 'form').map(card)}
       </div>
     </form>
+    {/* Form renders its own form, and a form cannot sit inside the shared one. */}
+    {state.fixtures.filter(fixture => fixture.type === 'form').map(card)}
   </div>
 }

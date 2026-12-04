@@ -46,6 +46,43 @@ edges hide content while scrolling. `fade` enables both automatically.
 .edge:state(scrollable-y) { border-color: var(--border-3-info); }
 ```
 
+### Drag to scroll
+
+Set `dragScroll` so readers can grab overflowing content with a mouse. Box
+defaults to `overflow: auto` and hides the scrollbars. It follows the axes that
+can scroll, so you can constrain one with CSS. Set `tabIndex={0}` to make it
+reachable by keyboard. Box shows a focus ring when you tab to it. Use
+`drag-scroll` on a raw `<a-box>`.
+
+A quick mouse drag coasts after release. Reduced motion disables coasting and
+makes edge clicks scroll immediately.
+
+Set `edgeScroll` with `fade` to click or tap a faded horizontal edge and
+scroll half the Box's visible width. The narrow arrow strip is the scroll target.
+Click farther inside to use a control that crosses the strip. The edge stops
+responding when there is nothing left to reveal on that side. The edge fade
+pauses while the Box itself has a keyboard focus ring. In raw HTML, use
+`edge-scroll`.
+
+Drag the tags or the space around the controls to scroll. Type in Search or
+pick a Status, then click Reset to restore both fields.
+
+```tsx
+<form style={{ width: 'min(460px, 100%)' }}>
+  <Box dragScroll edgeScroll fade display="flex" gap={12} padding={12} round={8} tabIndex={0}
+    role="region" aria-label="Project filters"
+    style={{ alignItems: 'end', border: '1px solid var(--border-4)' }}>
+    <Button type="reset" label="Reset" style={{ flex: 'none' }} />
+    <Input label="Search" name="search" style={{ flex: '0 0 132px' }} />
+    <Select label="Status" name="status" options={['All', 'Open', 'Closed']}
+      defaultValue="All" style={{ flex: '0 0 132px' }} />
+    {['Frontend', 'Design systems', 'Accessibility', 'Performance'].map(label => (
+      <Tag key={label} size="small" label={label} style={{ flex: 'none' }} />
+    ))}
+  </Box>
+</form>
+```
+
 ### Fading a clipped edge
 
 `fade` masks edges with hidden content and eases the mask as scrolling reveals
@@ -317,13 +354,15 @@ const canvasRef = useRef<HTMLCanvasElement>(null)
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `display?` | 'block' \| 'inline-block' \| 'flex' \| 'inline-flex' \| 'grid' \| 'inline-grid' | block | Layout model for the host. Sizing, alignment, mask, and shadow properties stay ordinary `className` / `style` CSS on the Box itself. |
+| `dragScroll?` | boolean | — | Lets readers drag overflowing content with the primary mouse button, with momentum when they release a moving drag. Defaults to `overflow: auto` and hides native scrollbars. Wheel, touch, and keyboard scrolling remain native. Set `tabIndex={0}` to make the scroll area directly reachable from the keyboard. |
+| `edgeScroll?` | boolean | — | With `fade`, a click or tap on a faded horizontal edge scrolls half the Box's visible width toward it. The Box remains the keyboard target. |
 | `fade?` | boolean | — | Fades out every edge that currently hides clipped content, and drops the fade from an edge once the reader scrolls to it. |
 | `fadeSize?` | number \| string | 24 | Depth of the `fade` gradient. A `number` is pixels; a string is any CSS length. |
 | `gap?` | number \| string | — | Gap between children, matching the CSS `gap` property. A `number` is pixels; a string is any CSS length or two-value gap (`'1rem'`, `'8px 16px'`). Applies while the Box is a flex or grid container. |
 | `includeRectsFor?` | string | — | CSS selector for descendants whose border boxes are included in `measurement.rects` when Box measures. Coordinates are relative to this Box's top-left border edge; matches are in document order. Box reads and compares matching rects for each measurement event. With `observe="scroll"`, use `throttle` when the selector matches many descendants; it also delays CSS state updates after the initial read. |
 | `margin?` | number \| string | — | Outer spacing, matching CSS `margin`. Numbers are pixels; strings accept CSS shorthand, `auto`, negative lengths, and custom properties. Omission adds no style. |
-| `observe?` | 'width' \| 'height' \| 'size' \| 'context' \| 'overflow' \| 'edges' \| 'scroll' \| 'all' \| readonly BoxObservation[] | — | One selection or an array of selections, in any order. `'size'` watches width and height; `'context'` watches rendering context; `'overflow'` watches content dimensions and clipping. `'edges'` reports which edges hide content; `'scroll'` reports offsets, potentially every frame; `'all'` selects everything. Selections are independent: use `['size', 'edges']` to combine them. A measurement handler implies `'size'` when no measurement is selected; a context handler adds `'context'`. Size skips content and scroll observers; overflow adds content observation; hidden edges and scroll add scroll reads. Without handlers or `fade`, omission stays idle. |
-| `observeOffscreen?` | boolean | — | Keeps measurement events and CSS clipping states current outside the viewport. Has no effect unless `observe` or `fade` selects measurement. |
+| `observe?` | 'width' \| 'height' \| 'size' \| 'context' \| 'overflow' \| 'edges' \| 'scroll' \| 'all' \| readonly BoxObservation[] | — | One selection or an array of selections, in any order. `'size'` watches width and height; `'context'` watches rendering context; `'overflow'` watches content dimensions and clipping. `'edges'` reports which edges hide content; `'scroll'` reports offsets, potentially every frame; `'all'` selects everything. Selections are independent: use `['size', 'edges']` to combine them. A measurement handler implies `'size'` when no measurement is selected; a context handler adds `'context'`. Size skips content and scroll observers; overflow adds content observation; hidden edges and scroll add scroll reads. Without handlers, `fade`, or `dragScroll`, omission stays idle. |
+| `observeOffscreen?` | boolean | — | Keeps measurement events and CSS clipping states current outside the viewport when `observe`, `fade`, or `dragScroll` enables measurement. |
 | `onContextChange?` | (event, detail) => void | — | Fired after Box's browser and local rendering context changes. `detail` contains the changed fields and a full current snapshot. |
 | `onMeasureChange?` | (event, detail) => void | — | Fired when a selected measurement field changes. `detail.changed` contains fields changed since the previous event; `detail.current` includes the full snapshot with matching rects. Rect changes alone do not trigger an event. |
 | `padding?` | number \| string | — | Inner spacing, matching CSS `padding`. Numbers are pixels; strings accept CSS shorthand, percentages, and custom properties. Omission adds no style. |

@@ -115,6 +115,209 @@ test('HTML spacing supports shorthand and auto margins with a CSS fallback', asy
     childPadding: '0px', childMargin: '0px', override: ['5px', '7px'] })
 })
 
+test('Drag scrolling uses the native scrollport and keeps wheel and keyboard scrolling', async t => {
+  const page = await pageFor(t, { 'drag-scroll': '' })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.waitForFunction(() => box.matches(':state(scrollable-x):state(scrollable-y)'))
+  assert.equal(await page.evaluate(() => getComputedStyle(box).scrollbarWidth), 'none')
+  const scrollPosition = () => page.evaluate(() => [box.scrollLeft, box.scrollTop])
+
+  await page.mouse.move(120, 65)
+  await page.mouse.down()
+  await page.mouse.move(117, 62)
+  assert.deepEqual(await scrollPosition(), [0, 0])
+  await page.mouse.move(50, 35)
+  assert.deepEqual(await scrollPosition(), [70, 30])
+  assert.ok(await page.evaluate(() => box.matches(':state(drag-scrolling)')))
+  await page.mouse.move(10, 10)
+  await page.mouse.up()
+  const [draggedLeft, draggedTop] = await scrollPosition()
+  assert.ok(draggedLeft > 70 && draggedTop > 30, 'Dragging continues outside the Box')
+  assert.ok(await page.evaluate(() => !box.matches(':state(drag-scrolling)')))
+
+  await page.mouse.move(100, 50)
+  await page.mouse.wheel(0, 50)
+  await page.waitForFunction(top => box.scrollTop > top, draggedTop)
+  await page.evaluate(() => {
+    box.tabIndex = 0
+    box.focus()
+    window.readKeyDefault = new Promise(resolve => {
+      window.addEventListener('keydown', event => resolve(event.defaultPrevented), { once: true })
+    })
+  })
+  assert.ok(await page.evaluate(() => document.activeElement === box))
+  await page.keyboard.press('ArrowRight')
+  assert.equal(await page.evaluate(() => readKeyDefault), false)
+  // Headless WebKit does not scroll even a plain focusable native scrollport on ArrowRight.
+  if (process.env.BOX_TEST_BROWSER !== 'webkit') {
+    await page.waitForFunction(left => box.scrollLeft > left, draggedLeft)
+  }
+})
+
+test('Drag scrolling preserves link clicks and releases on JSX prop removal', async t => {
+  const page = await pageFor(t, {})
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.evaluate(() => {
+    box.remove()
+    renderBox({ dragScroll: true, style: { overflowY: 'hidden' } })
+    window.box = document.querySelector('a-box')
+    window.clicks = []
+    box.firstElementChild.innerHTML = '<a href="#topic" style="display:inline-block;width:180px;height:40px">Topic</a>'
+    box.addEventListener('click', event => {
+      clicks.push(event.target.localName)
+      event.preventDefault()
+    })
+  })
+  assert.ok(await page.evaluate(() => box.hasAttribute('drag-scroll')))
+  await page.mouse.click(100, 40)
+  assert.deepEqual(await page.evaluate(() => clicks), ['a'])
+
+  await page.mouse.move(100, 40)
+  await page.mouse.down()
+  await page.mouse.move(40, 30)
+  await page.mouse.up()
+  assert.deepEqual(await page.evaluate(() => [box.scrollLeft, box.scrollTop, clicks]), [60, 0, ['a']])
+
+  await page.mouse.move(100, 40)
+  await page.mouse.down()
+  await page.mouse.move(80, 40)
+  assert.equal(await page.evaluate(() => box.scrollLeft), 80)
+  await page.evaluate(() => renderBox({ dragScroll: false, style: { overflowY: 'hidden' } }))
+  assert.ok(await page.evaluate(() => !box.hasAttribute('drag-scroll') && !box.matches(':state(drag-scrolling)')))
+  await page.mouse.move(40, 40)
+  await page.mouse.up()
+  assert.equal(await page.evaluate(() => box.scrollLeft), 80)
+})
+
+test('A quick mouse drag coasts after release and stops with reduced motion', async t => {
+  const page = await pageFor(t, { 'drag-scroll': '' })
+  const drag = async (page, pause = 0) => {
+    await page.mouse.move(165, 65)
+    await page.mouse.down()
+    await page.mouse.move(105, 65, { steps: 4 })
+    if (pause) await new Promise(resolve => setTimeout(resolve, pause))
+    await page.mouse.up()
+  }
+
+  await drag(page, 105)
+  await page.waitForFunction(() => box.scrollLeft > 65)
+  await page.mouse.move(100, 65)
+  await page.mouse.down()
+  const stoppedAt = await page.evaluate(() => box.scrollLeft)
+  await page.evaluate(() => frames(5))
+  assert.equal(await page.evaluate(() => box.scrollLeft), stoppedAt)
+  await page.mouse.up()
+  const reduced = await pageFor(t, { 'drag-scroll': '' })
+  await reduced.emulateMedia({ reducedMotion: 'reduce' })
+  await drag(reduced)
+  await reduced.evaluate(() => frames(5))
+  assert.equal(await reduced.evaluate(() => box.scrollLeft), 60)
+})
+
+test('Only the faded horizontal edges scroll by half the visible width', async t => {
+  const page = await pageFor(t, { 'drag-scroll': '', 'edge-scroll': '', fade: '' })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.evaluate(() => { box.style.border = '2px solid transparent' })
+  await page.waitForFunction(() => box.matches(':state(hidden-end-x)'))
+  const scrollLeft = () => page.evaluate(() => box.scrollLeft)
+  const clickEdge = x => page.mouse.click(x, 72)
+  const { x, width } = await page.locator('a-box').boundingBox()
+  const leftBorder = x + 1
+  const rightBorder = x + width - 1
+  await page.evaluate(() => {
+    window.edgeClicks = 0
+    box.firstElementChild.addEventListener('click', () => edgeClicks++)
+  })
+  await clickEdge(25)
+  assert.equal(await scrollLeft(), 0)
+  await clickEdge(180)
+  assert.equal(await scrollLeft(), 0, 'A click inside the visible content does not scroll')
+  await page.mouse.move(rightBorder, 72)
+  assert.equal(await page.evaluate(() => getComputedStyle(box).cursor), 'e-resize')
+  await clickEdge(rightBorder)
+  assert.equal(await scrollLeft(), 100)
+  assert.equal(await page.evaluate(() => edgeClicks), 2, 'Only active edges consume clicks')
+  await page.waitForFunction(() => box.matches(':state(hidden-start-x)'))
+  await page.mouse.move(leftBorder, 72)
+  assert.equal(await page.evaluate(() => getComputedStyle(box).cursor), 'w-resize')
+  await clickEdge(leftBorder)
+  assert.equal(await scrollLeft(), 0)
+  await page.evaluate(() => { box.scrollLeft = box.scrollWidth })
+  await clickEdge(215)
+  assert.equal(await scrollLeft(), 400)
+  await clickEdge(25)
+  assert.equal(await scrollLeft(), 300)
+  await page.evaluate(() => {
+    box.dir = 'rtl'
+    box.scrollLeft = 0
+  })
+  await clickEdge(215)
+  assert.equal(await scrollLeft(), 0)
+  await clickEdge(25)
+  assert.equal(await scrollLeft(), -100)
+  await clickEdge(215)
+  assert.equal(await scrollLeft(), 0)
+})
+
+test('The narrow arrow strip takes precedence over controls it overlaps', async t => {
+  const page = await pageFor(t, { 'drag-scroll': '', 'edge-scroll': '', fade: '' })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.evaluate(() => {
+    const content = box.firstElementChild
+    content.style.position = 'relative'
+    content.innerHTML = '<button><span>Button</span></button><input><a href="#topic">Link</a><span role="button">Custom control</span><span>Pointer target</span>'
+    window.controlClicks = []
+    Array.from(content.children).forEach((control, index) => {
+      Object.assign(control.style, {
+        position: 'absolute', left: '175px', top: `${10 + index * 17}px`,
+        width: '85px', height: '15px', padding: 0,
+        cursor: control.localName === 'input' ? 'text' : 'pointer',
+      })
+      control.addEventListener('click', () => controlClicks.push(index))
+    })
+  })
+  await page.waitForFunction(() => box.matches(':state(hidden-end-x)'))
+  const { x, y, width } = await page.locator('a-box').boundingBox()
+  const edgeX = x + width - 6
+  const controlX = x + width - 18
+  const cursor = (x, y) => page.evaluate(([x, y]) => getComputedStyle(document.elementFromPoint(x, y)).cursor, [x, y])
+
+  for (let index = 0; index < 5; index++) {
+    const controlY = y + 15 + index * 17
+    await page.mouse.move(edgeX, controlY)
+    assert.equal(await cursor(edgeX, controlY), 'e-resize')
+    await page.mouse.click(edgeX, controlY)
+    assert.equal(await page.evaluate(() => box.scrollLeft), 100)
+    assert.equal(await page.evaluate(() => controlClicks.length), index)
+    await page.evaluate(() => { box.scrollLeft = 0 })
+    await page.mouse.move(controlX, controlY)
+    assert.equal(await cursor(controlX, controlY), index === 1 ? 'text' : 'pointer')
+    await page.mouse.click(controlX, controlY)
+    assert.equal(await page.evaluate(() => box.scrollLeft), 0)
+  }
+  assert.deepEqual(await page.evaluate(() => controlClicks), [0, 1, 2, 3, 4])
+  assert.equal(new URL(page.url()).hash, '#topic')
+})
+
+test('A drag-scroll Box keeps its keyboard focus ring outside the fade mask', async t => {
+  const page = await pageFor(t, { 'drag-scroll': '', fade: '', tabindex: '0' })
+  const maskImage = () => page.evaluate(() => getComputedStyle(box).maskImage)
+  assert.notEqual(await maskImage(), 'none')
+  await page.evaluate(() => {
+    const before = document.createElement('button')
+    box.before(before)
+    before.focus()
+  })
+  await page.keyboard.press('Tab')
+  assert.deepEqual(await page.evaluate(() => ({
+    keyboardFocus: box.matches(':focus-visible'),
+    outlineWidth: getComputedStyle(box).outlineWidth,
+    mask: getComputedStyle(box).maskImage,
+  })), { keyboardFocus: true, outlineWidth: '2px', mask: 'none' })
+  await page.keyboard.press('Shift+Tab')
+  assert.notEqual(await maskImage(), 'none')
+})
+
 test('Box defaults to border-box dimensions while scroll states and snapshots stay current', async t => {
   const page = await pageFor(t, { observe: 'size', fade: '' })
   assert.deepEqual(await page.evaluate(async () => {

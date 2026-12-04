@@ -73,8 +73,8 @@ pick a Status, then click Reset to restore both fields.
     role="region" aria-label="Project filters"
     style={{ alignItems: 'end', border: '1px solid var(--border-4)' }}>
     <Button type="reset" label="Reset" style={{ flex: 'none' }} />
-    <Input label="Search" name="search" style={{ flex: '0 0 132px' }} />
-    <Select label="Status" name="status" options={['All', 'Open', 'Closed']}
+    <Input aria-label="Search" placeholder="Search" name="search" style={{ flex: '0 0 132px' }} />
+    <Select aria-label="Status" name="status" options={['All', 'Open', 'Closed']}
       defaultValue="All" style={{ flex: '0 0 132px' }} />
     {['Frontend', 'Design systems', 'Accessibility', 'Performance'].map(label => (
       <Tag key={label} size="small" label={label} style={{ flex: 'none' }} />

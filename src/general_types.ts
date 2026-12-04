@@ -367,20 +367,27 @@ export interface ABoxAttributes extends BaseAttributes {
   /** CSS margin shorthand (`margin="0 auto"`). Without typed `attr()`
    * support, set `--box-margin` as well. The JSX wrapper supplies it. */
   margin?: boolean | '' | number | string
+  /** Lets readers drag overflowing content with the mouse and hides scrollbars. */
+  'drag-scroll'?: boolean | ''
+  /** With `fade`, lets readers click or tap a faded horizontal edge to scroll. */
+  'edge-scroll'?: boolean | ''
   /** Masks every edge that currently hides clipped content. */
   fade?: boolean | ''
   /** Space-separated selections: `width`, `height`, `size`, `context`,
    * `overflow`, `edges`, `scroll`, or `all`, in any order. `size` selects
    * width and height; `edges` selects edge transitions. A bare
-   * attribute means `all`. Omission runs no observers unless `fade` is set;
-   * a native event listener alone does not enable observation. */
+   * attribute means `all`. Omission runs no observers unless `fade` or
+   * `drag-scroll` is set. A native event listener alone does not enable
+   * observation. */
   observe?: string
-  /** Keeps measurement observation active outside the viewport when `observe`
-   * or `fade` selects measurement. */
+  /** Keeps measurements active off screen when `observe`, `fade`, or
+   * `drag-scroll` enables them. */
   'observe-offscreen'?: boolean | ''
   /** Minimum interval between measurement reads, CSS state updates, and
-   * events in milliseconds. The initial read is immediate. Omit or pass `0`
-   * for frame-based updates. Invalid or negative values use `0`. */
+   * events in milliseconds. The initial read is immediate. When only `fade`
+   * watches scroll, omission uses a 50 ms interval for scroll-triggered
+   * reads. Pass `0` for frame-based updates. Invalid or negative values use
+   * `0`. */
   throttle?: number | string
   /** Depth of that mask, as a length value (`fade-size="2rem"`). Engines
    *  without typed `attr()` read it from `--box-fade-size` in the host's

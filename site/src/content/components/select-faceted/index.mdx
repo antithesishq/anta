@@ -11,47 +11,14 @@ import Preview from '../../../components/Preview.astro'
 import PropsTable from '../../../components/PropsTable.astro'
 import Disclosure from '../../../components/Disclosure.astro'
 import selectFacetedDemoCode from './select-faceted.demo.ts'
-import { SelectFacetedBasicDemo, SelectFacetedRecencyDemo, SelectFacetedDurationDemo, SelectFacetedDateDemo, SelectFacetedRecencyMenuDemo, SelectFacetedStylingDemo } from '../../../components/SelectFacetedDemos'
+import { SelectFacetedBasicDemo, SelectFacetedRecencyDemo, SelectFacetedDurationDemo, SelectFacetedDateDemo, SelectFacetedRecencyMenuDemo, SelectFacetedStylingDemo, SelectFacetedToneDemo } from '../../../components/SelectFacetedDemos'
 
 # Faceted select
 
-A faceted filter lets people filter a result set by several categories. Anta
-calls each category a **facet**. The trigger opens a menu of facets, and each
-facet opens a control for choosing its value.
-
-The value is a `Record<facetKey, value>`. This keeps values separate when two
-facets use the same option. For example, `assignee` and `owner` below are
-application-defined facet keys, not Anta terms. Each facet has one of four
-`kind` values: `single`, `multiple`, `text`, or `custom`.
-
-`SelectFaceted` uses [Menu](/menu/), [Select](/select/)'s option model,
-[Input](/input/), and [Tag](/tag/). It does not create a custom element.
-Use `value` with `onValueChange` to control it, or use `defaultValue` for an
-uncontrolled filter.
-
-Without `searchable`, the trigger opens a menu of facets. With `searchable`, it
-opens a dialog containing the search field and that menu. A filtered option
-facet also opens a dialog containing its search field and options menu. Text and
-custom facets use dialogs for their editable content. An unfiltered option facet
-keeps the menu popup pattern.
-
-Global search matches options across all `single` and `multiple` facets, including
-facets with `filter: false`. A facet's `filter` controls its own search field.
-Each field keeps its query independently. Built-in matching searches `value`,
-`label`, and `hint` without case sensitivity; whitespace in a query matches a
-run of whitespace. A custom `filter` receives the original query, including
-leading and trailing spaces, in both search locations.
-It also runs for an empty per-facet query. A whitespace-only global query keeps
-the facet list visible instead of opening global results. Select's custom
-filter receives a trimmed query; account for this difference when sharing predicates.
-
-Pass `placement` to control where the root facet menu opens relative to its
-trigger. It uses the same values as `Menu` and still flips or clamps when space
-is limited. `offset` sets the gap in pixels between the trigger and the menu:
-
-```tsx
-<SelectFaceted placement="top-end" offset={8} facets={FACETS} />
-```
+Use `SelectFaceted` to collect filters for a list of issues, orders, or other
+records. Each category is a facet, such as status or assignee. The **Filter**
+button shows how many facets are active, and each active facet shows a summary
+of its value in the menu.
 
 <Disclosure title="Playground" anchor={false} brand>
 
@@ -66,16 +33,17 @@ is limited. `offset` sets the gap in pixels between the trigger and the menu:
 
 </Disclosure>
 
-Open **Recency** in the first demo, select **Custom range**, then pick **From**
-and **To** from the fields side by side. Each field closes its own calendar after
-a pick while the Recency editor stays open for the second date. Both fields have
-a clear button. Open **Min duration** to choose a comparison, then enter seconds.
-The comparison alone does not apply the facet or add a result chip.
+## Filter by category
 
-Open **Metadata** to choose key–value tags such as
-**env production** or **region us-east**. Its `renderOption` callback reads
-custom option fields and renders a `Tag` with `label` and `value`. Search
-for **production** to see the same tag in global results.
+Open **Filter** and choose **Status** to set a single value or **Assignee** to
+choose several. **Title contains** accepts text and applies it on Enter or
+when the field loses focus. **Clear all** resets the filters.
+
+This example shares one filter record between the menu and the controls beside
+it. Use those controls to edit an active filter without reopening the facet
+menu. Each editable control uses the facet label as its accessible name.
+Open **Recency** to pick a preset or set **From** and **To** independently.
+In **Min duration**, enter a number of seconds to apply the comparison.
 
 <Preview background="var(--bg-base)">
   <SelectFacetedBasicDemo client:load />
@@ -85,66 +53,35 @@ for **production** to see the same tag in global results.
 </Preview>
 
 ```tsx folded
-const recencySummary = (v) =>
-  'preset' in v
-    ? { today: 'Today', yesterday: 'Yesterday', last14: 'Last 14 days', last30: 'Last 30 days' }[v.preset]
-    : v.from && v.to ? `${v.from} → ${v.to}` : 'Custom range'
-const sign = (comparison) => ({ gt: '>', gte: '≥', eq: '=', lte: '≤', lt: '<' })[comparison] ?? '≥'
+import { useState } from 'react'
+import { Button, Input, Select, SelectFaceted, Tag } from '@antadesign/anta/bundle'
 
-const FACETS = [
-  { key: 'assignee', label: 'Assignee', kind: 'multiple', filter: true, options: people },
-  { key: 'owner',    label: 'Owner',    kind: 'single',   filter: true, options: people },
-  { key: 'status',   label: 'Status',   kind: 'single',   options: [{ value: 'open', label: 'Open' }, /* … */] },
-  {
-    key: 'metadata',
-    label: 'Metadata',
-    kind: 'multiple',
-    icon: 'tag',
-    filter: true,
-    options: [
-      { value: 'env:production', label: 'env: production', dataKey: 'env', dataValue: 'production' },
-      { value: 'env:staging', label: 'env: staging', dataKey: 'env', dataValue: 'staging' },
-      { value: 'region:us-east', label: 'region: us-east', dataKey: 'region', dataValue: 'us-east' },
-      { value: 'team:platform', label: 'team: platform', dataKey: 'team', dataValue: 'platform' },
-    ],
-    renderOption: (option) => (
-      <Tag label={String(option.dataKey)} value={String(option.dataValue)} />
-    ),
-  },
-  { key: 'title',    label: 'Title contains', kind: 'text' },
-  { key: 'duration', label: 'Min duration', kind: 'custom', summary: (v) => `${sign(v.comparison)} ${v.min}s`, render: /* DurationEditor with draft comparison and Input value */ },
-  { key: 'recency',  label: 'Recency', kind: 'custom', summary: recencySummary, render: /* radio presets and two InputDate fields */ },
-]
+// FACETS holds the app's option lists and custom facet editors.
+// The recency and duration helpers format the corresponding filter values.
 
-const isSet = (v) => !(v == null || v === '' || (Array.isArray(v) && v.length === 0))
+const isSet = (v: unknown) => !(v == null || v === '' || (Array.isArray(v) && v.length === 0))
 
-function Demo() {
-  const [value, setValue] = useState({ assignee: ['Alice Nguyen'], status: 'open', title: 'crash' })
-  const setFacet = (key, v) =>
-    setValue((p) => (isSet(v) ? { ...p, [key]: v } : (({ [key]: _, ...rest }) => rest)(p)))
-
-  // Keep a text/custom chip mounted while it's focused, even when emptied — so
-  // backspacing to empty doesn't yank the field (only Clear or blur-when-empty does).
-  const [focusedKey, setFocusedKey] = useState(null)
+export function Demo() {
+  const [value, setValue] = useState<Record<string, unknown>>({ assignee: ['Alice Nguyen'], status: 'open', title: 'crash' })
+  const setFacet = (key: string, v: unknown) =>
+    setValue((prev) => {
+      const next = { ...prev }
+      if (isSet(v)) next[key] = v
+      else delete next[key]
+      return next
+    })
+  // Keep a text/custom result chip mounted while it's focused, even if emptied — so
+  // backspacing to empty doesn't yank the field mid-edit (only the Clear button or
+  // blurring an empty field removes it).
+  const [focusedKey, setFocusedKey] = useState<string | null>(null)
   const active = FACETS.filter((f) => isSet(value[f.key]) || f.key === focusedKey)
-
   return (
-    <div style={{
-      display: 'flex',
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: 12,
-      alignItems: 'center',
-      width: '100%',
-    }}>
+    <div style={{ display: 'flex', flexDirection: 'row', flexWrap: 'wrap', gap: '12px', alignItems: 'center', width: '100%' }}>
       <SelectFaceted facets={FACETS} value={value} onValueChange={setValue} searchable />
-
       {active.length > 0 && (
-        <div style={{ display: 'flex', flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center', maxWidth: '100%' }}>
-          {/* Show an editable control or summary for each active facet. */}
+        <div style={{ display: 'flex', flexDirection: 'row', flexWrap: 'wrap', gap: '8px', alignItems: 'center', maxWidth: '100%' }}>
           {active.map((facet) => {
-            // Options facets → an editable Select (single shows the trailing check;
-            // both are filterable + have a clearable footer).
+            // Options facets → an editable Select; the key rides the leading slot.
             if (facet.kind === 'single' || facet.kind === 'multiple')
               return (
                 <Select
@@ -153,8 +90,8 @@ function Demo() {
                   indicator={facet.kind === 'single' ? 'check' : undefined}
                   options={facet.options}
                   renderOption={facet.renderOption}
-                  value={value[facet.key] ?? (facet.kind === 'single' ? null : [])}
-                  onValueChange={(v) => setFacet(facet.key, v)}
+                  value={(value[facet.key] ?? (facet.kind === 'single' ? null : [])) as any}
+                  onValueChange={(v: any) => setFacet(facet.key, v)}
                   leading={`${facet.label}:`}
                   aria-label={facet.label}
                   filter={facet.filter}
@@ -162,40 +99,62 @@ function Demo() {
                   className="sf-chip"
                 />
               )
-
+            // Free-form text → an editable Input; clearing it drops the filter.
+            if (facet.kind === 'text')
+              return (
+                <Input
+                  key={facet.key}
+                  value={(value[facet.key] as string) ?? ''}
+                  leading={`${facet.label}:`}
+                  clearable
+                  dimActions
+                  className="sf-chip"
+                  onFocus={() => setFocusedKey(facet.key)}
+                  onBlur={() => setFocusedKey(null)}
+                  onInput={(e: any) => setFacet(facet.key, e.currentTarget.value || undefined)}
+                  onClearInput={() => {
+                    setFocusedKey(null)
+                    setFacet(facet.key, undefined)
+                  }}
+                />
+              )
             if (facet.key === 'recency') {
-              const recency = value.recency
+              const recency = value.recency as Recency
               return <Tag key={facet.key} label="Recency" value={recencySummary(recency)} />
             }
-
-            // Free-form text / duration → an editable Input.
-            const val = facet.kind === 'text' ? value[facet.key] : value[facet.key]?.min
-            const write = (raw) =>
-              setFacet(facet.key, facet.kind === 'text' ? raw || undefined : raw ? { min: raw } : undefined)
+            // Custom (duration) → an Input editing its `min`.
             return (
               <Input
                 key={facet.key}
-                value={val ?? ''}
-                leading={`${facet.label}:`}
+                value={((value[facet.key] as any)?.min ?? '') as string}
+                leading={`${facet.label} ${durationSign((value[facet.key] as any)?.comparison)}:`}
                 clearable
                 dimActions
                 className="sf-chip"
                 onFocus={() => setFocusedKey(facet.key)}
                 onBlur={() => setFocusedKey(null)}
-                onInput={(e) => write(e.currentTarget.value)}
-                onClearInput={() => { setFocusedKey(null); setFacet(facet.key, undefined) }}
+                onInput={(e: any) =>
+                  setFacet(facet.key, e.currentTarget.value.trim() ? { min: e.currentTarget.value, comparison: (value[facet.key] as any)?.comparison ?? 'gte' } : undefined)
+                }
+                onClearInput={() => {
+                  setFocusedKey(null)
+                  setFacet(facet.key, undefined)
+                }}
               />
             )
           })}
-          {/* Once more than one result is showing, a single control resets them
-              all — pushed to the right of the last chip. */}
           {active.length > 1 && (
+            // Once more than one result is showing, a single control resets them
+            // all — pushed to the right of the last chip.
             <Button
               priority="tertiary"
               icon="filter-x"
               label="Clear all"
               style={{ marginLeft: 'auto' }}
-              onClick={() => { setFocusedKey(null); setValue({}) }}
+              onClick={() => {
+                setFocusedKey(null)
+                setValue({})
+              }}
             />
           )}
         </div>
@@ -205,28 +164,33 @@ function Demo() {
 }
 ```
 
-The demo gives editable chips a consistent width, capped by their container.
-Input truncates long values with an ellipsis when the field is unfocused.
-
 ```css folded
 .sf-chip { width: 240px; max-width: 100%; }
 ```
 
-The trigger opens the facet menu. The example shows active values beside it.
-Option facets use an editable [Select](/select/) with the facet label in its
-`leading` prefix and `aria-label` as its accessible name. Recency uses a summary
-tag and is edited in the facet menu.
+## Search options
+
+Pass `searchable` to let people find options across all single- and
+multiple-choice facets from **Filter**. Try entering **production** to find
+**env production** under **Metadata**. Set `filter: true` on a facet to add a
+search field inside that facet. The two searches keep separate queries.
+Search fields and custom editors open in dialogs. Choice facets without a search
+field open as menus.
+
+Built-in search matches the option's `value`, `label`, and `hint` without
+regard to case and treats consecutive whitespace as one separator. A custom
+`filter` receives the original query in both search locations, including
+leading and trailing spaces. It also receives an empty query within a facet.
+An empty or whitespace-only global query shows the facet list. If you reuse a
+Select predicate, account for Select passing a trimmed query.
 
 ### Custom option content
 
-Pass `renderOption(option, state)` on a `single` or `multiple` facet to replace
-each option's label, hint, and icon layout. It runs in both the facet flyout and
-global search results. `state` contains `value`, `selected`, and `disabled`.
-Selection handling, indicators, and option styling remain on the row.
-Return `null` to use the default layout for an option.
-
-The first demo's **Metadata** facet stores the key and value in custom option
-fields. Pass them to Tag's `label` and `value` props:
+Use `renderOption` when the option needs more structure than a label and hint.
+The **Metadata** facet renders each key and value as a Tag in the facet and in
+global search results. Keep searchable text in `value`, `label`, or `hint`.
+The row still handles selection and renders its indicator. Return `null` to
+use the default layout for an option.
 
 ```tsx
 renderOption: (option) => (
@@ -234,44 +198,74 @@ renderOption: (option) => (
 )
 ```
 
-Filtering still uses `value`, `label`, and `hint`, or the facet's custom `filter`
-function. Keep searchable text in those fields. Single-facet summaries still
-use the option label, and multiple-facet summaries show the selected count.
+## Tone
 
-### Value and changes
+Use `toneCount` to emphasize the active-filter count and `toneSummary` to
+color the selected-value chips. Both default to `"neutral"`. In this example
+both triggers start with one active facet. Open each to compare its **Status**
+summary chip.
 
-The value is a record keyed by facet key: `{ [facetKey]: value }`. Its shape
-depends on `kind`: an option value for `single`, an array for `multiple`, a
-string for `text`, and a value of type `V` for `custom`. A cleared facet is
-absent from the record, rather than set to `undefined`. The trigger badge counts
-the keys that remain. Use `value` with `onValueChange` to control the filter, or
-use `defaultValue` for the uncontrolled case. Omit `value` or pass `undefined` to
-release control while retaining the latest filter record.
+<Preview>
+  <SelectFacetedToneDemo client:load />
+</Preview>
 
-Inline controlled records work correctly. If you derive the record during
-rendering, `useMemo` can avoid an extra component render when its inputs are
-unchanged. Pass records held in state directly. See the `value` prop's API
-reference for an example.
+```tsx folded
+import { SelectFaceted, type SelectFacet } from '@antadesign/anta/bundle'
 
-Because one control mixes facets that hold different value types, the record is typed
-`Record<string, unknown>`; narrow per facet when you read it.
+const facets: SelectFacet[] = [{
+  key: 'status',
+  label: 'Status',
+  kind: 'single',
+  options: [
+    { value: 'open', label: 'Open' },
+    { value: 'closed', label: 'Closed' },
+  ],
+}]
 
-**`onValueChange(value, attrs)`** fires after any change:
+export function Demo() {
+  return (
+    <>
+      <SelectFaceted
+        label="Brand count"
+        facets={facets}
+        defaultValue={{ status: 'open' }}
+        toneCount="brand"
+      />
+      <SelectFaceted
+        label="Info summary"
+        facets={facets}
+        defaultValue={{ status: 'open' }}
+        toneSummary="info"
+      />
+    </>
+  )
+}
+```
 
-- **`value`** — the whole new record, e.g. `{ assignee: ['Alice'], status: 'open', title: 'crash' }`.
-- **`attrs`** — what changed: `{ facet, kind, value }` for a single facet edit (the
-  facet's `key`, its `kind`, and its new value, `undefined` when that facet was cleared),
-  or `{ all: true }` for the **Clear all** row. Narrow on `'all' in attrs` before reading
-  `facet`.
+Use `tone` for option rows. Pair it with `toneScope="selected"` to apply the
+color only to selected rows. An individual option can override either setting.
+Open **Label** in the first example to see options with their own tones.
+
+## Value and changes
+
+Use `value` and `onValueChange` when the application owns the filters. Apply
+the returned record to your data, or use `defaultValue` to set the initial
+selection and let `SelectFaceted` manage it.
+
+The record uses your facet keys. Two facets can share an option and still
+store independent values. For example, `{ owner: 'alice', assignee: ['alice'] }`
+has two active facets. Clearing a facet removes its key. To release control
+while keeping the latest record, omit `value` or pass `undefined`.
+
+The second argument to `onValueChange` identifies the changed facet or
+reports `{ all: true }` when the user selects **Clear all**. Check
+`'all' in attrs` before reading `attrs.facet`.
 
 ```tsx
 <SelectFaceted
-  facets={FACETS}
-  onValueChange={(value, attrs) => {
-    if ('all' in attrs) return clearFilters()      // the Clear all row
-    // `value` is the full record; `attrs.facet` / `attrs.value` is the one that changed
-    applyFilter(attrs.facet, attrs.value)
-  }}
+  facets={facets}
+  value={filters}
+  onValueChange={setFilters}
 />
 ```
 
@@ -284,34 +278,28 @@ primitive key such as a date's ISO string or a record ID. Look up the full value
 with that key. Use a `custom` facet when the facet value is an object, such as a
 date range or numeric comparison. Its editor can return any value of type `V`.
 
-### Custom facet
+## Custom facet
 
-A `custom` facet has no option list. Provide its editor and choose the value it
-returns: a number, date, range, or any other object. In addition to `key`,
-`label`, and `icon`, provide two functions:
+Use a `custom` facet for a filter that needs its own editor, such as a minimum
+duration or a date range. Type it as `SelectFacetCustom<V>` to share the same
+value type between `render` and `summary`. Call `ctx.onChange` with the next
+value or `undefined` to clear it. Use `ctx.close()` when the editor should
+close after a change.
 
-- **`render(ctx)`** renders the editor. `ctx.value` is the current value.
-  `ctx.onChange(next)` sets it, and `undefined` clears the facet. `ctx.close()`
-  closes the menu. Anta stores the value passed to `onChange` at `value[key]`
-  without changing it.
-- **`summary(value)`** renders the chip on the facet row when a value is set.
-  It does not change the stored value. It can return any node or `null`. Long
-  summaries are truncated so that they do not widen the menu.
+Return the visible chip content from `summary`. Return `null` to hide the chip.
+Long summaries truncate to fit the menu.
 
-`SelectFaceted` does not filter application data. It stores the facet values and
-reports them through `onValueChange`. Filter the application's rows from that
-value. Type the facet as `SelectFacetCustom<V>` so `ctx.value` and `summary`
-use the same value type.
+### Enter a minimum duration
 
-For a minimum-duration filter, the editor is one `Input`. Because that Input
-does not open a popup, it appears directly in the facet menu.
+Open **Min duration** and enter a number of seconds. Keep the raw text in the
+facet so people can type a decimal. Parse it when applying the filter.
 
 <Preview background="var(--bg-base)">
   <SelectFacetedDurationDemo client:load />
 </Preview>
 
 ```tsx folded
-import type { SelectFacetCustom } from '@antadesign/anta'
+import { Input, SelectFaceted, type SelectFacetCustom } from '@antadesign/anta/bundle'
 
 const duration: SelectFacetCustom<string> = {
   key: 'duration',
@@ -319,8 +307,7 @@ const duration: SelectFacetCustom<string> = {
   kind: 'custom',
   render: (ctx) => (
     <Input
-      // Controlled numeric field: type="text" + inputMode, not type="number"
-      // (which sanitizes "1." / "1.0" to empty). Keep the raw string; parse it below.
+      aria-label="Minimum duration in seconds"
       type="text"
       inputMode="decimal"
       size="small"
@@ -334,22 +321,25 @@ const duration: SelectFacetCustom<string> = {
 
 <SelectFaceted facets={[duration]} value={value} onValueChange={setValue} />
 
-// user types 1.5  →  value.duration === "1.5"   (the raw string, returned unchanged)
-// parse it where you apply the filter, so partial input ("1.", "1.0") types cleanly:
-rows.filter((r) => value.duration == null || r.seconds >= Number(value.duration))
+const raw = value.duration
+const minimum = typeof raw === 'string' && raw.trim() ? Number(raw) : NaN
+const filteredRows = rows.filter((row) => Number.isNaN(minimum) || row.seconds >= minimum)
 ```
 
-For dates, the example converts between the Calendar's ISO strings and a stored
-`Date`. Editors that open a menu, including `InputDate` and `Select`, also work
-inside a custom facet. Their menu opens above the facet menu, which remains open.
+### Pick a date
+
+Open **Created after** and choose a date. The inline Calendar uses ISO date
+strings, and the facet stores a `Date`. Use Calendar's `onStateChange` to
+apply the pick when you supply a controlled `value`.
 
 <Preview background="var(--bg-base)">
   <SelectFacetedDateDemo client:load />
 </Preview>
 
 ```tsx folded
-import type { SelectFacetCustom } from '@antadesign/anta'
+import { Calendar, SelectFaceted, type SelectFacetCustom } from '@antadesign/anta/bundle'
 
+const pad = (n: number) => String(n).padStart(2, '0')
 const toISO = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` // Date → "2026-01-01"
 const fromISO = (s: string | null) => (s ? new Date(`${s}T00:00:00`) : undefined)            // ISO  → Date | undefined
 
@@ -372,20 +362,17 @@ const since: SelectFacetCustom<Date> = {
 
 <SelectFaceted facets={[since]} value={value} onValueChange={setValue} />
 
-// user picks a day  →  value.since is a Date, returned unchanged
-// you apply it:
-rows.filter((r) => value.since == null || r.createdAt >= value.since)
+const pickedDate = value.since
+const filteredRows = rows.filter((row) => !(pickedDate instanceof Date) || row.createdAt >= pickedDate)
 ```
 
-A custom facet stores a `Date` directly. Unlike the value of a `single` or
-`multiple` facet, it is not compared with `===` to find an option.
+<span id="a-recency-filter-presets-plus-a-range"></span>
 
-#### A recency filter: presets plus a range
+### Combine presets with a date range
 
 This editor uses `MenuItem` rows with radio indicators for the presets.
-Selecting **Custom range** reveals two `InputDate` fields side by side. The facet
-value is either `{ preset }` or `{ from, to }`. The `resolveRange` helper
-converts either shape into the date range used to filter the result set. Each
+Select **Custom range** to show **From** and **To**. The facet
+value is either `{ preset }` or `{ from, to }`. Resolve either shape to a date range before filtering your data. Each
 `InputDate` calendar opens above the facet menu without closing it.
 
 <Preview background="var(--bg-base)">
@@ -393,28 +380,49 @@ converts either shape into the date range used to filter the result set. Each
 </Preview>
 
 ```tsx folded
+import { InputDate, MenuItem, SelectFaceted, type SelectFacetCustom } from '@antadesign/anta/bundle'
+
 type Recency = { preset: 'today' | 'yesterday' | 'last14' | 'last30' } | { from: string; to: string }
 
-// Whichever shape the facet holds, resolve it to a concrete range to filter with.
+const PRESETS = [
+  { value: 'today', label: 'Today' },
+  { value: 'yesterday', label: 'Yesterday' },
+  { value: 'last14', label: 'Last 14 days' },
+  { value: 'last30', label: 'Last 30 days' },
+  { value: 'custom', label: 'Custom range' },
+] as const
+const PRESET_LABELS: Record<string, string> = {
+  today: 'Today', yesterday: 'Yesterday', last14: 'Last 14 days', last30: 'Last 30 days',
+}
+
+const isoDay = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+const daysAgo = (n: number) => {
+  const x = new Date()
+  x.setHours(0, 0, 0, 0)
+  x.setDate(x.getDate() - n)
+  return x
+}
+
 const resolveRange = (r: Recency): { from: string; to: string } => {
   if ('from' in r) return r
   const today = isoDay(daysAgo(0))
   switch (r.preset) {
-    case 'today':     return { from: today, to: today }
+    case 'today': return { from: today, to: today }
     case 'yesterday': { const y = isoDay(daysAgo(1)); return { from: y, to: y } }
-    case 'last14':    return { from: isoDay(daysAgo(13)), to: today }
-    case 'last30':    return { from: isoDay(daysAgo(29)), to: today }
+    case 'last14': return { from: isoDay(daysAgo(13)), to: today }
+    case 'last30': return { from: isoDay(daysAgo(29)), to: today }
   }
 }
-
-import type { SelectFacetCustom } from '@antadesign/anta'
 
 const recency: SelectFacetCustom<Recency> = {
   key: 'recency',
   label: 'Recency',
   kind: 'custom',
   icon: 'calendar',
-  summary: (v) => ('preset' in v ? PRESET_LABELS[v.preset] : `${v.from} → ${v.to}`),
+  summary: (v) => 'preset' in v
+    ? PRESET_LABELS[v.preset]
+    : v.from && v.to ? `${v.from} → ${v.to}` : 'Custom range',
   render: ({ value, onChange }) => {
     const mode = value == null ? '' : 'preset' in value ? value.preset : 'custom'
     const range = value && 'from' in value ? value : { from: '', to: '' }
@@ -439,10 +447,12 @@ const recency: SelectFacetCustom<Recency> = {
 }
 
 <SelectFaceted facets={[recency]} value={value} onValueChange={setValue} />
-// value.recency is { preset: 'last14' } or { from, to } — apply resolveRange(value.recency) to your rows
+// Resolve the stored recency value with resolveRange before filtering rows.
 ```
 
-#### Menu-item presets, calendar on the right
+<span id="menu-item-presets-calendar-on-the-right"></span>
+
+### Open a calendar beside the editor
 
 This version renders the presets as `MenuItem` rows and marks the selected row
 with a check. **Custom day** reveals one `InputDate`. Its calendar opens to the
@@ -455,7 +465,21 @@ calendar's Menu.
 </Preview>
 
 ```tsx folded
+import { InputDate, MenuItem, SelectFaceted, type SelectFacetCustom } from '@antadesign/anta/bundle'
+
 type Recency = { preset: 'today' | 'yesterday' | 'last14' | 'last30' } | { day: string }
+
+const DAY_PRESETS = [
+  { value: 'today', label: 'Today' },
+  { value: 'yesterday', label: 'Yesterday' },
+  { value: 'last14', label: 'Last 14 days' },
+  { value: 'last30', label: 'Last 30 days' },
+  { value: 'custom', label: 'Custom day' },
+] as const
+
+const PRESET_LABELS: Record<string, string> = {
+  today: 'Today', yesterday: 'Yesterday', last14: 'Last 14 days', last30: 'Last 30 days',
+}
 
 const recency: SelectFacetCustom<Recency> = {
   key: 'recency',
@@ -468,7 +492,7 @@ const recency: SelectFacetCustom<Recency> = {
     const day = value && 'day' in value ? value.day : ''
     return (
       <>
-        {DAY_PRESETS.map((p) => (        // Today / Yesterday / Last 14 / Last 30 / Custom day
+        {DAY_PRESETS.map((p) => (
           <MenuItem
             key={p.value}
             label={p.label}
@@ -491,8 +515,7 @@ const recency: SelectFacetCustom<Recency> = {
 }
 
 <SelectFaceted facets={[recency]} value={value} onValueChange={setValue} />
-// value.recency is { preset: 'last14' } or { day: '2026-07-20' } — resolve a preset to a
-// concrete date (or take the day as-is) and filter your rows with it
+// Apply the chosen day or resolve the preset to a date range before filtering.
 ```
 
 <Disclosure title="Component props" open>
@@ -539,7 +562,7 @@ is an array of the selected option values. An empty array clears it.
 | `kind` | `'multiple'` | Discriminant. |
 | `options` | `SelectItem[]` | As `single`. |
 | `filter` | `FacetFilter` | As `single`. |
-| `selectAll` | `boolean` | A "Select all" row toggling every visible option. Default `true`. |
+| `selectAll` | `boolean` | A "Select all" row toggling every visible, enabled option. Default `true`. |
 | `selectAllLabel` | `string` | Label for that row. Default `Select all`. |
 
 **`text`** (`SelectFacetText`) accepts a free-form string. It applies on Enter or
@@ -563,27 +586,20 @@ It can store a value of type `V`, including an object such as a date range.
 
 <Disclosure title="Styling">
 
-`size` and `priority` style the default trigger. `tone` and `toneScope` style
-option rows. `toneCount` styles the active-filter count badge on the default
-trigger, and `toneSummary` styles the selected-value chips on facet rows.
-Both default to `"neutral"`. Pass `toneCount="brand"` to color the count badge
-independently of the chips.
+Set `size` and `priority` on the default trigger. To place its menu above the
+trigger, pass `placement="top-end"`. Use `offset` to set the gap in pixels.
+The menu can flip or clamp to fit the available space.
 
-`className`, `style`, and extra attributes apply to the default Button.
-A custom `renderTrigger` owns its styling and attributes.
+`className`, `style`, and extra attributes apply to the default trigger.
+When you supply `renderTrigger`, style and label your trigger there.
 
-SelectFaceted uses external styles for its fixed layout, including the text
-editor's padding. Consumer `style` props, option styles, render-hook styles,
-and custom color or radius props can still produce inline style attributes.
-Server-rendered inline styles are blocked by `style-src-attr 'none'`.
+Scope text-editor padding to your trigger's class and its adjacent menu.
+Replace `.roomy-text-filter` with your own class. If your selector used
+`div[data-menu-open]` for the old text editor, update it to
+`a-select-faceted-text`. Open **Title contains** to see the increased padding.
 
-The text editor uses a CSS-only `a-select-faceted-text` region in its Menu.
-If you targeted the former `div[data-menu-open]` wrapper, replace that part of
-your selector with `a-select-faceted-text`. Its padding now comes from CSS,
-so selectors that require an inline `style` attribute no longer apply.
-Use your trigger's class and the adjacent Menu to scope its padding. The class
-in this example belongs to the demo; replace it with your own selector. Open
-**Title contains** to see the larger inset.
+Use external CSS for styling on pages with a strict content security policy.
+See [Install and configure](/install/#content-security-policy).
 
 <Preview>
   <SelectFacetedStylingDemo client:load />
@@ -594,6 +610,8 @@ in this example belongs to the demo; replace it with your own selector. Open
 
 ```tsx folded
 <SelectFaceted
+  placement="top-end"
+  offset={8}
   className="roomy-text-filter"
   facets={[{ key: 'title', label: 'Title contains', kind: 'text' }]}
 />

@@ -36,6 +36,15 @@ const DRAG_SCROLL_CONTROLS = [
   'a-box[drag-scroll], button, input, textarea, select, summary, label, [draggable="true"]',
   'a-button, a-input, a-slider, a-checkbox, a-switch, a-radio, a-menu-item, a-tab',
 ].join(', ')
+const EDGE_SCROLL_CONTROLS = [
+  DRAG_SCROLL_CONTROLS,
+  'a-box[edge-scroll][fade], a[href], area[href], [tabindex], a-input-time, a-calendar, a-menu, a-tag[interactive]',
+  ...[
+    'button', 'checkbox', 'combobox', 'link', 'menuitem', 'menuitemcheckbox',
+    'menuitemradio', 'option', 'radio', 'scrollbar', 'searchbox', 'slider',
+    'spinbutton', 'switch', 'tab', 'textbox', 'treeitem',
+  ].map(role => `[role~="${role}"]`),
+].join(', ')
 
 type BoxDrag = {
   id: number
@@ -548,11 +557,7 @@ export class ABoxElement extends HTMLElementBase {
     if (this.#drag) return
     this.#suppressDragClick = false
     if (event.defaultPrevented || event.pointerType !== 'mouse' || event.button !== 0 || this.isContentEditable) return
-    for (const target of event.composedPath()) {
-      if (target === this) break
-      if (target instanceof this.view.Element && target.matches(DRAG_SCROLL_CONTROLS)) return
-      if (target instanceof this.view.HTMLElement && target.isContentEditable) return
-    }
+    if (this.#hasScrollControl(event, DRAG_SCROLL_CONTROLS)) return
 
     const { overflowX, overflowY } = this.view.getComputedStyle(this)
     const horizontal = allowsUserScroll(overflowX) && this.scrollWidth > this.clientWidth
@@ -575,6 +580,15 @@ export class ABoxElement extends HTMLElementBase {
     this.addEventListener('lostpointercapture', this.#finishDrag, { signal })
     this.addEventListener('selectstart', this.#preventNativeDrag, { signal })
     this.addEventListener('dragstart', this.#preventNativeDrag, { signal })
+  }
+
+  #hasScrollControl(event: Event, controls: string) {
+    for (const target of event.composedPath()) {
+      if (target === this) break
+      if (target instanceof this.view.Element && target.matches(controls)) return true
+      if (target instanceof this.view.HTMLElement && target.isContentEditable) return true
+    }
+    return false
   }
 
   #moveDrag = (event: PointerEvent) => {
@@ -646,15 +660,13 @@ export class ABoxElement extends HTMLElementBase {
     }
     this.#edgeScrollListeners = new this.view.AbortController()
     const { signal } = this.#edgeScrollListeners
-    this.addEventListener('pointermove', this.#updateEdgeHover, { signal })
+    this.addEventListener('pointerover', this.#updateEdgeHover, { capture: true, signal })
+    this.addEventListener('pointermove', this.#updateEdgeHover, { capture: true, signal })
     this.addEventListener('pointerleave', this.#clearEdgeHover, { signal })
     this.addEventListener('click', this.#onEdgeClick, { capture: true, signal })
   }
 
   #edgeZone(event: MouseEvent, styles: CSSStyleDeclaration): BoxEdge | undefined {
-    const nearest = event.composedPath().find(target =>
-      target instanceof this.view.Element && target.matches('a-box[edge-scroll][fade]'))
-    if (nearest !== this) return
     const rect = this.getBoundingClientRect()
     const x = event.clientX - rect.left
     if (x < 0 || x >= rect.width || event.clientY < rect.top || event.clientY >= rect.bottom) return
@@ -664,8 +676,11 @@ export class ABoxElement extends HTMLElementBase {
     const zone = Math.min(width / 2, Math.max(0, parseFloat(styles.getPropertyValue('--_box-edge-size'))) * scale)
     if (!zone) return
     // Fade depth starts at the scrollport, while the target includes the border.
-    if (x < start + zone) return 'left'
-    if (x >= start + width - zone) return 'right'
+    const edge = x < start + zone ? 'left' : x >= start + width - zone ? 'right' : undefined
+    if (!edge || this.#hasScrollControl(event, EDGE_SCROLL_CONTROLS)) return
+    const target = event.composedPath()[0]
+    if (target !== this && target instanceof this.view.Element && this.view.getComputedStyle(target).cursor === 'pointer') return
+    return edge
   }
 
   #updateEdgeHover = (event: PointerEvent) => {

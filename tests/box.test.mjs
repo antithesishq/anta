@@ -252,6 +252,41 @@ test('Only the faded horizontal edges scroll by half the visible width', async t
   assert.equal(await scrollLeft(), 0)
 })
 
+test('Controls at a faded edge retain their clicks and cursors', async t => {
+  const page = await pageFor(t, { 'drag-scroll': '', 'edge-scroll': '', fade: '' })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.evaluate(() => {
+    const content = box.firstElementChild
+    content.style.position = 'relative'
+    content.innerHTML = '<button><span>Button</span></button><input><a href="#topic">Link</a><span role="button">Custom control</span><span>Pointer target</span>'
+    window.controlClicks = []
+    Array.from(content.children).forEach((control, index) => {
+      Object.assign(control.style, {
+        position: 'absolute', left: '185px', top: `${10 + index * 17}px`,
+        width: '85px', height: '15px', padding: 0,
+        cursor: control.localName === 'input' ? 'text' : 'pointer',
+      })
+      control.addEventListener('click', () => controlClicks.push(index))
+    })
+  })
+  await page.waitForFunction(() => box.matches(':state(hidden-end-x)'))
+  const { x, y, width } = await page.locator('a-box').boundingBox()
+  const edgeX = x + width - 6
+  const cursor = (x, y) => page.evaluate(([x, y]) => getComputedStyle(document.elementFromPoint(x, y)).cursor, [x, y])
+
+  for (let index = 0; index < 5; index++) {
+    await page.mouse.move(edgeX, y + 2)
+    assert.equal(await cursor(edgeX, y + 2), 'e-resize')
+    const controlY = y + 15 + index * 17
+    await page.mouse.move(edgeX, controlY)
+    assert.equal(await cursor(edgeX, controlY), index === 1 ? 'text' : 'pointer')
+    await page.mouse.click(edgeX, controlY)
+    assert.equal(await page.evaluate(() => box.scrollLeft), 0)
+  }
+  assert.deepEqual(await page.evaluate(() => controlClicks), [0, 1, 2, 3, 4])
+  assert.equal(new URL(page.url()).hash, '#topic')
+})
+
 test('A drag-scroll Box keeps its keyboard focus ring outside the fade mask', async t => {
   const page = await pageFor(t, { 'drag-scroll': '', fade: '', tabindex: '0' })
   const maskImage = () => page.evaluate(() => getComputedStyle(box).maskImage)

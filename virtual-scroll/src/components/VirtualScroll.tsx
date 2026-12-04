@@ -1,5 +1,6 @@
 import { customEventHandler } from '@antadesign/anta/anta_helpers'
 import { useState } from '@antadesign/anta/jsx-runtime'
+import { useNativeEventProps } from '@antadesign/anta/native-event-props'
 import type { BaseProps, DOMEventHandlers } from '@antadesign/anta/general_types'
 import type {
   VirtualScrollContentSize, VirtualScrollPosition, VirtualScrollRange, VirtualScrollRestorePosition,
@@ -154,6 +155,14 @@ export function VirtualScroll<T>(props: VirtualScrollProps<T>): React.ReactNode 
   }
 
   const { items: _items, count: _count, renderItem: _renderItem, rowClassName: _rowClassName, ...attributes } = rest
+  const events = useNativeEventProps({
+    onrangechange: customEventHandler<VirtualScrollRange>((event, detail) => {
+      setRange(detail)
+      onRangeChange?.(event, detail)
+    }),
+    onpositionchange: customEventHandler(onPositionChange),
+    oncontentsizechange: customEventHandler(onContentSizeChange),
+  }, { afterHydration: { 'data-anta-scroll-ready': '' } })
   return (
     <a-virtual-scroll
       count={count}
@@ -179,12 +188,7 @@ export function VirtualScroll<T>(props: VirtualScrollProps<T>): React.ReactNode 
       tabIndex={0}
       className={className}
       style={style}
-      onrangechange={customEventHandler<VirtualScrollRange>((event, detail) => {
-        setRange(detail)
-        onRangeChange?.(event, detail)
-      })}
-      onpositionchange={customEventHandler(onPositionChange)}
-      oncontentsizechange={customEventHandler(onContentSizeChange)}
+      {...events}
       {...attributes}
     >
       {header != null && <div slot="header">{header}</div>}

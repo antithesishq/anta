@@ -75,7 +75,7 @@ export const SYSTEMS: System[] = [
     id: 'anta',
     name: 'Anta',
     anta: true,
-    version: '@antadesign/anta 0.3.26',
+    version: '@antadesign/anta 0.3.40',
     docs: 'https://anta.design',
     tagline: 'Framework-agnostic web components with optional React/Preact wrappers and no style runtime.',
     kind: 'Styled web components + JSX wrappers',
@@ -83,9 +83,9 @@ export const SYSTEMS: System[] = [
     frameworksNote: 'React and Preact wrappers',
     styling: 'Plain CSS + CSS-variable tokens',
     license: 'MIT',
-    bundleSize: '~100 KiB',
-    bundleVersion: '@antadesign/anta 0.3.16',
-    bundleIncludes: 'Wrappers, elements, CSS, tokens, and reset. Excludes React, the branded theme, and stickers.',
+    bundleSize: '~150 KiB',
+    bundleVersion: '@antadesign/anta 0.3.40 (December 2026 release build)',
+    bundleIncludes: 'Wrappers, elements, CSS, tokens, and reset. Excludes React, optional themes, and companion packages.',
     browsers: "Chrome / Edge 135 (2025), Safari 17.4 (2024), and Firefox 136 (2025), or later. Requires custom elements, ElementInternals, ARIA element references, custom states, Popover, and modern CSS.",
     browserSupport: '2025',
     sources: [
@@ -98,7 +98,7 @@ export const SYSTEMS: System[] = [
       'Shared color, font, and focus tokens support light and dark themes.',
     ],
     cons: [
-      'No data grid or chart components in the published package.',
+      'Table and Plot ship as separate packages.',
       'Requires modern browsers and provides no baseline polyfills.',
       'The API is still in 0.x and can change between minor releases.',
     ],
@@ -183,7 +183,7 @@ export const SYSTEMS: System[] = [
     license: 'MIT core + paid MUI X',
     bundleSize: '~170 KiB',
     bundleVersion: '@mui/material 9.2.0',
-    bundleIncludes: 'Material UI core and Emotion. Excludes React, icons, MUI X, and date adapters.',
+    bundleIncludes: 'All Material UI core exports and Emotion. Excludes React, React DOM, Material Icons, MUI X, and date adapters.',
     browsers: 'Chrome 117 (2023), Edge 121 (2024), Firefox 121 (2024), and Safari 17.0 (2023), or later.',
     browserSupport: '2024',
     sources: [
@@ -565,7 +565,7 @@ export const COVERAGE: Record<string, Partial<Record<string, Mark>>> = {
   anta: {
     button: 'yes', textinput: 'yes', select: 'yes', combobox: 'yes', choice: 'yes', slider: 'yes',
     datetime: 'yes', tabs: 'yes', menu: 'yes', tooltip: 'yes', dialog: 'yes', toast: 'yes',
-    accordion: 'yes', table: 'partial', tag: 'yes', avatar: 'yes', card: 'yes', progress: 'yes', steps: 'yes',
+    accordion: 'yes', table: 'yes', tag: 'yes', avatar: 'yes', card: 'yes', progress: 'yes', steps: 'yes',
     nav: 'yes', icons: 'yes', typography: 'yes', charts: 'yes', utilities: 'yes', focus: 'partial',
   },
   webawesome: {
@@ -659,13 +659,15 @@ const coverageScore = (id: string) => CATEGORIES.reduce((total, category) => {
   return total + (mark === 'yes' ? 1 : mark === 'partial' || mark === 'paid' ? 0.5 : 0)
 }, 0)
 
-/** Shared system order for both comparison matrices and the system cards. */
+/** Shared system order for the site and Markdown references. */
 export const COVERAGE_SYSTEMS = [...SYSTEMS].sort((a, b) => {
   if (a.anta) return -1
   if (b.anta) return 1
 
   return coverageScore(b.id) - coverageScore(a.id) || a.name.localeCompare(b.name)
 })
+
+export const COMPARISON_SYSTEMS = COVERAGE_SYSTEMS.filter(system => system.id !== 'polaris')
 
 /**
  * Per-cell deep links: for each system, the official documentation page for

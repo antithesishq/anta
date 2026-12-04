@@ -3,7 +3,7 @@
 // for the facts that decide adoption (frameworks, styling, license, browser
 // support). Its rows use the coverage matrix's shared system order.
 // Horizontal scrolling stays inside the matrix on compact screens.
-import { COVERAGE_SYSTEMS } from './comparison-data'
+import { COMPARISON_SYSTEMS } from './comparison-data'
 ---
 
 <div class="matrix-scroll">
@@ -18,7 +18,7 @@ import { COVERAGE_SYSTEMS } from './comparison-data'
       </tr>
     </thead>
     <tbody>
-      {COVERAGE_SYSTEMS.map((s) => (
+      {COMPARISON_SYSTEMS.map((s) => (
         <tr>
           <th scope="row" class="sys-col">
             <span class="sys-name">

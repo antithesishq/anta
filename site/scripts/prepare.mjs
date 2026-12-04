@@ -73,6 +73,10 @@ const referenceProjects = [
     inputs: ['plot/src', 'plot/tsconfig.json', 'plot/tsconfig.build.json', 'plot/package.json'],
   },
   {
+    name: 'reference-table', config: 'typedoc.table.reference.mjs', output: 'table/reference',
+    inputs: ['table/src', 'table/tsconfig.build.json', 'table/package.json'],
+  },
+  {
     name: 'reference-virtual-scroll', config: 'typedoc.virtual-scroll.reference.mjs', output: 'virtual-scroll/reference',
     inputs: ['virtual-scroll/src', 'virtual-scroll/tsconfig.build.json', 'virtual-scroll/package.json'],
   },

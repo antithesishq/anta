@@ -530,8 +530,13 @@ It can store a value of type `V`, including an object such as a date range.
 ## Styling
 
 `size` and `priority` style the default trigger. `tone` and `toneScope` style
-option rows. `className`, `style`, and extra attributes apply to the default
-Button; a custom `renderTrigger` owns its own styling and attributes.
+option rows. `toneCount` styles the active-filter count badge on the default
+trigger, and `toneSummary` styles the selected-value chips on facet rows.
+Both default to `"neutral"`. Pass `toneCount="brand"` to color the count badge
+independently of the chips.
+
+`className`, `style`, and extra attributes apply to the default Button.
+A custom `renderTrigger` owns its styling and attributes.
 
 SelectFaceted uses external styles for its fixed layout, including the text
 editor's padding. Consumer `style` props, option styles, render-hook styles,

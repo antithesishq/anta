@@ -1,5 +1,5 @@
 ---
-import { Box, Card, Tag } from '@antadesign/anta'
+import { Box, Card, Tag, Title } from '@antadesign/anta'
 
 const statuses = {
   shipped: { label: 'Shipped', tone: 'success' },
@@ -50,7 +50,7 @@ const milestones = [
           <Card className="milestone-card" round={0}>
             <div class="milestone-copy">
               <Tag tone={statuses[status].tone} label={statuses[status].label} />
-              <h3>{title}</h3>
+              <Title level={3} font="sans-serif" className="milestone-title">{title}</Title>
               <p>{description}</p>
             </div>
           </Card>
@@ -91,6 +91,7 @@ const milestones = [
 <style>
   h2 {
     margin: 0;
+    font-size: clamp(26px, 2.4cqi, 36px);
   }
 
   .roadmap-scroll {
@@ -148,13 +149,13 @@ const milestones = [
     gap: 4px;
   }
 
-  .milestone-copy h3,
   .milestone-copy p {
     margin: 0;
   }
 
-  .milestone-copy h3 {
+  .milestone-title {
     margin-block-start: 4px;
+    font-size: var(--font-size-large);
   }
 
   .milestone-copy p {

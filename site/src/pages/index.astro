@@ -1,5 +1,5 @@
 ---
-import { Button, Card, Icon } from '@antadesign/anta'
+import { Button, Card, Icon, Title } from '@antadesign/anta'
 import HomeButtonPlayground from '../components/HomeButtonPlayground'
 import HomeRoadmap from '../components/HomeRoadmap.astro'
 import HomeTeamCard from '../components/HomeTeamCard.astro'
@@ -110,7 +110,7 @@ const team = [
             role="article"
           >
             <img slot="media" class="value-art" src={`/home/${id}.webp`} alt="" width={width} height={height} loading="lazy" decoding="async" />
-            <h3 slot="header">{title}</h3>
+            <Title slot="header" level={3} font="sans-serif" className="value-title">{title}</Title>
             {description}
           </Card>
         ))}
@@ -162,13 +162,17 @@ const team = [
 
   h1,
   h2,
-  h3,
   p {
     margin: 0;
   }
 
   h1 {
     max-width: 14ch;
+    font-size: clamp(36px, 3.2cqi, 48px);
+  }
+
+  h2 {
+    font-size: clamp(26px, 2.4cqi, 36px);
   }
 
   .intro {
@@ -200,7 +204,7 @@ const team = [
     border-bottom: 1px solid color-mix(in oklch, currentColor 25%, transparent);
     color: var(--text-3-brand);
     font-size: clamp(var(--font-size-large), 1.55cqi, 22px);
-    line-height: 1.5;
+    line-height: 1.8;
     text-decoration: none;
     transition: color 160ms ease-out, border-bottom-color 160ms ease-out;
   }
@@ -252,6 +256,12 @@ const team = [
     --card-padding: 20px;
     --card-header-nudge: 0px;
     min-block-size: 156px;
+    font-size: clamp(18px, 1.85cqi, 24px);
+  }
+
+  .value > :global(a-card-content),
+  .value-title {
+    font-size: inherit;
   }
 
   .value :global(a-card-body) {
@@ -357,6 +367,11 @@ const team = [
 
     h1 {
       max-width: none;
+      font-size: clamp(28px, 4cqi, 34px);
+    }
+
+    .guide-links a {
+      line-height: 1.5;
     }
 
     .intro {

@@ -54,15 +54,15 @@ can scroll, so you can constrain one with CSS. Set `tabIndex={0}` to make it
 reachable by keyboard. Box shows a focus ring when you tab to it. Use
 `drag-scroll` on a raw `<a-box>`.
 
-A quick mouse drag coasts after release. Reduced motion disables coasting and
-makes edge clicks scroll immediately.
+Mouse dragging stops on release. Wheel and touch scrolling use the browser's
+native behavior.
 
 Set `edgeScroll` with `fade` to click or tap a faded horizontal edge and
 scroll half the Box's visible width. The narrow arrow strip is the scroll target.
 Click farther inside to use a control that crosses the strip. The edge stops
 responding when there is nothing left to reveal on that side. The edge fade
 pauses while the Box itself has a keyboard focus ring. In raw HTML, use
-`edge-scroll`.
+`edge-scroll`. Reduced motion makes edge clicks scroll immediately.
 
 Drag the tags or the space around the controls to scroll. Type in Search or
 pick a Status, then click Reset to restore both fields.
@@ -354,7 +354,7 @@ const canvasRef = useRef<HTMLCanvasElement>(null)
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `display?` | 'block' \| 'inline-block' \| 'flex' \| 'inline-flex' \| 'grid' \| 'inline-grid' | block | Layout model for the host. Sizing, alignment, mask, and shadow properties stay ordinary `className` / `style` CSS on the Box itself. |
-| `dragScroll?` | boolean | — | Lets readers drag overflowing content with the primary mouse button, with momentum when they release a moving drag. Defaults to `overflow: auto` and hides native scrollbars. Wheel, touch, and keyboard scrolling remain native. Set `tabIndex={0}` to make the scroll area directly reachable from the keyboard. |
+| `dragScroll?` | boolean | — | Lets readers drag overflowing content with the primary mouse button. Defaults to `overflow: auto` and hides native scrollbars. Wheel, touch, and keyboard scrolling remain native. Set `tabIndex={0}` to make the scroll area directly reachable from the keyboard. |
 | `edgeScroll?` | boolean | — | With `fade`, a click or tap on a faded horizontal edge scrolls half the Box's visible width toward it. The Box remains the keyboard target. |
 | `fade?` | boolean | — | Fades out every edge that currently hides clipped content, and drops the fade from an edge once the reader scrolls to it. |
 | `fadeSize?` | number \| string | 24 | Depth of the `fade` gradient. A `number` is pixels; a string is any CSS length. |

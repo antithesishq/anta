@@ -30,8 +30,6 @@ type DeviceSnapshot = Pick<
 const stores = new WeakMap<Window, BoxWindowStore>()
 const FADE_TRANSITION_MS = 140
 const DRAG_SCROLL_THRESHOLD = 5
-const DRAG_RELEASE_WINDOW = 160
-const DRAG_COAST_MS = 180
 const EDGE_SCROLL_WIDTH = 12
 const DRAG_SCROLL_CONTROLS = [
   'a-box[drag-scroll], button, input, textarea, select, summary, label, [draggable="true"]',
@@ -49,9 +47,6 @@ type BoxDrag = {
   maxX: number
   maxY: number
   active: boolean
-  time: number
-  vx: number
-  vy: number
   listeners: AbortController
 }
 
@@ -467,7 +462,6 @@ export class ABoxElement extends HTMLElementBase {
   #initialContext = false
   #dragScrollListeners?: AbortController
   #drag?: BoxDrag
-  #coastFrame?: number
   #suppressDragClick = false
   #edgeScrollListeners?: AbortController
 
@@ -539,7 +533,6 @@ export class ABoxElement extends HTMLElementBase {
     if (enabled === Boolean(this.#dragScrollListeners)) return
     if (!enabled) {
       this.#endDrag()
-      this.#stopCoast()
       this.#dragScrollListeners?.abort()
       this.#dragScrollListeners = undefined
       this.#suppressDragClick = false
@@ -547,9 +540,6 @@ export class ABoxElement extends HTMLElementBase {
     }
     this.#dragScrollListeners = new this.view.AbortController()
     const { signal } = this.#dragScrollListeners
-    this.addEventListener('pointerdown', this.#stopCoast, { capture: true, signal })
-    this.addEventListener('wheel', this.#stopCoast, { capture: true, passive: true, signal })
-    this.addEventListener('keydown', this.#stopCoast, { capture: true, signal })
     this.addEventListener('pointerdown', this.#startDrag, { signal })
     this.addEventListener('click', this.#onDragClick, { capture: true, signal })
   }
@@ -575,7 +565,7 @@ export class ABoxElement extends HTMLElementBase {
     this.#drag = {
       id: event.pointerId, x: event.clientX, y: event.clientY, horizontal, vertical,
       scrollX, scrollY, minX: direction === 'rtl' ? -rangeX : 0, maxX: direction === 'rtl' ? 0 : rangeX, maxY: rangeY,
-      active: false, time: event.timeStamp, vx: 0, vy: 0, listeners,
+      active: false, listeners,
     }
     const { signal } = listeners
     const options = { capture: true, signal }
@@ -621,12 +611,8 @@ export class ABoxElement extends HTMLElementBase {
     if (nextX !== drag.scrollX || nextY !== drag.scrollY) {
       this.scrollTo({ left: nextX, top: nextY, behavior: 'instant' })
     }
-    const elapsed = Math.max(8, event.timeStamp - drag.time)
-    drag.vx = drag.vx * 0.3 + 0.7 * (nextX - drag.scrollX) / elapsed
-    drag.vy = drag.vy * 0.3 + 0.7 * (nextY - drag.scrollY) / elapsed
     drag.scrollX = nextX
     drag.scrollY = nextY
-    drag.time = event.timeStamp
     drag.x = event.clientX
     drag.y = event.clientY
   }
@@ -637,48 +623,6 @@ export class ABoxElement extends HTMLElementBase {
     if (event.type === 'lostpointercapture' && event.target !== this) return
     this.#endDrag()
     if (this.#edgeScrollListeners) this.#updateEdgeHover(event)
-    if (event.type !== 'pointerup' || !drag.active) return
-    const release = Math.max(0, 1 - (event.timeStamp - drag.time) / DRAG_RELEASE_WINDOW)
-    this.#startCoast(drag.vx * release, drag.vy * release)
-  }
-
-  #startCoast(vx: number, vy: number) {
-    const reducedMotion = this.view.matchMedia('(prefers-reduced-motion: reduce)')
-    if (reducedMotion.matches || Math.max(Math.abs(vx), Math.abs(vy)) < 0.08) return
-    vx = Math.max(-2.5, Math.min(2.5, vx))
-    vy = Math.max(-2.5, Math.min(2.5, vy))
-    const rangeX = this.scrollWidth - this.clientWidth
-    const maxTop = this.scrollHeight - this.clientHeight
-    const rtl = this.view.getComputedStyle(this).direction === 'rtl'
-    const minLeft = rtl ? -rangeX : 0
-    const maxLeft = rtl ? 0 : rangeX
-    let left = this.scrollLeft
-    let top = this.scrollTop
-    let time = this.view.performance.now()
-
-    const advance = (now: number) => {
-      this.#coastFrame = undefined
-      if (reducedMotion.matches || this.doc.hidden) return
-      const elapsed = Math.min(50, Math.max(0, now - time))
-      const decay = Math.exp(-elapsed / DRAG_COAST_MS)
-      const distance = DRAG_COAST_MS * (1 - decay)
-      time = now
-      left = Math.max(minLeft, Math.min(maxLeft, left + vx * distance))
-      top = Math.max(0, Math.min(maxTop, top + vy * distance))
-      this.scrollTo({ left, top, behavior: 'instant' })
-      vx = (vx < 0 ? left > minLeft : left < maxLeft) ? vx * decay : 0
-      vy = (vy < 0 ? top > 0 : top < maxTop) ? vy * decay : 0
-      if (Math.max(Math.abs(vx), Math.abs(vy)) >= 0.025) {
-        this.#coastFrame = this.view.requestAnimationFrame(advance)
-      }
-    }
-    this.#coastFrame = this.view.requestAnimationFrame(advance)
-  }
-
-  #stopCoast = () => {
-    if (this.#coastFrame === undefined) return
-    this.view.cancelAnimationFrame(this.#coastFrame)
-    this.#coastFrame = undefined
   }
 
   #endDrag = () => {
@@ -771,7 +715,6 @@ export class ABoxElement extends HTMLElementBase {
     if (event.defaultPrevented || this.#suppressDragClick || event.detail === 0 || event.button !== 0) return
     const edge = this.#availableEdge(event)
     if (!edge) return
-    this.#stopCoast()
     event.preventDefault()
     event.stopPropagation()
     this.scrollBy({

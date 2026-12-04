@@ -42,8 +42,7 @@ export interface BoxProps extends BaseProps {
    * CSS shorthand, `auto`, negative lengths, and custom properties.
    * Omission adds no style. */
   margin?: number | string
-  /** Lets readers drag overflowing content with the primary mouse button,
-   * with momentum when they release a moving drag.
+  /** Lets readers drag overflowing content with the primary mouse button.
    * Defaults to `overflow: auto` and hides native scrollbars. Wheel, touch,
    * and keyboard scrolling remain native. Set `tabIndex={0}` to make the
    * scroll area directly reachable from the keyboard. */

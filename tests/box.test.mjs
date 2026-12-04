@@ -209,29 +209,16 @@ test('Drag scrolling accumulates subpixel movement without losing it to rounding
   assert.equal(offset, 20)
 })
 
-test('A quick mouse drag coasts after release and stops with reduced motion', async t => {
+test('Mouse dragging stops on release even with no reduced motion preference', async t => {
   const page = await pageFor(t, { 'drag-scroll': '' })
-  const drag = async (page, pause = 0) => {
-    await page.mouse.move(165, 65)
-    await page.mouse.down()
-    await page.mouse.move(105, 65, { steps: 4 })
-    if (pause) await new Promise(resolve => setTimeout(resolve, pause))
-    await page.mouse.up()
-  }
-
-  await drag(page, 105)
-  await page.waitForFunction(() => box.scrollLeft > 65)
-  await page.mouse.move(100, 65)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.mouse.move(165, 65)
   await page.mouse.down()
-  const stoppedAt = await page.evaluate(() => box.scrollLeft)
-  await page.evaluate(() => frames(5))
-  assert.equal(await page.evaluate(() => box.scrollLeft), stoppedAt)
+  await page.mouse.move(105, 65, { steps: 4 })
+  assert.equal(await page.evaluate(() => box.scrollLeft), 60)
   await page.mouse.up()
-  const reduced = await pageFor(t, { 'drag-scroll': '' })
-  await reduced.emulateMedia({ reducedMotion: 'reduce' })
-  await drag(reduced)
-  await reduced.evaluate(() => frames(5))
-  assert.equal(await reduced.evaluate(() => box.scrollLeft), 60)
+  await page.evaluate(() => frames(8))
+  assert.equal(await page.evaluate(() => box.scrollLeft), 60)
 })
 
 test('Only the faded horizontal edges scroll by half the visible width', async t => {

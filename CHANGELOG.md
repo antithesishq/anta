@@ -21,8 +21,9 @@ changes are not listed.
 
 ### Fixed
 
-- [Checkbox](/checkbox/) accepts a typed `form` prop for association with an external form.
-- Switch, RadioGroup, Slider, InputTime, and InputAutocomplete accept a typed `form` prop for association with an external form.
+- [Checkbox](/checkbox/), [Switch](/switch/), [RadioGroup](/radio/),
+  [Slider](/slider/), [InputTime](/input-time/), [InputAutocomplete](/input-autocomplete/),
+  and [Calendar](/input-date/#calendar) accept a typed `form` prop for association with an external form.
 - [Dialog](/dialog/) applies overscroll containment to its body.
 - [Button](/button/) submits and resets forms even when a field name or ID shadows a built-in form property.
 - [Button](/button/) follows the disabled state of its enclosing fieldset and honors the first legend exception.

@@ -959,6 +959,8 @@ export interface ACalendarAttributes extends BaseAttributes {
   'default-state'?: string
   /** Form field name — the selected ISO date submits under this key. */
   name?: string
+  /** ID of the associated HTML form. */
+  form?: string
   /** Disable the whole calendar. Presence-based (`''` on, omit off). */
   disabled?: boolean | ''
   /** Focus signal — `"<iso>#<nonce>"`. When it changes, the element focuses the

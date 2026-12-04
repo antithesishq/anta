@@ -100,7 +100,8 @@ const [date, setDate] = useState('2026-06-15')
 
 Use Calendar for an inline date picker, such as a booking form with a month
 always in view. It provides day selection, month navigation, keyboard access,
-and form submission.
+and form submission. The selected date submits under `name`. Set `form` to
+the form’s ID when the Calendar sits outside it.
 
 Like InputDate, Calendar must render only on the client. The examples use
 Astro's `client:only` directive.
@@ -393,6 +394,7 @@ to `undefined` releases control.
 | `defaultValue?` | string \| null | — | Initial selected date for the uncontrolled case (ISO `YYYY-MM-DD`), or `null` to start without a selection. Also supplies the form-reset baseline. |
 | `disabled?` | boolean | — | Disable the whole calendar (not focusable or selectable). |
 | `focusSignal?` | number | — | Move keyboard focus onto the active day. Change this to a new value (e.g. increment a counter) to focus the cursor cell — `InputDate` bumps it when the calendar is opened from the field by keyboard (ArrowDown), so focus lands in the grid. The initial value never focuses; only a change does. |
+| `form?` | string | — | ID of the associated HTML form. Use this when the calendar sits outside it. |
 | `locale?` | string | navigator.language | BCP-47 locale tag driving first-day-of-week, weekday, and month names. |
 | `max?` | string | — | Latest selectable date (ISO `YYYY-MM-DD`) — later days render disabled. |
 | `min?` | string | — | Earliest selectable date (ISO `YYYY-MM-DD`) — earlier days render disabled. |

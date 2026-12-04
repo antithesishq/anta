@@ -26,6 +26,7 @@ changes are not listed.
 
 ### Fixed
 
+- [Box](/box/#drag-to-scroll) preserves the next control click after a drag ends without a click and checks edge hover at most once per frame.
 - [Checkbox](/checkbox/), [Switch](/switch/), [RadioGroup](/radio/),
   [Slider](/slider/), [InputTime](/input-time/), [InputAutocomplete](/input-autocomplete/),
   and [Calendar](/input-date/#calendar) accept a typed `form` prop for association with an external form.

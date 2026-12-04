@@ -20,9 +20,8 @@ on work that remains after the historical test-cost review.
 
 - Review default palette and radius literals in [theme tests](themes.test.mjs).
   Preserve explicit overrides, theme switching, and packaged font behavior.
-- Review source-shape assertions in [comparison tests](comparison.test.mjs) and
-  exact code/preview adjacency in [preview tests](docs-previews.test.mjs).
-  Preserve source attribution, data integrity, accessibility, and working demos.
+- Review exact code/preview adjacency in [preview tests](docs-previews.test.mjs).
+  Preserve accessibility and working demos.
 
 ## Extend automated coverage
 

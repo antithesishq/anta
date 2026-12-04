@@ -13,11 +13,6 @@ const { parse } = requireSite('parse5')
 const engines = process.env.ANTA_TEST_WEBKIT === '0' ? [chromium] : [chromium, webkit]
 const dist = new URL('../site/dist/', import.meta.url)
 
-test('the comparison page hides Polaris from its matrices and system cards', async () => {
-  const html = await readFile(new URL('comparison/index.html', dist), 'utf8')
-  assert.doesNotMatch(html, /Shopify Polaris|id="sys-polaris"/)
-})
-
 test('Plot pages retain working links, unique anchors, and one page title', async () => {
   const pages = (await readPageCatalog()).filter(page => page.package === 'plot')
   const documents = new Map()

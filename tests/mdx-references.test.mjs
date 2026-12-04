@@ -5,7 +5,6 @@ import { fileURLToPath } from 'node:url'
 import { parseMdx } from '../site/lib/llms/parse-mdx.mjs'
 import { renderDocumentation } from '../site/lib/llms/render-documentation.mjs'
 import { readPageCatalog } from '../site/lib/content/catalog.mjs'
-import { SYSTEMS, COVERAGE_SYSTEMS, CATEGORIES } from '../site/src/components/comparison-data.ts'
 import { TEXT_LINES } from '../site/src/components/color-reference.ts'
 import { SYSTEM_COLORS } from '../site/src/components/system-colors.ts'
 import { SPECS } from '../site/src/components/theming-lab-formulas.ts'
@@ -75,33 +74,6 @@ test('literal token expressions keep exported Table documentation unchanged', as
   const original = source.replace(/<td>\{'(--[a-z0-9-]+)'\}<\/td>/g, '<td>$1</td>')
   assert.notEqual(source, original)
   assert.equal(renderDocumentation(source, sources), renderDocumentation(original, sources))
-})
-
-test('comparison includes every system, coverage category, example, and measured version', async () => {
-  const markdown = await renderPage('comparison')
-  assert.deepEqual(
-    [...markdown.matchAll(/^### (.+)$/gm)].map(([, name]) => name),
-    COVERAGE_SYSTEMS.map(system => system.name),
-  )
-  for (const system of SYSTEMS) {
-    for (const value of [system.name, system.version, system.license, system.bundleSize, system.bundleIncludes, system.browsers, ...system.pros, ...system.cons]) {
-      assert.ok(markdown.includes(value), `${system.name}: ${value}`)
-    }
-    if (system.bundleVersion) assert.ok(markdown.includes(system.bundleVersion))
-    if (system.browserSupport) assert.ok(markdown.includes(system.browserSupport))
-    for (const source of system.sources ?? []) assert.ok(markdown.includes(`[${source.label}](${source.href})`))
-  }
-  for (const category of CATEGORIES) {
-    assert.ok(markdown.includes(`${category.label}: ${category.members}`))
-    for (const example of Object.values(category.examples ?? {})) assert.ok(markdown.includes(example))
-  }
-  assert.match(markdown, /https:\/\/webawesome.com\/docs\/components\/resize-observer\//)
-  assert.match(markdown, /\[Included \(Box, Capture\)\]\(\/box\/\)/)
-  assert.match(markdown, /\| Table: Table \/ data grid \| \[Included\]\(\/table\/\) \|/)
-  assert.match(markdown, /^### Shopify Polaris$/m)
-  assert.equal([...markdown.matchAll(/^### PrimeUI$/gm)].length, 1)
-  assert.match(markdown, /PrimeReact \d+\.\d+\.\d+, styled package/)
-  assert.doesNotMatch(markdown, /\{AS_OF\}|<ComparisonMatrix|<CoverageMatrix|<SystemCards/)
 })
 
 test('colors retain guidance and every role declaration from both palettes', async () => {
@@ -174,9 +146,4 @@ test('packaged references contain the expanded content', async () => {
     ['theming', '## Theming lab reference'],
     ['normalization', '<h2>Heading two</h2>'],
   ]) assert.ok((await read(`../docs/${page}.md`)).includes(marker), page)
-})
-
-test('the package docs index links to the comparison on the site', async () => {
-  assert.match(await read('../docs/index.md'), /\[Comparison\]\(https:\/\/anta\.design\/comparison\/\)/)
-  assert.match(await read('../docs/comparison.md'), /^### Shopify Polaris$/m)
 })

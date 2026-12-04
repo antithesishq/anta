@@ -245,6 +245,8 @@ test('Only the faded horizontal edges scroll by half the visible width', async t
   assert.equal(await scrollLeft(), 100)
   assert.equal(await page.evaluate(() => edgeClicks), 2, 'Only active edges consume clicks')
   await page.waitForFunction(() => box.matches(':state(hidden-start-x)'))
+  await page.mouse.move(x + 2 + 15, 72)
+  await page.waitForFunction(() => getComputedStyle(box).cursor === 'w-resize')
   await page.mouse.move(leftBorder, 72, { steps: 4 })
   await page.waitForFunction(() => getComputedStyle(box).cursor === 'w-resize')
   await clickEdge(leftBorder)
@@ -285,8 +287,8 @@ test('The narrow arrow strip takes precedence over controls it overlaps', async 
   })
   await page.waitForFunction(() => box.matches(':state(hidden-end-x)'))
   const { x, y, width } = await page.locator('a-box').boundingBox()
-  const edgeX = x + width - 6
-  const controlX = x + width - 18
+  const edgeX = x + width - 15
+  const controlX = x + width - 17
   const cursor = (x, y) => page.evaluate(([x, y]) => getComputedStyle(document.elementFromPoint(x, y)).cursor, [x, y])
 
   for (let index = 0; index < 5; index++) {

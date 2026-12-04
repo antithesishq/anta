@@ -246,11 +246,10 @@ flyout (the nested menu detects it's a submenu from being inside the item). The
 parent item gets a chevron (override it per item with `iconTrailing`),
 `aria-haspopup="menu"`, and an `aria-expanded` that
 tracks the flyout's open state; the submenu opens
-to the side and flips when it nears the edge. Submenus open on **hover**
-(with intent timing, so a quick pass-through doesn't trigger them) as well as on
-click; add `nohover` to a submenu to make it click-only. Hover-intent is
-mouse-only regardless: on touch a submenu opens on tap and stays open until you
-dismiss it or open a sibling.
+to the side and flips when it nears the edge. Submenus open
+after a short mouse-hover delay, or on click or tap. Moving the pointer away
+leaves the submenu open. Opening a sibling submenu closes the previous branch
+and its descendants. Pass `nohover` to disable hover opening.
 
 For a top-level dropdown, add `aria-haspopup="menu"` to your own trigger element
 — it's a control you render, so the accessible name and popup hint live there.

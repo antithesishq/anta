@@ -18,9 +18,8 @@ import './a-menu.css'
 const MARGIN = 4
 /** Smallest usable surface height when space is tight (it scrolls inside). */
 const MIN_HEIGHT = 96
-/** Hover-open / hover-close intent delays for submenus (ms). */
+/** Hover-open intent delay for submenus (ms). */
 const SUBMENU_OPEN_DELAY = 130
-const SUBMENU_CLOSE_DELAY = 130
 /** Typeahead buffer reset window (ms). */
 const TYPEAHEAD_RESET = 500
 /** Triggers that turn Enter/Space into a click on their own — native
@@ -82,8 +81,6 @@ interface MenuCoordination {
   watchParent(parent: Node, refresh: () => void): (() => void) | undefined
   bind(doc: Document, view: Window & typeof globalThis): void
   unbind(): void
-  readonly mouseX: number | null
-  mouseInside(rect: DOMRect): boolean
 }
 type MenuDocument = Document & { [MENU_COORDINATION]?: MenuCoordination }
 
@@ -97,26 +94,10 @@ function createCoordination(doc: Document): MenuCoordination {
   let docBound = false
   let boundDoc: Document | null = null
   let boundView: (Window & typeof globalThis) | null = null
-  // A click can remove hovered popup content before _doHide runs, making
-  // :hover false even though the mouse is still inside the popup's bounds.
-  let mouseX: number | null = null
-  let mouseY = 0
-
-  function trackMouse(e: PointerEvent) {
-    mouseX = e.pointerType === 'mouse' ? e.clientX : null
-    if (mouseX !== null) mouseY = e.clientY
-  }
-
-  function mouseInside(rect: DOMRect): boolean {
-    return mouseX !== null && mouseX >= rect.left && mouseX < rect.right
-      && mouseY >= rect.top && mouseY < rect.bottom
-  }
 
   function bindDocListeners(doc: Document, view: Window & typeof globalThis) {
     if (docBound) return
     doc.addEventListener('pointerdown', onDocPointerDown, true)
-    doc.addEventListener('pointermove', trackMouse, { capture: true, passive: true })
-    doc.addEventListener('pointerleave', clearMouse)
     doc.addEventListener('keydown', onDocKeyDown, true)
     doc.addEventListener('keyup', onDocKeyUp, true)
     doc.addEventListener('contextmenu', onDocContextMenu, true)
@@ -129,8 +110,6 @@ function createCoordination(doc: Document): MenuCoordination {
   function unbindDocListeners() {
     if (!docBound) return
     boundDoc?.removeEventListener('pointerdown', onDocPointerDown, true)
-    boundDoc?.removeEventListener('pointermove', trackMouse, true)
-    boundDoc?.removeEventListener('pointerleave', clearMouse)
     boundDoc?.removeEventListener('keydown', onDocKeyDown, true)
     boundDoc?.removeEventListener('keyup', onDocKeyUp, true)
     boundDoc?.removeEventListener('contextmenu', onDocContextMenu, true)
@@ -138,11 +117,6 @@ function createCoordination(doc: Document): MenuCoordination {
     boundDoc = null
     boundView = null
     docBound = false
-    mouseX = null
-  }
-
-  function clearMouse() {
-    mouseX = null
   }
 
   /** Find the deepest open menu whose surface or anchor contains the event.
@@ -190,7 +164,6 @@ function createCoordination(doc: Document): MenuCoordination {
   setMenuPresence(menuPresence, doc)
 
   function onDocPointerDown(e: PointerEvent) {
-    trackMouse(e)
     if (!openStack.length) return
     const index = menuIndexForEvent(e, (e as MouseEvent).button === 0)
     // The first menu above the hit owns the branch to dismiss. A miss closes
@@ -304,7 +277,6 @@ function createCoordination(doc: Document): MenuCoordination {
   }
   return {
     stack: openStack, observe, unobserve, watchParent, bind: bindDocListeners, unbind: unbindDocListeners,
-    get mouseX() { return mouseX }, mouseInside,
   }
 }
 
@@ -344,10 +316,8 @@ export class AMenuElement extends HTMLElementBase {
   // DOM; see `reflectOpen`.
   private internals?: ElementInternals
 
-  // Submenu hover-intent timers.
+  // Submenu hover-open timer.
   private openTimer?: ReturnType<typeof setTimeout>
-  private closeTimer?: ReturnType<typeof setTimeout>
-  #holdHoverClose = false
 
   // Typeahead state (root navigation).
   private typeBuffer = ''
@@ -426,23 +396,6 @@ export class AMenuElement extends HTMLElementBase {
     footer.part.add('footer')
     this.surface.append(header, scroll, footer)
 
-    // Keep an open submenu alive while the pointer is inside it. Hover-intent is
-    // mouse-only: touch/pen emit compatibility pointerenter/leave for a tap, and
-    // acting on those would close a just-tapped submenu (the synthetic leave
-    // fires the moment the finger lifts / the popover appears). Touch falls back
-    // to tap-to-open, which stays open until dismissed.
-    this.surface.addEventListener('pointerenter', (e) => {
-      if (e.pointerType !== 'mouse') return
-      if (this.isSubmenu) {
-        this.#holdHoverClose = false
-        this.cancelCloseTimer()
-      }
-    })
-    this.surface.addEventListener('pointerleave', (e) => {
-      if (e.pointerType !== 'mouse') return
-      if (this.isSubmenu && this.#isHover) this.scheduleClose()
-    })
-
     // Single delegated click for activation + the close contract.
     this.surface.addEventListener('click', this.onSurfaceClick)
     // Combobox popup padding must retain field focus just like its option rows.
@@ -507,7 +460,6 @@ export class AMenuElement extends HTMLElementBase {
     this.hide(false)
     this.teardownListeners()
     this.cancelOpenTimer()
-    this.cancelCloseTimer()
     this.accessibilityObserver?.disconnect()
     this.accessibilityObserver = undefined
     this.#clearPopupAriaRelations()
@@ -526,7 +478,6 @@ export class AMenuElement extends HTMLElementBase {
     this.teardownListeners()
     this.listening = false
     this.cancelOpenTimer()
-    this.cancelCloseTimer()
     this.#pendingComboActivate = null
     this.#observedAnchor = anchor
     if (anchor) this.#coordination.observe(this, anchor)
@@ -1199,7 +1150,6 @@ export class AMenuElement extends HTMLElementBase {
   _doShow(coord?: [number, number], instant = false) {
     if (this.surface.isConnected && !this._shown) this.surface.showPopover()
     this._shown = true
-    this.#holdHoverClose = false
     this._dismissNotified = false
     this.reflectOpen(true)
     this.hideAnchorTooltip()
@@ -1233,27 +1183,12 @@ export class AMenuElement extends HTMLElementBase {
     this.typeBuffer = ''
     if (this.#positionFrame !== undefined) (this.#connectedDocument?.defaultView ?? this.view).cancelAnimationFrame(this.#positionFrame)
     this.#positionFrame = undefined
-    // A nested popup can disappear beneath a stationary pointer outside its
-    // ancestor flyout. The resulting pointerleave belongs to the disappearing
-    // popup, so hold the flyout until the pointer re-enters it or its trigger.
-    const parent = this.parentElement?.closest('a-menu') as AMenuElement | null
-    if (this._shown && parent && this.#coordination.mouseX !== null && this.#coordination.mouseInside(this.surface.getBoundingClientRect())) {
-      for (
-        let ancestor: AMenuElement | null = parent;
-        ancestor;
-        ancestor = ancestor.parentElement?.closest('a-menu') as AMenuElement | null
-      ) {
-        ancestor.holdHoverClose?.()
-      }
-    }
     this.#stopAnchorTracking()
     this.#anchorRelative = false
     if (this.surface.isConnected && this._shown) this.surface.hidePopover()
     this._shown = false
-    this.#holdHoverClose = false
     this.reflectOpen(false)
     this.cancelOpenTimer()
-    this.cancelCloseTimer()
   }
 
   /** Keep the menu's OWN open state off the light DOM. `ariaHidden` removes the
@@ -1778,9 +1713,7 @@ export class AMenuElement extends HTMLElementBase {
     if (this.isSubmenu) {
       // The enclosing item drives the submenu: click OPENS (never toggles shut —
       // re-clicking the parent that spawned the flyout keeps it open, just
-      // repositions); hover opens/closes with intent timing unless `nohover`.
-      // Closing is owned by the usual paths: outside-click, Esc, ←, hover-away,
-      // or picking an item.
+      // repositions). Hover opens after an intent delay unless `nohover` is set.
       const onClick = (e: MouseEvent) => {
         // Only a DIRECT click on the parent item (re)opens the flyout. A click
         // that bubbled up from inside the already-open submenu — e.g. ticking a
@@ -1794,14 +1727,12 @@ export class AMenuElement extends HTMLElementBase {
       let onEnter: ((e: PointerEvent) => void) | undefined
       let onLeave: ((e: PointerEvent) => void) | undefined
       if (this.#isHover) {
-        // Mouse-only hover-intent (see the surface listeners above): touch/pen
-        // taps emit synthetic pointerenter/leave that would open-then-close.
+        // Touch and pen open through the click handler.
         onEnter = (e) => {
           if (e.pointerType !== 'mouse') return
-          this.#holdHoverClose = false
           this.scheduleOpen()
         }
-        onLeave = (e) => { if (e.pointerType === 'mouse') this.scheduleClose() }
+        onLeave = (e) => { if (e.pointerType === 'mouse') this.cancelOpenTimer() }
         anchor.addEventListener('pointerenter', onEnter)
         anchor.addEventListener('pointerleave', onLeave)
       }
@@ -1902,9 +1833,8 @@ export class AMenuElement extends HTMLElementBase {
     this.teardown = undefined
   }
 
-  /* --- submenu hover-intent timers --- */
+  /* --- submenu hover-open timer --- */
   private scheduleOpen() {
-    this.cancelCloseTimer()
     if (this._shown) return
     this.cancelOpenTimer()
     this.openTimer = setTimeout(() => {
@@ -1912,58 +1842,10 @@ export class AMenuElement extends HTMLElementBase {
       this.requestOpen()
     }, SUBMENU_OPEN_DELAY)
   }
-  private scheduleClose() {
-    this.cancelOpenTimer()
-    if (!this._shown) return
-    if (this.#holdHoverClose) return
-    // Keyboard focus has moved into this submenu (a `:focus-visible` element
-    // inside it) — the user is navigating by keyboard now, so a mouse hover-away
-    // must not yank the flyout out from under them. The explicit close paths
-    // (Esc, ArrowLeft, outside-click, focus leaving on Tab) still close it, and a
-    // deeper flyout keeps its ancestors open (they `contains()` it too).
-    if (this.#hasKeyboardFocusInside) return
-    // A menu nested inside this flyout is open — a composed control's own popup
-    // (an `InputDate` calendar, a `Select`), or a deeper submenu. The user is
-    // mid-interaction with it, so a mouse hover-away must not collapse this
-    // flyout and take that popup with it. It closes on the explicit paths once
-    // its descendants are gone.
-    if (this.#coordination.stack.some((m) => m !== this && (this.contains(m) || (m.triggerAnchor != null && this.contains(m.triggerAnchor))))) {
-      this.cancelCloseTimer()
-      return
-    }
-    this.cancelCloseTimer()
-    this.closeTimer = setTimeout(() => {
-      this.closeTimer = undefined
-      this.requestClose()
-    }, SUBMENU_CLOSE_DELAY)
-  }
-
-  /** True when the document's focused element is inside this menu AND is
-   *  keyboard-focused (`:focus-visible`). Distinguishes "arrowed into the flyout"
-   *  (keep it open on hover-out) from a mouse-click focus (close as usual).
-   *  `activeElement` retargets to the shadow host at the document level, so a
-   *  focused menu item (or its delegated inner control) reads as a light-DOM
-   *  descendant here. */
-  get #hasKeyboardFocusInside(): boolean {
-    const active = this.doc.activeElement as HTMLElement | null
-    return !!active && this.contains(active) && active.matches(':focus-visible')
-  }
-  private holdHoverClose() {
-    if (!this.isSubmenu || !this.#isHover || !this._shown || this.surface.matches(':hover')) return
-    this.#holdHoverClose = true
-    this.cancelCloseTimer()
-  }
-
   private cancelOpenTimer() {
     if (this.openTimer !== undefined) {
       clearTimeout(this.openTimer)
       this.openTimer = undefined
-    }
-  }
-  private cancelCloseTimer() {
-    if (this.closeTimer !== undefined) {
-      clearTimeout(this.closeTimer)
-      this.closeTimer = undefined
     }
   }
 }

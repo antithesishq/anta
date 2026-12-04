@@ -12,6 +12,8 @@ changes are not listed.
 
 ### Changed
 
+- [Menu](/menu/) keeps submenus open when the pointer leaves. Opening a sibling submenu closes the previous branch and its descendants.
+
 - [SelectFaceted](/select-faceted/) defaults its active-filter count badge and selected-value chips to neutral. Set `toneCount` and `toneSummary` to color them independently.
 
 - The Antithesis theme gives tables from `@antadesign/table` square corners (1px).

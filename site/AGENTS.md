@@ -411,6 +411,23 @@ package changes.
   WCAG level each line reaches (AAA or AA, or its ratio below AA), measured
   on the live page. The preview fills the page's width; below 640px it keeps
   that width and zooms out.
+- **Catalog conventions** (`ThemeCatalog.tsx`). Keep these when you add or
+  change a group:
+  - **One group per component**, titled with its name. Groups run Text first,
+    then actions, form controls, navigation, and containers. Backgrounds and
+    borders, then Text contrast, close the catalog as reference.
+  - **Tones run neutral, brand, then info, success, warning, critical.** Use
+    `TONES`; where only two tones appear, neutral comes first.
+  - **Neutral and brand show the same content**, so only the tone differs:
+    the same labels, values, icons, and states.
+  - **Sizes run small to large.** Rows of mixed sizes align text on its
+    baseline and controls on their bottom edge (`Row align`).
+  - **Each row label names what the row shows.** Split a row rather than mix
+    kinds, such as icons, loading, and sizes.
+  - **Examples are realistic.** Use tones as the component's docs describe:
+    no brand-toned menu items; `critical` for a destructive action.
+  - **Show states that only appear in motion or when open:** indeterminate
+    Progress, Loaders at 16, 24, and 32 px, and open Expanders.
 - **There is no app-screens view.** A dashboard with a hand-built table and a
   bento of task cards were both tried and removed: neither looked good with
   the current components.

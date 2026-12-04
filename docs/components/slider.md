@@ -75,6 +75,8 @@ value is silent.
 </form>
 ```
 
+Set `form` to the form’s ID when the Slider sits outside it.
+
 ## Relative dragging
 
 With the default `trackClick="drag-only"`, pressing the rail starts dragging
@@ -199,6 +201,7 @@ thumb in every theme. The native range uses the same rule for `thumb-tone`.
 |------|------|---------|-------------|
 | `defaultValue?` | number \| SliderRangeValue | min | Initial uncontrolled value and form-reset baseline. Changes while pristine update the value; after interaction they affect the next reset. Without a default, scalar reset uses `min` and range reset uses `[min, max]`. |
 | `disabled?` | boolean | — | Disables pointer and keyboard interaction. |
+| `form?` | string | — | ID of the associated HTML form. Use this when the field sits outside it. |
 | `inverted?` | boolean | — | Fill the rail outside the selected value or range. |
 | `label?` | ReactNode | — | Visible field label, shown above the rail. A string supplies the slider's accessible name; give a rich label an explicit `aria-label`. |
 | `markers?` | SliderMarker[] | — | Compact text labels positioned below the rail. They do not add dots or ticks to the rail. |

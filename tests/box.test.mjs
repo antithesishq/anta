@@ -210,9 +210,13 @@ test('A quick mouse drag coasts after release and stops with reduced motion', as
 test('Only the faded horizontal edges scroll by half the visible width', async t => {
   const page = await pageFor(t, { 'drag-scroll': '', 'edge-scroll': '', fade: '' })
   await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.evaluate(() => { box.style.border = '2px solid transparent' })
   await page.waitForFunction(() => box.matches(':state(hidden-end-x)'))
   const scrollLeft = () => page.evaluate(() => box.scrollLeft)
   const clickEdge = x => page.mouse.click(x, 72)
+  const { x, width } = await page.locator('a-box').boundingBox()
+  const leftBorder = x + 1
+  const rightBorder = x + width - 1
   await page.evaluate(() => {
     window.edgeClicks = 0
     box.firstElementChild.addEventListener('click', () => edgeClicks++)
@@ -221,10 +225,15 @@ test('Only the faded horizontal edges scroll by half the visible width', async t
   assert.equal(await scrollLeft(), 0)
   await clickEdge(180)
   assert.equal(await scrollLeft(), 0, 'A click inside the visible content does not scroll')
-  await clickEdge(215)
+  await page.mouse.move(rightBorder, 72)
+  assert.equal(await page.evaluate(() => getComputedStyle(box).cursor), 'e-resize')
+  await clickEdge(rightBorder)
   assert.equal(await scrollLeft(), 100)
   assert.equal(await page.evaluate(() => edgeClicks), 2, 'Only active edges consume clicks')
-  await clickEdge(25)
+  await page.waitForFunction(() => box.matches(':state(hidden-start-x)'))
+  await page.mouse.move(leftBorder, 72)
+  assert.equal(await page.evaluate(() => getComputedStyle(box).cursor), 'w-resize')
+  await clickEdge(leftBorder)
   assert.equal(await scrollLeft(), 0)
   await page.evaluate(() => { box.scrollLeft = box.scrollWidth })
   await clickEdge(215)

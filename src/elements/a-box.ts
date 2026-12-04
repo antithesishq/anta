@@ -656,15 +656,16 @@ export class ABoxElement extends HTMLElementBase {
       target instanceof this.view.Element && target.matches('a-box[edge-scroll][fade]'))
     if (nearest !== this) return
     const rect = this.getBoundingClientRect()
+    const x = event.clientX - rect.left
+    if (x < 0 || x >= rect.width || event.clientY < rect.top || event.clientY >= rect.bottom) return
     const scale = rect.width / this.offsetWidth
-    const scaleY = rect.height / this.offsetHeight
     const width = this.clientWidth * scale
-    const x = event.clientX - rect.left - this.clientLeft * scale
-    const y = event.clientY - rect.top - this.clientTop * scaleY
+    const start = this.clientLeft * scale
     const zone = Math.min(width / 2, Math.max(0, parseFloat(styles.getPropertyValue('--_box-edge-size'))) * scale)
-    if (x < 0 || x >= width || y < 0 || y >= this.clientHeight * scaleY || !zone) return
-    if (x < zone) return 'left'
-    if (x >= width - zone) return 'right'
+    if (!zone) return
+    // Fade depth starts at the scrollport, while the target includes the border.
+    if (x < start + zone) return 'left'
+    if (x >= start + width - zone) return 'right'
   }
 
   #updateEdgeHover = (event: PointerEvent) => {

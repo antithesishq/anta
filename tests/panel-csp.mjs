@@ -127,6 +127,8 @@ test.fast('Panel SSR contains authored content and state without fixed style att
     assert.doesNotMatch(render({defaultMaximized:true}),/style=|<slot|part=/)
     assert.match(render({defaultMaximized:true}),/default-state="maximized"/)
     assert.match(render({maximized:false}),/state="normal"/)
+    assert.match(render({noBodyScroll:true}),/\bno-body-scroll(?:="")?(?=[\s>])/)
+    assert.doesNotMatch(render({noBodyScroll:false}),/no-body-scroll/)
   }
 })
 for(const engine of engines)for(const mode of ['granular','bundle']) {
@@ -144,6 +146,7 @@ for(const engine of engines)for(const mode of ['granular','bundle']) {
     assert.deepEqual(after[0],before[0]);assert.deepEqual(after[4],before[4])
     assert.deepEqual([after[1].x,after[1].y,after[1].width,after[1].height],[0,0,800,600])
     assert.equal(after[1].overflow,'auto');assert.equal(after[1].background,before[0].background)
+    assert.equal(await page.evaluate(() => document.body.style.overflow), '')
     assert.equal(after[2].display,'block')
     assert.deepEqual(await page.locator('#panel').evaluate(el=>({parts:[...el.shadowRoot.children].map(n=>n.getAttribute('part')),sheets:el.shadowRoot.querySelectorAll('style,link').length,adopted:el.shadowRoot.adoptedStyleSheets.length,dimensions:el.shadowRoot.querySelector('[part="placeholder"]').style.width,backdrop:getComputedStyle(el.shadowRoot.querySelector('slot'),'::backdrop').pointerEvents})),{parts:['placeholder','content'],sheets:0,adopted:0,dimensions:'360px',backdrop:'none'})
     assert.equal(await page.locator('#draft').evaluate(el=>el===document.activeElement),true)
@@ -156,6 +159,53 @@ for(const engine of engines)for(const mode of ['granular','bundle']) {
     assert.equal(await page.locator('#draft').inputValue(),'Retained')
     assert.equal(await page.evaluate(()=>field===document.querySelector('#draft')&&surface===document.querySelector('#panel').shadowRoot.querySelector('slot')&&authored===document.querySelector('#panel').outerHTML),true)
     assert.equal(await page.locator('#opener').evaluate(el=>el===document.activeElement),true)
+  })
+  test.fast(`${name}: no-body-scroll preserves body overflow until the last maximized Panel releases it`, async t => {
+    const page = await pageFor(t, engine, mode)
+    await mount(page, raw('no-body-scroll'))
+    await register(page, mode)
+
+    await page.evaluate(() => {
+      document.body.style.setProperty('overflow-x', 'auto', 'important')
+      document.body.style.overflowY = 'scroll'
+      document.body.classList.add('max-scroll')
+      const app = document.querySelector('#mount')
+      app.style.height = '100px'
+      app.style.overflow = 'auto'
+    })
+    const bodyOverflow = () => page.evaluate(() => {
+      const { style } = document.body
+      return [style.overflowX, style.getPropertyPriority('overflow-x'), style.overflowY, style.getPropertyPriority('overflow-y')]
+    })
+    const original = ['auto', 'important', 'scroll', '']
+    assert.deepEqual(await bodyOverflow(), original)
+    await page.locator('#panel').evaluate(panel => {
+      panel.shadowRoot.querySelector('slot').addEventListener('beforetoggle', event => event.preventDefault(), { once: true })
+    })
+    await request(page)
+    assert.equal(await maximized(page), false)
+    assert.deepEqual(await bodyOverflow(), original)
+
+    await request(page)
+    const computedBodyOverflow = () => page.evaluate(() => getComputedStyle(document.body).overflow)
+    assert.equal(await computedBodyOverflow(), 'hidden')
+    assert.deepEqual(await page.evaluate(() => {
+      const app = document.querySelector('#mount')
+      const surface = document.querySelector('#panel').shadowRoot.querySelector('slot')
+      app.scrollTop = 20
+      surface.scrollTop = 40
+      return [app.scrollTop, surface.scrollTop]
+    }), [20, 40])
+
+    await page.locator('#mount').evaluate(app => {
+      app.insertAdjacentHTML('beforeend', '<a-panel id="other" default-state="maximized" no-body-scroll>Other panel</a-panel>')
+    })
+    await frames(page)
+    assert.equal(await maximized(page, '#other'), true)
+    await request(page, 'requestRestore')
+    assert.equal(await computedBodyOverflow(), 'hidden')
+    await page.locator('#other').evaluate(panel => panel.remove())
+    assert.deepEqual(await bodyOverflow(), original)
   })
   test.fast(`${name}: controlled requests, vetoes, native toggles, nesting and reconnect retain state`,async t=>{
     const page=await pageFor(t,engine,mode);await mount(page,raw('state="normal"'));await register(page,mode)
@@ -286,8 +336,16 @@ for(const engine of engines)for(const mode of ['granular','bundle']) {
     assert.deepEqual(await page.evaluate(()=>recoverableErrors),[])
     await page.evaluate(()=>{window.veto=false;renderPanel({maximized:false})});await frames(page);assert.equal(await maximized(page),false)
     await request(page);assert.equal(await maximized(page),false)
-    await page.evaluate(()=>renderPanel({maximized:true}));await frames(page);assert.equal(await maximized(page),true)
+    await page.evaluate(()=>renderPanel({maximized:true,noBodyScroll:true}));await frames(page);assert.equal(await maximized(page),true)
+    const bodyOverflow = () => page.evaluate(() => document.body.style.overflow)
+    assert.equal(await bodyOverflow(), 'hidden')
+    await page.evaluate(() => renderPanel({ maximized: true, noBodyScroll: false })); await frames(page)
+    assert.equal(await maximized(page), true)
+    assert.equal(await bodyOverflow(), '')
+    await page.evaluate(() => renderPanel({ maximized: true, noBodyScroll: true })); await frames(page)
+    assert.equal(await bodyOverflow(), 'hidden')
     await page.evaluate(()=>clearPanel());await frames(page);await page.locator('#opener').focus()
+    assert.equal(await bodyOverflow(), '')
     assert.equal(await page.locator('#opener').evaluate(el=>el===document.activeElement),true)
   })
   if(!consumerRoot) test(`${name}: appearance and layout match the starting implementation`,async t=>{

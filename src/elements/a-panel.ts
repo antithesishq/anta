@@ -5,9 +5,39 @@ import './a-panel.css'
 
 const parseState = (value: string | null): PanelState => value === 'maximized' ? 'maximized' : 'normal'
 
+const bodyScrollLocks = new WeakMap<HTMLElement, { count: number; restore: () => void }>()
+
+function lockBodyScroll(body: HTMLElement): () => void {
+  let lock = bodyScrollLocks.get(body)
+  if (!lock) {
+    const { style } = body
+    // The shorthand can be absent when only one axis is set or priorities differ.
+    const properties = style.getPropertyValue('overflow') ? ['overflow'] : ['overflow-x', 'overflow-y']
+    const previous = properties.map(property => ({
+      property,
+      value: style.getPropertyValue(property),
+      priority: style.getPropertyPriority(property),
+    }))
+    style.setProperty('overflow', 'hidden', 'important')
+    lock = {
+      count: 0,
+      restore() {
+        for (const { property, value, priority } of previous) style.setProperty(property, value, priority)
+      },
+    }
+    bodyScrollLocks.set(body, lock)
+  }
+  lock.count++
+  return () => {
+    if (--lock.count > 0) return
+    lock.restore()
+    bodyScrollLocks.delete(body)
+  }
+}
+
 /** A persistent container whose slotted surface can occupy the viewport. */
 export class APanelElement extends HTMLElementBase {
-  static observedAttributes = ['state']
+  static observedAttributes = ['state', 'no-body-scroll']
 
   #surface: HTMLSlotElement
   #placeholder: HTMLDivElement
@@ -16,6 +46,7 @@ export class APanelElement extends HTMLElementBase {
   #seeded = false
   #ready = false
   #focus: PanelFocusScope
+  #unlockBodyScroll?: () => void
 
   constructor() {
     super()
@@ -61,7 +92,11 @@ export class APanelElement extends HTMLElementBase {
     this.#restoreSurface(false)
   }
 
-  attributeChangedCallback() {
+  attributeChangedCallback(name: string) {
+    if (name === 'no-body-scroll') {
+      if (this.#ready && this.isConnected) this.#syncBodyScroll(this.#current === 'maximized')
+      return
+    }
     if (!this.hasAttribute('state')) return
     this.#wanted = parseState(this.getAttribute('state'))
     if (this.#ready && this.isConnected) this.#apply()
@@ -126,6 +161,7 @@ export class APanelElement extends HTMLElementBase {
         return
       }
       this.#internals.states.add('maximized')
+      this.#syncBodyScroll(true)
       this.#focus.focusInside(focused)
     } else {
       this.#restoreSurface()
@@ -141,10 +177,21 @@ export class APanelElement extends HTMLElementBase {
   #restoreSurface(restoreFocus = true) {
     const returnFocus = this.#focus.deactivate()
     if (this.#current === 'maximized') this.#surface.hidePopover()
+    this.#syncBodyScroll(false)
     this.#surface.removeAttribute('popover')
     this.#surface.removeAttribute('tabindex')
     this.#internals.states.delete('maximized')
     if (restoreFocus) returnFocus()
+  }
+
+  #syncBodyScroll(maximized: boolean) {
+    const { body } = this.ownerDocument
+    if (maximized && body && this.hasAttribute('no-body-scroll')) {
+      this.#unlockBodyScroll ??= lockBodyScroll(body)
+      return
+    }
+    this.#unlockBodyScroll?.()
+    this.#unlockBodyScroll = undefined
   }
 }
 

@@ -313,6 +313,8 @@ export type PanelState = 'normal' | 'maximized'
 export interface APanelAttributes extends BaseAttributes {
   state?: PanelState
   'default-state'?: PanelState
+  /** Hide the document body's overflow while the panel is maximized. */
+  'no-body-scroll'?: boolean | ''
   onstatechange?: (event: CustomEvent<{ next: PanelState; prev: PanelState }> | { nativeEvent: CustomEvent<{ next: PanelState; prev: PanelState }> }) => void
 }
 

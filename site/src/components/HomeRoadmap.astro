@@ -1,5 +1,5 @@
 ---
-import { Card, Tag } from '@antadesign/anta'
+import { Box, Card, Tag } from '@antadesign/anta'
 
 const statuses = {
   shipped: { label: 'Shipped', tone: 'success' },
@@ -43,7 +43,7 @@ const milestones = [
 
 <section aria-labelledby="roadmap-title">
   <h2 id="roadmap-title">It's in progress and it keeps getting better</h2>
-  <div class="roadmap-scroll" role="region" aria-label="Quarterly roadmap" tabindex="0" data-roadmap-scroll>
+  <Box className="roadmap-scroll" dragScroll edgeScroll fade role="region" aria-label="Quarterly roadmap" tabIndex={0} data-roadmap-scroll>
     <ol class="roadmap" role="list">
       {milestones.map(({ quarter, status, title, description }) => (
         <li class="milestone" data-status={status} aria-current={status === 'current' ? 'step' : undefined}>
@@ -62,7 +62,7 @@ const milestones = [
         </li>
       ))}
     </ol>
-  </div>
+  </Box>
 </section>
 
 <script>
@@ -96,12 +96,7 @@ const milestones = [
   .roadmap-scroll {
     container-type: inline-size;
     margin-block-start: 24px;
-    overflow-x: auto;
-  }
-
-  .roadmap-scroll:focus-visible {
-    outline: 1px solid var(--focus-ring);
-    outline-offset: 2px;
+    overflow-y: hidden;
   }
 
   .roadmap {

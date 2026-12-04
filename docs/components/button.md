@@ -236,6 +236,7 @@ clipboard format explicit.
 | `iconTrailing?` | IconShape | — | Trailing icon shape. Renders after `children`, last in the slot order. |
 | `label?` | string | — | Label text. Renders between the leading icon and `children`. |
 | `loading?` | boolean | — | Show a rotating loading indicator. Blocks clicks and keyboard activation, and removes the button from the tab order while active. |
+| `native?` | false \| boolean \| true | false | Render a native HTML button for the browser's keyboard and form behavior. Native buttons default to `type="button"` and report themselves as `SubmitEvent.submitter` when used to submit a form. |
 | `onClick?` | (e) => void | — | Click handler. |
 | `onCopied?` | (ok) => void | — | Fires after the copy attempt with whether it succeeded. |
 | `onCopyRequest?` | () => void | — | Refresh a dynamic `copy` value before activation. Set the new string in application state so the next render updates `copy`. Return values are ignored. Fires on pointerdown and Enter/Space keydown. |
@@ -291,8 +292,8 @@ named custom event.
 
 ### Form submission
 
-For non-link buttons, `type="submit"` and `type="reset"` integrate with native
-forms. The `form` prop associates a button with a form elsewhere on the page.
+For buttons that render as `<a-button>`, `type="submit"` and `type="reset"` integrate
+with native forms. The `form` prop associates a button with a form elsewhere on the page.
 Submitting calls `form.requestSubmit()`, so the form's validation and `submit`
 event still run. It also dispatches `submitdetailed` on the form with
 `{ formData, submitter: { tag, attrs } }` in `detail`, which can identify the
@@ -332,6 +333,7 @@ take ownership of `onClick`.
 | `iconTrailing?` | IconShape | — | Trailing icon shape. Renders after `children`, last in the slot order. |
 | `label?` | string | — | Label text. Renders between the leading icon and `children`. |
 | `loading?` | boolean | — | Show a rotating loading indicator. Blocks clicks and keyboard activation, and removes the button from the tab order while active. |
+| `native?` | false \| boolean \| true | false | Render a native HTML button for the browser's keyboard and form behavior. Native buttons default to `type="button"` and report themselves as `SubmitEvent.submitter` when used to submit a form. |
 | `onClick?` | (e) => void | — | Click handler. |
 | `paddingless?` | boolean | — | Drops outer padding to zero. |
 | `ping?` | string | — | Space-separated URLs the browser pings on navigation. |
@@ -362,6 +364,21 @@ navigation.
 ```
 
 ### Native HTML button
+
+Pass `native` to render a `<button data-anta>` with the same Button styles.
+Use it when your form needs the browser to identify the clicked submitter
+through `SubmitEvent.submitter`, or when you want native form attributes such as
+`name`, `value`, or `formAction` on a submit button. Native buttons participate
+in `form.elements` and follow the browser's keyboard and disabled-fieldset rules,
+including before JavaScript loads on a server-rendered page.
+
+A native Button defaults to `type="button"`. Use `type="submit"` or `type="reset"`
+for form actions and listen for the form's native events. The `submitdetailed`
+and `data-custom-event` helpers belong to `<a-button>`.
+
+```tsx
+<Button native type="submit" name="intent" value="publish" label="Publish" />
+```
 
 Add `data-anta` to a native `<button>` to use Anta's button styles with native
 keyboard and form behavior. Set `type="button"` for actions that should not

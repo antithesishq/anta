@@ -61,9 +61,10 @@ export interface CheckboxProps extends BaseProps {
   /** Round the checkbox mark to a circle (`border-radius: 999px` on the box). Pass
    *  a `number` (px) or a CSS length string for a rounded-square mark instead. */
   round?: boolean | number | string
-  /** Form field name. Inside a `<form>` the checkbox submits under this name,
-   *  contributing `value` when checked — like a native checkbox. */
+  /** Form field name. The checkbox submits under this name when checked. */
   name?: string
+  /** ID of the associated HTML form. Use this when the checkbox sits outside it. */
+  form?: string
   /** Value submitted with the form when checked — like a native checkbox.
    *  @defaultValue "on" */
   value?: string

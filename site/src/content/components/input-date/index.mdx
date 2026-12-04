@@ -126,7 +126,8 @@ const [date, setDate] = useState('2026-06-15')
 
 Use Calendar for an inline date picker, such as a booking form with a month
 always in view. It provides day selection, month navigation, keyboard access,
-and form submission.
+and form submission. The selected date submits under `name`. Set `form` to
+the form’s ID when the Calendar sits outside it.
 
 Like InputDate, Calendar must render only on the client. The examples use
 Astro's `client:only` directive.

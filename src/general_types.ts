@@ -651,8 +651,10 @@ export interface ACheckboxAttributes extends BaseAttributes {
   /** Round the mark to a circle (`::before` `border-radius: 999px`), or a rounded
    *  square via a length value (`round="5px"`). Presence-based for the boolean form. */
   round?: boolean | number | string
-  /** Form field name — the key this checkbox submits under inside a `<form>`. */
+  /** Form field name. The checkbox submits under this name when checked. */
   name?: string
+  /** ID of the associated HTML form. */
+  form?: string
   /** Value submitted when checked. Defaults to `"on"`. */
   value?: string
   /** Fires before the element applies any change. The element dispatches a
@@ -702,6 +704,8 @@ export interface ASwitchAttributes extends BaseAttributes {
   disabled?: boolean | ''
   /** Form field name. */
   name?: string
+  /** ID of the associated HTML form. */
+  form?: string
   /** Value submitted when the switch is checked. Defaults to `"on"`. */
   value?: string
   /** Cancelable pre-change request. `detail` contains `{ next, prev }`. */
@@ -833,6 +837,8 @@ export interface ASliderAttributes extends BaseAttributes {
   step?: number | string
   /** Form field name — submitted through ElementInternals. */
   name?: string
+  /** ID of the associated HTML form. */
+  form?: string
   /** Disables pointer and keyboard interaction. Presence-based. */
   disabled?: boolean | ''
   /** Color of the filled rail. Named tones or a literal CSS color. */
@@ -915,6 +921,8 @@ export interface AInputTimeAttributes extends BaseAttributes {
   size?: 'small' | 'medium' | 'large'
   /** Form field name — the 24-hour value submits via ElementInternals. */
   name?: string
+  /** ID of the associated HTML form. */
+  form?: string
   /** Fires on every segment edit (`input` is composed — it reaches the host). */
   oninput?: (e: any) => void
   /** Fires on commit (blur). */
@@ -951,6 +959,8 @@ export interface ACalendarAttributes extends BaseAttributes {
   'default-state'?: string
   /** Form field name — the selected ISO date submits under this key. */
   name?: string
+  /** ID of the associated HTML form. */
+  form?: string
   /** Disable the whole calendar. Presence-based (`''` on, omit off). */
   disabled?: boolean | ''
   /** Focus signal — `"<iso>#<nonce>"`. When it changes, the element focuses the
@@ -1235,6 +1245,8 @@ export interface ARadioGroupAttributes extends BaseAttributes {
   'default-state'?: string
   /** Form field name — the group submits `name=value`. */
   name?: string
+  /** ID of the associated HTML form. */
+  form?: string
   /** Mark tone cascaded to children that don't set their own, or any literal CSS
    *  color for a one-off custom tone. In `all` scope it colors every child's ring
    *  fill, dot, and unselected border. The option text stays neutral — recolor it

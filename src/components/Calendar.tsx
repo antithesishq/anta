@@ -40,6 +40,8 @@ export interface CalendarProps extends Omit<BaseProps, "children" | "onChange"> 
   locale?: string
   /** Form field name — the selected ISO date submits under this key. */
   name?: string
+  /** ID of the associated HTML form. Use this when the calendar sits outside it. */
+  form?: string
   /** Size of the whole calendar — scales the day cells, the chevrons, and the
    *  weekday / month-heading type together (uses Button's `small` / `medium` /
    *  `large` scale).
@@ -100,6 +102,7 @@ export const Calendar = ({
   max,
   locale,
   name,
+  form,
   size,
   disabled,
   focusSignal,
@@ -339,6 +342,7 @@ export const Calendar = ({
         role="group"
         aria-label={ariaLabel ?? month.heading}
         name={name}
+        form={form}
         state={controlled ? selectionInput : undefined}
         default-state={!controlled ? defaultValue ?? undefined : undefined}
         disabled={disabled ? "" : undefined}

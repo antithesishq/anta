@@ -179,6 +179,8 @@ the reset request in `onStateChange` and update `value` as needed.
 // FormData → contact=email
 ```
 
+Set `form` to the form’s ID when the RadioGroup sits outside it.
+
 ## Controlled vs. uncontrolled
 
 Pass `defaultValue` when the group can manage its own selection:
@@ -248,6 +250,7 @@ to save or react to an applied selection. `onChange` exposes the native event.
 | `options` | RadioOption[] | — | The options. The wrapper renders one `<a-radio>` per entry and computes its `selected` / roving `tabindex` / `role` declaratively. |
 | `defaultValue?` | string | — | Initial selected value for uncontrolled use. |
 | `disabled?` | boolean | — | Disable the whole group. |
+| `form?` | string | — | ID of the associated HTML form. Use this when the field sits outside it. |
 | `hint?` | string | — | Plain-text description for the group, rendered directly under `label` (above the options) — typically instructional copy. Per-option helper text goes on the option's own `hint` instead. |
 | `label?` | string | — | Plain-text label for the whole group, rendered above the options. |
 | `name?` | string | — | Form field name — the group submits one `name=value` (it's the form-associated element). |

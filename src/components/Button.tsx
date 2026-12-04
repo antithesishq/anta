@@ -96,6 +96,7 @@ export type SubmitMode =
       ping?: string
       type?: never
       form?: never
+      native?: false
     }
   | {
       href?: never
@@ -107,7 +108,16 @@ export type SubmitMode =
       type?: 'button' | 'submit' | 'reset'
       /** Form id when the button isn't a descendant of its form. */
       form?: string
-    }
+    } & ({
+      native?: boolean
+    } | {
+      /** Render a native HTML button for the browser's keyboard and form behavior.
+       * Native buttons default to `type="button"` and report themselves as
+       * `SubmitEvent.submitter` when used to submit a form.
+       * @defaultValue false */
+      native: true
+    } & Pick<React.ButtonHTMLAttributes<HTMLButtonElement>,
+      'name' | 'value' | 'formAction' | 'formEncType' | 'formMethod' | 'formNoValidate' | 'formTarget'>)
 
 /** Underline options shared by tertiary and quaternary buttons. */
 export type UnderlineMode =
@@ -148,9 +158,9 @@ export type ButtonProps = BaseButtonProps & PriorityMode & ContentMode & SubmitM
 /**
  * Action button.
  *
- * Renders an `<a-button>` web component (or `<a role="button">` when
- * `href` is set) with the design system's tone × priority matrix applied
- * via CSS attributes.
+ * Renders an `<a-button>` web component by default. Pass `native` for a
+ * native `<button>` or `href` for an `<a role="button">`. All three
+ * render with Anta's tone and priority styles.
  *
  * Requires `@antadesign/anta/elements` to be imported (client-side only)
  * to register the underlying custom element.
@@ -186,6 +196,7 @@ export const Button = ({
   download,
   ping,
   type,
+  native,
   form,
   className,
   style,
@@ -235,7 +246,6 @@ export const Button = ({
     // own `aria-label` (via ...rest) wins by spread order — that's the channel
     // ButtonCopy uses to name an icon-only copy button "Copy".
     'aria-label': isIconOnly ? icon : undefined,
-    class: className,
     style: computedStyle,
     onClick: unavailable ? undefined : onClick,
   } as const
@@ -252,6 +262,7 @@ export const Button = ({
   if (href != null) {
     const anchorAttrs = {
       ...sharedAttrs,
+      class: className,
       disabled: unavailable || undefined,
     }
     // type / form intentionally omitted — anchors don't submit forms.
@@ -278,8 +289,30 @@ export const Button = ({
     )
   }
 
+  if (native) {
+    // React treats size and selected as native DOM props. Use data attributes
+    // for Anta's visual variants on a native button.
+    const { size: buttonSize, selected: buttonSelected, ...nativeAttrs } = sharedAttrs
+    return (
+      <button
+        data-anta=""
+        type={type ?? 'button'}
+        form={form}
+        {...nativeAttrs}
+        data-size={buttonSize}
+        data-selected={buttonSelected}
+        className={className}
+        disabled={unavailable || undefined}
+        {...rest}
+      >
+        {inner}
+      </button>
+    )
+  }
+
   return (
     <a-button
+      class={className}
       type={type}
       form={form}
       {...sharedAttrs}

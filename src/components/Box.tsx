@@ -66,7 +66,9 @@ export interface BoxProps extends BaseProps {
   /** Minimum interval between measurements, in milliseconds. The initial
    * measurement runs immediately; a trailing read updates CSS states and
    * delivers the latest event. Descendant rects are read only for emitted
-   * events. The `measurement` getter always reads fresh values.
+   * events. The `measurement` getter always reads fresh values. When `fade`
+   * is the only reason Box watches scroll, omission uses a 50 ms interval
+   * for scroll-triggered reads. Pass `0` for frame-based updates.
    * @defaultValue 0 */
   throttle?: number
   /** Fades out every edge that currently hides clipped content, and drops the

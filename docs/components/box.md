@@ -184,11 +184,13 @@ Passing both handlers observes size and context without enabling scroll events.
 Without handlers or `fade`, omitting `observe` keeps Box idle.
 
 Set `throttle` to a minimum interval in milliseconds. The initial measurement
-is immediate; later activity gets a trailing read with the latest values. Omit
-it or pass `0` for frame-based updates. Negative or non-finite values use `0`.
+is immediate, and a trailing read picks up the latest values. Pass `0` for
+frame-based updates. Negative or non-finite values use `0`. When `fade` is
+the only reason Box watches scroll, omitting `throttle` gives scroll-triggered
+reads a 50 ms interval. Other reads are frame-based by default.
 The interval limits measurement reads, CSS state updates, and
-`onMeasureChange` events; context events are not throttled. The
-`box.measurement` getter still reads fresh values on demand.
+`onMeasureChange` events. Context events follow their own schedule. The
+`box.measurement` getter reads fresh values on demand.
 
 `Tooltip truncatedOnly` reads Box's clipping on demand. It works without
 `observe` or `onMeasureChange` and does not enable continuous observation.
@@ -367,7 +369,7 @@ const canvasRef = useRef<HTMLCanvasElement>(null)
 | `onMeasureChange?` | (event, detail) => void | — | Fired when a selected measurement field changes. `detail.changed` contains fields changed since the previous event; `detail.current` includes the full snapshot with matching rects. Rect changes alone do not trigger an event. |
 | `padding?` | number \| string | — | Inner spacing, matching CSS `padding`. Numbers are pixels; strings accept CSS shorthand, percentages, and custom properties. Omission adds no style. |
 | `round?` | boolean \| number \| string | — | Fully-round corners (`border-radius: 999px`, clamped to the box). Pass a `number` (px) or a CSS length string (`'1rem'`) for a custom radius. Omit for square corners. |
-| `throttle?` | number | 0 | Minimum interval between measurements, in milliseconds. The initial measurement runs immediately; a trailing read updates CSS states and delivers the latest event. Descendant rects are read only for emitted events. The `measurement` getter always reads fresh values. |
+| `throttle?` | number | 0 | Minimum interval between measurements, in milliseconds. The initial measurement runs immediately; a trailing read updates CSS states and delivers the latest event. Descendant rects are read only for emitted events. The `measurement` getter always reads fresh values. When `fade` is the only reason Box watches scroll, omission uses a 50 ms interval for scroll-triggered reads. Pass `0` for frame-based updates. |
 
 ### BoxMeasurement
 

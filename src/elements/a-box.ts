@@ -29,6 +29,7 @@ type DeviceSnapshot = Pick<
 
 const stores = new WeakMap<Window, BoxWindowStore>()
 const FADE_TRANSITION_MS = 140
+const FADE_SCROLL_INTERVAL_MS = 50
 const DRAG_SCROLL_THRESHOLD = 5
 const EDGE_SCROLL_WIDTH = 12
 const DRAG_SCROLL_CONTROLS = [
@@ -441,10 +442,11 @@ export class ABoxElement extends HTMLElementBase {
   #measurement?: BoxMeasurement
   #measurementFields = new Set<keyof BoxMeasurement>()
   #watchContent = false
-  #watchScroll = false
+  #scrollMode?: 'observe' | 'fade'
   // Filtering compares against the last event, not the last read.
   #reportedMeasurement?: BoxMeasurement
   #throttledReport?: ReturnType<typeof throttle<() => void>>
+  #throttledFadeScroll?: ReturnType<typeof throttle<() => void>>
   #fadeMaskTimer?: number
   #context?: BoxContext
   #measuring = false
@@ -736,9 +738,10 @@ export class ABoxElement extends HTMLElementBase {
     }
     this.#measurementFields = fields
     const dragScroll = this.hasAttribute('drag-scroll')
-    this.#watchContent = this.hasAttribute('fade') || dragScroll || content
-    this.#watchScroll = this.hasAttribute('fade') || scroll
-    const wantsMeasurement = this.hasAttribute('fade') || dragScroll || fields.size > 0
+    const fade = this.hasAttribute('fade')
+    this.#watchContent = fade || dragScroll || content
+    this.#scrollMode = scroll ? 'observe' : fade ? 'fade' : undefined
+    const wantsMeasurement = fade || dragScroll || fields.size > 0
     // Opt-in: keep measuring off screen. Such a box has no use for the
     // visibility observer, so it leaves it rather than paying for entries it
     // ignores. `#visible` may go stale meanwhile; if the attribute is removed,
@@ -746,7 +749,7 @@ export class ABoxElement extends HTMLElementBase {
     const offscreen = this.hasAttribute('observe-offscreen')
 
     const measure = this.isConnected && wantsMeasurement
-      && (offscreen || (this.#visible ?? this.hasAttribute('fade')))
+      && (offscreen || (this.#visible ?? fade))
     if (measure) this.#startMeasuring()
     else this.#stopMeasuring()
     if (this.#measuring) this.#syncMeasurementSources()
@@ -813,8 +816,9 @@ export class ABoxElement extends HTMLElementBase {
       this.removeEventListener('input', this.#queueMeasurement)
       this.removeEventListener('load', this.#queueMeasurement, true)
     }
-    if (this.#watchScroll) this.addEventListener('scroll', this.#queueMeasurement, { passive: true })
-    else this.removeEventListener('scroll', this.#queueMeasurement)
+    if (this.#scrollMode) this.addEventListener('scroll', this.#onScroll, { passive: true })
+    else this.removeEventListener('scroll', this.#onScroll)
+    if (this.#scrollMode !== 'fade') this.#throttledFadeScroll?.cancel()
     this.#syncChildObservation()
   }
 
@@ -856,8 +860,10 @@ export class ABoxElement extends HTMLElementBase {
     this.#frame = undefined
     this.#throttledReport?.cancel()
     this.#throttledReport = undefined
+    this.#throttledFadeScroll?.cancel()
+    this.#throttledFadeScroll = undefined
     this.removeEventListener('input', this.#queueMeasurement)
-    this.removeEventListener('scroll', this.#queueMeasurement)
+    this.removeEventListener('scroll', this.#onScroll)
     this.removeEventListener('load', this.#queueMeasurement, true)
     this.doc.fonts?.removeEventListener('loadingdone', this.#queueMeasurement)
     // The last states stay set. Clearing them would flash the `fade` mask off
@@ -894,6 +900,17 @@ export class ABoxElement extends HTMLElementBase {
     const next = (event as FocusEvent).relatedTarget
     if (next instanceof this.view.Node && this.contains(next)) return
     this.#queueContext()
+  }
+
+  #onScroll = () => {
+    // Explicit measurement options keep their cadence. Only the default
+    // fade-driven scroll reads use the slower schedule.
+    if (this.#scrollMode === 'fade' && !this.hasAttribute('throttle')) {
+      this.#throttledFadeScroll ??= throttle(this.#queueMeasurement, FADE_SCROLL_INTERVAL_MS)
+      this.#throttledFadeScroll()
+    } else {
+      this.#queueMeasurement()
+    }
   }
 
   #queueMeasurement = () => {
@@ -1007,6 +1024,7 @@ export class ABoxElement extends HTMLElementBase {
   }
 
   #configureThrottle() {
+    this.#throttledFadeScroll?.cancel()
     this.#throttledReport?.cancel()
     this.#throttledReport = undefined
     const interval = Number(this.getAttribute('throttle'))
@@ -1103,8 +1121,10 @@ export class ABoxElement extends HTMLElementBase {
   }
 
   #setState(name: string, active: boolean) {
-    if (active) this.#internals?.states?.add(name)
-    else this.#internals?.states?.delete(name)
+    const states = this.#internals?.states
+    if (!states || states.has(name) === active) return
+    if (active) states.add(name)
+    else states.delete(name)
   }
 }
 

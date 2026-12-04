@@ -301,11 +301,13 @@ Passing both handlers observes size and context without enabling scroll events.
 Without handlers or `fade`, omitting `observe` keeps Box idle.
 
 Set `throttle` to a minimum interval in milliseconds. The initial measurement
-is immediate; later activity gets a trailing read with the latest values. Omit
-it or pass `0` for frame-based updates. Negative or non-finite values use `0`.
+is immediate, and a trailing read picks up the latest values. Pass `0` for
+frame-based updates. Negative or non-finite values use `0`. When `fade` is
+the only reason Box watches scroll, omitting `throttle` gives scroll-triggered
+reads a 50 ms interval. Other reads are frame-based by default.
 The interval limits measurement reads, CSS state updates, and
-`onMeasureChange` events; context events are not throttled. The
-`box.measurement` getter still reads fresh values on demand.
+`onMeasureChange` events. Context events follow their own schedule. The
+`box.measurement` getter reads fresh values on demand.
 
 `Tooltip truncatedOnly` reads Box's clipping on demand. It works without
 `observe` or `onMeasureChange` and does not enable continuous observation.

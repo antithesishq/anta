@@ -384,8 +384,10 @@ export interface ABoxAttributes extends BaseAttributes {
    * `drag-scroll` enables them. */
   'observe-offscreen'?: boolean | ''
   /** Minimum interval between measurement reads, CSS state updates, and
-   * events in milliseconds. The initial read is immediate. Omit or pass `0`
-   * for frame-based updates. Invalid or negative values use `0`. */
+   * events in milliseconds. The initial read is immediate. When only `fade`
+   * watches scroll, omission uses a 50 ms interval for scroll-triggered
+   * reads. Pass `0` for frame-based updates. Invalid or negative values use
+   * `0`. */
   throttle?: number | string
   /** Depth of that mask, as a length value (`fade-size="2rem"`). Engines
    *  without typed `attr()` read it from `--box-fade-size` in the host's

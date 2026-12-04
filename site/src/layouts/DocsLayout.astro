@@ -34,7 +34,10 @@ interface Props {
   hideToc?: boolean
   /** Start with navigation collapsed. The menu button can still open it. */
   hideSidebar?: boolean
-  frontmatter?: { title?: string; author?: string; tocMaxLevel?: number; hideToc?: boolean; hideSidebar?: boolean }
+  /** Keep the page out of search engines and the site's own search. For lab
+   *  pages outside the navigation. */
+  noindex?: boolean
+  frontmatter?: { title?: string; author?: string; tocMaxLevel?: number; hideToc?: boolean; hideSidebar?: boolean; noindex?: boolean }
 }
 
 const title = Astro.props.title ?? Astro.props.frontmatter?.title ?? ''
@@ -44,6 +47,7 @@ const pageContent = author ? content : addDocReviewMarker(content)
 const tocMaxLevel = Astro.props.tocMaxLevel ?? Astro.props.frontmatter?.tocMaxLevel
 const hideToc = Astro.props.hideToc ?? Astro.props.frontmatter?.hideToc ?? false
 const hideSidebar = Astro.props.hideSidebar ?? Astro.props.frontmatter?.hideSidebar ?? false
+const noindex = Astro.props.noindex ?? Astro.props.frontmatter?.noindex ?? false
 const colorModes = {
   light: { label: 'Light', icon: 'sun' },
   dark: { label: 'Dark', icon: 'moon' },
@@ -132,6 +136,7 @@ if (hasStructuredBreadcrumbs && title) {
     {shouldLoadPostHog && <PostHog />}
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex" />}
     <link rel="canonical" href={pageUrl} />
     <link rel="sitemap" href="/sitemap.xml" />
     <link rel="alternate" type="application/rss+xml" title="Anta changelog" href="/changelog.rss" />
@@ -381,7 +386,7 @@ if (hasStructuredBreadcrumbs && title) {
             data-toc-pending
           />
         )}
-      <main id="main-content" class="content" data-doc-review={!author ? 'pending' : undefined}>
+      <main id="main-content" class="content" data-doc-review={!author ? 'pending' : undefined} data-no-search={noindex ? '' : undefined}>
         <Fragment set:html={pageContent} />
       </main>
       {!hideToc && (

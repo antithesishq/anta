@@ -51,12 +51,14 @@ test('collection reads keep island and script styles on the pages that use them'
     const wheelStyles = styles.filter(path => path.includes('/WheelCapturePreview.'))
     assert.equal(wheelStyles.length, entry.path === '/capture/' ? 1 : 0,
       `${entry.path} must only load WheelCapturePreview CSS when rendering that demo`)
-    // Plot's processed script, the browser-only Box/Capture/Tooltip demos, the virtual
-    // scroll element (whose scrollbar hint is a tooltip), and the table demos (which
-    // render that element and tooltips of their own) own this shared element chunk.
+    // Plot's processed script, the browser-only Box/Capture/Tooltip demos, the
+    // browser-only form library labs, the virtual scroll element (whose scrollbar
+    // hint is a tooltip), and the table demos (which render that element and
+    // tooltips of their own) own this shared element chunk.
     // Reading their metadata must not load it elsewhere.
     const elementStyles = styles.filter(path => path.includes('/a-tooltip.'))
-    assert.equal(elementStyles.length, ['/box/', '/capture/', '/tooltip/'].includes(entry.path) || ['plot', 'virtual-scroll', 'table'].includes(entry.package) ? 1 : 0,
+    const browserOnly = ['/box/', '/capture/', '/tooltip/', '/labs/react-hook-form/', '/labs/formik/', '/labs/tanstack-form/']
+    assert.equal(elementStyles.length, browserOnly.includes(entry.path) || ['plot', 'virtual-scroll', 'table'].includes(entry.package) ? 1 : 0,
       `${entry.path} must not inherit another collection entry's script CSS`)
   }
 })

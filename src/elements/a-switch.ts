@@ -1,4 +1,4 @@
-import { applyAccessibilityRelations, HTMLElementBase } from "../anta_helpers";
+import { applyAccessibilityRelations, HTMLElementBase, ownFormState, restoredFormState } from "../anta_helpers";
 import "./a-switch.css";
 
 type SwitchState = "checked" | "unchecked";
@@ -14,7 +14,7 @@ const parseState = (value: string | null): SwitchState =>
  */
 export class ASwitchElement extends HTMLElementBase {
   static formAssociated = true;
-  static observedAttributes = ["state", "default-state", "value"];
+  static observedAttributes = ["state", "default-state", "value", "name"];
 
   private internals?: ElementInternals;
   private currentState: SwitchState = "unchecked";
@@ -125,7 +125,7 @@ export class ASwitchElement extends HTMLElementBase {
     internals.ariaChecked = this.currentState === "checked" ? "true" : "false";
     internals.setFormValue?.(
       this.currentState === "checked" ? (this.getAttribute("value") ?? "on") : null,
-      this.currentState,
+      ownFormState(this, this.currentState),
     );
   }
 
@@ -144,8 +144,10 @@ export class ASwitchElement extends HTMLElementBase {
     this.paint();
   }
 
-  formStateRestoreCallback(state: string) {
+  formStateRestoreCallback(saved: string, mode?: string) {
     if (this.#isControlled) return;
+    const state = restoredFormState(this, saved, mode);
+    if (state === undefined) return;
     this.dirty = true;
     this.currentState = parseState(state);
     this.paint();

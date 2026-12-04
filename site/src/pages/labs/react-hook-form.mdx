@@ -1,0 +1,57 @@
+---
+layout: ../../layouts/DocsLayout.astro
+title: React Hook Form
+noindex: true
+---
+
+import { Code } from 'astro-expressive-code/components'
+import Preview from '../../components/Preview.astro'
+import LabReactHookForm from '../../components/LabReactHookForm'
+import source from '../../components/LabReactHookForm.tsx?raw'
+
+# React Hook Form
+
+This lab runs one form on [React Hook Form](https://react-hook-form.com/) 7.92.0. React Hook Form holds the values, validates them, manages the repeated rows, and handles the submit. `Form` lays out the fields. The other labs are listed on the [labs page](/labs/).
+
+## Test launcher
+
+<Preview>
+  <LabReactHookForm client:only="preact" />
+</Preview>
+
+<Code code={source} lang="tsx" meta="folded" />
+
+Launch the run with **Config image** empty to see React Hook Form's message in place of the hint. An image name that contains `missing` comes back refused by the example's stand-in server.
+
+## Field connection
+
+Wrap each field in `Controller`. Pass `field.value` to the field and send each change to `field.onChange`. Anta's fields report a change in three shapes, so the example has one helper for each.
+
+| Fields | Value | Change |
+| --- | --- | --- |
+| `Input`, `InputTime`, `Slider` | `value` | `onValueChange(event, { value })` |
+| `Select`, `InputDate`, `InputAutocomplete` | `value` | `onValueChange(value)` |
+| `Checkbox`, `Switch` | `checked` | `onStateChange(event, { next })` |
+| `RadioGroup` | `value` | `onStateChange(event, { next })` |
+
+To show an error, set `status="critical"` and pass the message as the `hint`.
+
+## What works
+
+- The nine field components show the form's default values, report each edit as it happens, and follow `setValue` and `reset`.
+- The submit handler receives a number from `Slider`, an array from a multiple `Select`, and booleans from `Checkbox` and `Switch`.
+- `useFieldArray` adds and removes rows. The remaining rows keep their text.
+- A rule can span two fields. With `deps`, the email is required only while the `Switch` is on.
+- `setError` puts the server's message on a field, and an edit to that field clears it.
+- `formState.isSubmitting` sets `loading` on the submit `Button`.
+
+## What gets in the way
+
+- **`register` does not fit Anta's fields.** `register` listens for `change` and reads `event.target`. Anta fires `change` when an edit is committed, so `Input`, `InputTime`, and `InputAutocomplete` update only when focus leaves the field. `Select` fires no `change` event. The `Slider`, `RadioGroup`, `Checkbox`, and `Switch` elements have no `name` property, so React Hook Form can't tell which field changed. `InputDate` hands over the typed text, not the ISO date. Use `Controller`.
+- **Focus does not move to the first invalid field.** React Hook Form moves focus through `ref`, and `Input` declares no `ref` prop. With an untyped `ref`, focus moved to the field on React 19 and stayed on the `Button` on Preact.
+- **A `critical` status can stop the submit.** It marks the field invalid for the browser, and Anta's submit `Button` then stops before the form's `submit` event. A message from `setError` stayed until the field was edited, and the submit handler did not run. Set `noValidate` on the `Form` so React Hook Form hears every submit.
+- **A reset `Button` does not reset the values.** It resets the native form, and controlled fields keep the values React Hook Form gives them. Call `reset()` from the form's `onReset`.
+
+## How this was checked
+
+Real keys and clicks ran 22 checks on this page in Chrome 158, Firefox 155, and WebKit 26.6. The page runs on Preact, like the rest of this site. The same form passed the same checks on React 19.3.0. The `register` results come from Chrome on React 19.3.0.

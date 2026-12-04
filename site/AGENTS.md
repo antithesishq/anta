@@ -103,6 +103,7 @@ The Playground regressions also use WebKit; install it with
 
 - `src/layouts/DocsLayout.astro` is the sidebar and main-content shell; it imports `@antadesign/anta/elements` in a client-side script.
 - `src/pages/` holds standalone `.astro` and MDX pages, endpoints, and the collection route `[...path].astro`.
+- `src/pages/labs/` holds lab pages that try Anta with other tools, such as form libraries. List each in `STANDALONE_PAGES` with `nav: false` and `export: false`, and set `noindex: true` in its frontmatter, so it is absent from navigation, the package docs, search, and the sitemap. A lab island that renders InputDate is `client:only`, so its page loads the shared element stylesheet: add the page to `browserOnly` in `tests/docs-build-production.mjs`.
 - `src/content/components/{name}/index.mdx` holds component docs and sibling demo sources. `src/content/packages/{package}/` holds each package’s documentation collection.
 - `src/content.config.mjs` defines collections. `lib/content/` owns their shared schema, normalized catalog, and standalone-page manifest.
 - `src/components/` holds Preact islands. Use `client:load` or `client:visible`; `Playground.tsx` is the shared interactive component-demo surface, mounted by the prebuilt `PlaygroundEmbed.astro` runtime so it is not a Vite island. Custom islands are for demos it cannot express.

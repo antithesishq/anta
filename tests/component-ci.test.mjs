@@ -264,6 +264,32 @@ test('Slider CI gate selects its source and test dependencies without unrelated 
   } finally {await rm(directory,{recursive:true})}
 })
 
+test('Form CI gate selects the components its fixture renders while skipping docs-only edits', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'anta-form-gate-'))
+  const git = args => execFileSync('git',args,{cwd:directory,encoding:'utf8'})
+  try {
+    git(['init','-b','fixture']);git(['config','user.name','Fixture']);git(['config','user.email','fixture@example.test'])
+    git(['commit','--allow-empty','-m','Baseline'])
+    const selection = workflow.jobs['select-components'].steps.find(step=>step.id==='component-tests').run
+    for (const [path,wanted] of [
+      ['src/components/Form.tsx',true],['src/elements/a-form.css',true],
+      ['src/components/Checkbox.tsx',true],['src/elements/a-checkbox.css',true],['src/elements/a-checkbox.ts',true],
+      ['src/components/InputDate.tsx',true],['src/elements/a-button.ts',true],
+      ['src/elements/a-switch.ts',true],['src/elements/a-slider.ts',true],['src/elements/a-radio-group.ts',true],['src/elements/a-calendar.ts',true],
+      ['tests/form-layout.mjs',true],['tests/form-restore.mjs',true],['tests/form.fixture.tsx',true],
+      ['docs/components/form.md',false],['site/src/content/components/form/index.mdx',false],
+    ]) {
+      const base = git(['rev-parse','HEAD']).trim()
+      await mkdir(join(directory,path,'..'),{recursive:true})
+      await writeFile(join(directory,path),'fixture')
+      git(['add',path]);git(['commit','-m',path])
+      const output = join(directory,'outputs');await writeFile(output,'')
+      execFileSync('bash',['-e','-c',selection],{cwd:directory,env:{...process.env,TEST_BASE_SHA:base,GITHUB_OUTPUT:output}})
+      assert.match(await readFile(output,'utf8'),new RegExp(`^form=${wanted}$`,'m'),path)
+    }
+  } finally {await rm(directory,{recursive:true})}
+})
+
 test('Selection CI gate covers Calendar, InputDate, RadioGroup, Tabs, and shared value inputs', async () => {
   const directory=await mkdtemp(join(tmpdir(),'anta-selection-gate-'))
   const git=args=>execFileSync('git',args,{cwd:directory,encoding:'utf8'})

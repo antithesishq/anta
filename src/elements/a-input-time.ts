@@ -1,6 +1,6 @@
 import { CLEAR_TRIGGER, CLEAR_CLICK_EVENT, CLEAR_INPUT_EVENT, ownsInputClearRequest, inputValueIsControlled } from '../input-events'
 import { inputTrailingActions } from './input-trailing-actions'
-import { HTMLElementBase, isModifiedNavigationKey } from '../anta_helpers'
+import { HTMLElementBase, isModifiedNavigationKey, ownFormState, restoredFormState } from '../anta_helpers'
 import { applyShadowAria, ariaAttributeProperty, type ShadowAriaAttribute } from './shadow-aria'
 import { MODALITY, trackFocusModality, type InputDocument } from './input-focus-modality'
 import './a-input-time.css'
@@ -110,7 +110,7 @@ const INPUT_TIME_TEMPLATE = typeof document === 'undefined' ? undefined : (() =>
 export class AInputTimeElement extends HTMLElementBase {
   static formAssociated = true
   static observedAttributes = [
-    'value', 'defaultvalue', 'locale', 'hour12', 'status', 'disabled', 'readonly', 'min', 'max', 'required',
+    'value', 'defaultvalue', 'locale', 'hour12', 'status', 'disabled', 'readonly', 'min', 'max', 'required', 'name',
     ...INPUT_TIME_ARIA,
   ]
 
@@ -255,6 +255,8 @@ export class AInputTimeElement extends HTMLElementBase {
       return
     }
     if (name === 'required') { this.#syncRequired(); this.#updateValidity(); return }
+    // `name` is in the saved state's mark, so a rename saves it again.
+    if (name === 'name') this.#internals?.setFormValue(this.value, ownFormState(this, this.value))
   }
 
   #consumeAria(name: ShadowAriaAttribute, value: string | null) {
@@ -709,7 +711,7 @@ export class AInputTimeElement extends HTMLElementBase {
   #commitEdit({ dispatch = true, preserve }: { dispatch?: boolean; preserve?: HTMLInputElement } = {}) {
     this.#render(preserve)
     this.#iso = this.value
-    this.#internals?.setFormValue(this.value)
+    this.#internals?.setFormValue(this.value, ownFormState(this, this.value))
     this.#updateFilled()
     this.#updateValidity()
     if (dispatch) this.#dispatch('input')
@@ -897,8 +899,10 @@ export class AInputTimeElement extends HTMLElementBase {
     this.#dispatch('change')
   }
   formDisabledCallback(disabled: boolean) { this.#formDisabled = disabled; this.#syncDisabled(); this.#syncFocus() }
-  formStateRestoreCallback(state: string) {
+  formStateRestoreCallback(saved: string, mode?: string) {
     if (inputValueIsControlled(this)) return
+    const state = restoredFormState(this, saved, mode)
+    if (state === undefined) return
     this.#seeded = true
     this.#applyValue(state ?? '')
     this.#commitEdit()

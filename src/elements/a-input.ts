@@ -1,7 +1,7 @@
 import { CLEAR_TRIGGER, CLEAR_CLICK_EVENT, CLEAR_INPUT_EVENT, INPUT_FORM_RESET_EVENT, ownsInputClearRequest, inputValueIsControlled, type InputFormValue } from '../input-events'
 import { inputTrailingActions } from './input-trailing-actions'
 import { MODALITY, trackFocusModality, type InputDocument } from './input-focus-modality'
-import { HTMLElementBase, SYNC_POPUP_ARIA, type PopupAriaRelations } from '../anta_helpers'
+import { HTMLElementBase, SYNC_POPUP_ARIA, type PopupAriaRelations, ownFormState, restoredFormState } from '../anta_helpers'
 import {
   applyShadowAria,
   ariaAttributeProperty,
@@ -542,9 +542,9 @@ export class AInputElement extends HTMLElementBase {
     if (Array.isArray(submitted)) {
       const entries = new this.view.FormData()
       if (this.name) for (const item of submitted) entries.append(this.name, String(item))
-      this.internals?.setFormValue(entries, value)
+      this.internals?.setFormValue(entries, ownFormState(this, value))
     } else {
-      this.internals?.setFormValue(submitted === null ? null : String(submitted), value)
+      this.internals?.setFormValue(submitted === null ? null : String(submitted), ownFormState(this, value))
     }
   }
 
@@ -764,8 +764,10 @@ export class AInputElement extends HTMLElementBase {
     this.dispatchEvent(new Event('change', { bubbles: true }))
   }
   formDisabledCallback(disabled: boolean) { this.formDisabled = disabled; this.syncDisabled() }
-  formStateRestoreCallback(state: string) {
+  formStateRestoreCallback(saved: string, mode?: string) {
     if (isButton(this.control) || inputValueIsControlled(this)) return
+    const state = restoredFormState(this, saved, mode)
+    if (state === undefined) return
     this.value = state ?? ''
     this.dispatchEvent(new Event('input', { bubbles: true }))
     this.dispatchEvent(new Event('change', { bubbles: true }))

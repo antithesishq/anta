@@ -1,4 +1,4 @@
-import { applyAccessibilityRelations, HTMLElementBase } from "../anta_helpers";
+import { applyAccessibilityRelations, HTMLElementBase, ownFormState, restoredFormState } from "../anta_helpers";
 import "./a-checkbox.css";
 
 type CheckboxState = "checked" | "unchecked" | "indeterminate";
@@ -31,7 +31,7 @@ const parseState = (v: string | null): CheckboxState =>
  */
 export class ACheckboxElement extends HTMLElementBase {
   static formAssociated = true;
-  static observedAttributes = ["state", "default-state", "value"];
+  static observedAttributes = ["state", "default-state", "value", "name"];
 
   private internals?: ElementInternals;
   private currentState: CheckboxState = "unchecked";
@@ -111,7 +111,7 @@ export class ACheckboxElement extends HTMLElementBase {
     // it before any interaction updates the display — silently, since a native
     // input's `checked` attribute reflection doesn't fire `change`. Once dirtied —
     // or once `state` is present — later changes are ignored. (`value` only
-    // re-syncs the form entry.)
+    // re-syncs the form entry, and `name` the saved state's mark.)
     if (name === "default-state" && !this.#isControlled && !this.dirty) this.seed();
     this.paint();
   }
@@ -189,7 +189,7 @@ export class ACheckboxElement extends HTMLElementBase {
     // Submit value/"on" when checked, nothing otherwise; 2nd arg is the bfcache state.
     i.setFormValue?.(
       this.currentState === "checked" ? (this.getAttribute("value") ?? "on") : null,
-      this.currentState,
+      ownFormState(this, this.currentState),
     );
   }
 
@@ -208,8 +208,10 @@ export class ACheckboxElement extends HTMLElementBase {
     this.paint();
   }
 
-  formStateRestoreCallback(state: string) {
+  formStateRestoreCallback(saved: string, mode?: string) {
     if (this.#isControlled) return;
+    const state = restoredFormState(this, saved, mode);
+    if (state === undefined) return;
     this.dirty = true;
     this.currentState = parseState(state);
     this.paint();

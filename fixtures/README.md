@@ -1,10 +1,10 @@
 # Interactive component fixtures
 
-The `/test/` harness renders `AppFixture`. Hegel starts with 6–12 distinct
+The `/test/` harness renders `AppFixture`. Hegel starts with 6–13 distinct
 components. When Bombadil dispatches `fixture:advance`, Hegel changes one prop,
 mounts a missing component, or unmounts one. Surviving components keep their
 keys and state. Prop updates have weight 3; mounts and unmounts have weight 1
-each, subject to the 6–12 limits.
+each, subject to the 6–13 limits.
 
 | Fixture | Props varied while mounted |
 | --- | --- |
@@ -15,6 +15,7 @@ each, subject to the 6–12 limits.
 | Select | disabled, clearable |
 | Dialog | persistent, closable |
 | Plot | zoomPan, height, points |
+| Form | fields, columns, labelWidth, width, submit Button disabled and loading |
 
 Checkbox, Switch, RadioGroup, Tabs, and Calendar also vary their initial state.
 Slider's min, max, and step are chosen on mount. Labels, sizes, orientations,
@@ -54,7 +55,8 @@ pnpm exec bombadil browser test --time-limit=1m \
 Add `--headless` to hide Chrome. For a focused run, use the same URL with
 `fixtures/calendar/locale.spec.ts` or `fixtures/form.spec.ts`. For Plot, add
 `&only=plot` to the URL and use `fixtures/plot/bombadil.spec.ts`. The Plot-only
-campaign also resizes the browser. Type-check with
+campaign also resizes the browser. For Form, add `&only=form` and use
+`fixtures/form/bombadil.spec.ts`. Type-check with
 `pnpm exec tsc -p fixtures/tsconfig.json`.
 
 For Plot heap checks, use a production preview and run the Plot-only campaign
@@ -69,3 +71,19 @@ submission is prevented. The form property checks Input, Checkbox, Switch,
 RadioGroup, Slider, Calendar, and InputDate; Select has no automatic form value.
 InputDate's visible field uses `data-fixture-submission-name` to associate its
 disabled state with its separate hidden ISO field.
+
+The Form fixture renders `Form` with one required Input, up to three more
+Inputs, a Slider, a Checkbox, and a row with a submit and a reset Button. It
+sits outside the shared form, because a form cannot contain another form. Hegel
+changes the number of Inputs, `columns`, `labelWidth`, the container width, and
+the submit Button's `disabled` and `loading`. Widths 351 and 352 sit on either
+side of the default width at which labels move above their fields. Its
+properties check five things:
+
+- A click, Enter, or Space on the submit Button submits a valid form once.
+- Nothing else submits it: not an invalid form, a disabled or loading Button,
+  or Enter in an Input.
+- The form's data has one entry per field, and a submit carries the same
+  names. An unchecked Checkbox sends no entry.
+- The reset Button returns every field to its default.
+- No field extends past the form's edges at any width or column count.

@@ -1,4 +1,4 @@
-import { HTMLElementBase, isModifiedNavigationKey } from '../anta_helpers'
+import { HTMLElementBase, isModifiedNavigationKey, ownFormState, restoredFormState } from '../anta_helpers'
 import { Temporal } from 'temporal-polyfill'
 import './a-calendar.css'
 
@@ -46,7 +46,7 @@ import './a-calendar.css'
  */
 export class ACalendarElement extends HTMLElementBase {
   static formAssociated = true
-  static observedAttributes = ['state', 'data-focus']
+  static observedAttributes = ['state', 'data-focus', 'name']
 
   private internals?: ElementInternals
   /** Latest applied selection, retained when controlled state is removed. */
@@ -86,7 +86,10 @@ export class ACalendarElement extends HTMLElementBase {
     }
     if (name === 'data-focus') {
       this.focusCell(value)
+      return
     }
+    // `name` is in the saved state's mark, so a rename saves it again.
+    if (name === 'name') this.applyFormValue(this.currentIso())
   }
 
   /** A present state input keeps selection controlled, including an empty date. */
@@ -100,7 +103,7 @@ export class ACalendarElement extends HTMLElementBase {
   }
 
   private applyFormValue(value: string | null) {
-    this.internals?.setFormValue(value || null)
+    this.internals?.setFormValue(value || null, value ? ownFormState(this, value) : null)
     try {
       if (value) this.internals?.states?.add('filled')
       else this.internals?.states?.delete('filled')
@@ -234,7 +237,9 @@ export class ACalendarElement extends HTMLElementBase {
     const prev = this.currentIso()
     this.emitState(def, prev, 'reset')
   }
-  formStateRestoreCallback(state: string) {
+  formStateRestoreCallback(saved: string, mode?: string) {
+    const state = restoredFormState(this, saved, mode)
+    if (state === undefined) return
     const prev = this.currentIso()
     this.emitState(state || null, prev, 'restore')
   }

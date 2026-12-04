@@ -1,0 +1,58 @@
+---
+layout: ../../layouts/DocsLayout.astro
+title: TanStack Form
+noindex: true
+---
+
+import { Code } from 'astro-expressive-code/components'
+import Preview from '../../components/Preview.astro'
+import LabTanStackForm from '../../components/LabTanStackForm'
+import source from '../../components/LabTanStackForm.tsx?raw'
+
+# TanStack Form
+
+This lab runs one form on [TanStack Form](https://tanstack.com/form/latest) 1.33.5. TanStack Form holds the values, validates them, manages the repeated rows, and handles the submit. `Form` lays out the fields. The other labs are listed on the [labs page](/labs/).
+
+## Test launcher
+
+<Preview>
+  <LabTanStackForm client:only="preact" />
+</Preview>
+
+<Code code={source} lang="tsx" meta="folded" />
+
+Launch the run with **Config image** empty to see TanStack Form's message in place of the hint. An image name that contains `missing` comes back refused by the example's stand-in server.
+
+## Field connection
+
+Render each field inside `form.Field`. Pass `field.state.value` to the field, send each change to `field.handleChange`, and send each blur to `field.handleBlur`. Anta's fields report a change in three shapes, so the example has one helper for each.
+
+| Fields | Value | Change |
+| --- | --- | --- |
+| `Input`, `InputTime`, `Slider` | `value` | `onValueChange(event, { value })` |
+| `Select`, `InputDate`, `InputAutocomplete` | `value` | `onValueChange(value)` |
+| `Checkbox`, `Switch` | `checked` | `onStateChange(event, { next })` |
+| `RadioGroup` | `value` | `onStateChange(event, { next })` |
+
+To show an error, set `status="critical"` and pass the field's first message as the `hint`. The example waits until `field.state.meta.isTouched` is true.
+
+TanStack Form has no shortcut that spreads props onto an input, so this wiring is the one its own documentation uses.
+
+## What works
+
+- The nine field components show the form's default values, report each edit as it happens, and follow `setFieldValue` and `reset`.
+- The submit handler receives a number from `Slider`, an array from a multiple `Select`, and booleans from `Checkbox` and `Switch`.
+- A field with `mode="array"` adds and removes rows with `pushValue` and `removeValue`. The remaining rows keep their text.
+- A rule can span two fields. With `onChangeListenTo`, the email is required only while the `Switch` is on.
+- `onSubmitAsync` returns the server's message for a field, and an edit to that field clears it.
+- `isSubmitting` from the form's store sets `loading` on the submit `Button`.
+
+## What gets in the way
+
+- **Focus does not move to the first invalid field.** After a launch that fails, focus stays on the `Button`.
+- **A `critical` status can stop the submit.** It marks the field invalid for the browser, and Anta's submit `Button` then stops before the form's `submit` event. The example sets `noValidate` on the `Form` so TanStack Form hears every submit.
+- **A reset `Button` does not reset the values.** It resets the native form, and controlled fields keep the values TanStack Form gives them. Call `form.reset()` from the form's `onReset`.
+
+## How this was checked
+
+Real keys and clicks ran 22 checks on this page in Chrome 158, Firefox 155, and WebKit 26.6. The page runs on Preact, like the rest of this site. The same form passed the same checks on React 19.3.0.

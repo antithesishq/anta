@@ -356,7 +356,7 @@ with `checkValidity()`, put its `validationMessage` in `hint`, and use
 will display the messages instead of the browser's popup.
 
 Try submitting an empty email, an invalid address, or an age outside the range.
-Use **Submit** to send the form. Input does not submit automatically on Enter.
+Use **Submit** to send the form. Input does not submit automatically on Enter. To submit with Ctrl+Enter or Cmd+Enter, see the pattern in [Form](./form.md#submit-hotkey).
 
 ## Layout
 

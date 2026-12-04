@@ -10,4 +10,9 @@ export const STANDALONE_PAGES = [
   { id: 'credits', path: '/credits/', source: 'src/pages/credits.mdx', nav: { group: 'design', order: 40, icon: 'heart-handshake' }, exportOrder: 80 },
   { id: 'changelog', path: '/changelog/', source: 'src/pages/changelog.astro', title: 'Changelog', nav: false, exportOrder: 90, exportContent: 'changelog' },
   { id: 'changelog/dev', path: '/changelog/dev/', source: 'src/pages/changelog/dev.astro', title: 'Changelog — dev releases', breadcrumbLabel: 'Changelog', nav: false, export: false },
+  // Lab pages stay out of navigation and exports. Their `noindex` frontmatter keeps them out of search.
+  { id: 'labs', path: '/labs/', source: 'src/pages/labs/index.mdx', nav: false, export: false },
+  { id: 'labs/react-hook-form', path: '/labs/react-hook-form/', source: 'src/pages/labs/react-hook-form.mdx', nav: false, export: false },
+  { id: 'labs/formik', path: '/labs/formik/', source: 'src/pages/labs/formik.mdx', nav: false, export: false },
+  { id: 'labs/tanstack-form', path: '/labs/tanstack-form/', source: 'src/pages/labs/tanstack-form.mdx', nav: false, export: false },
 ]

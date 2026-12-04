@@ -199,7 +199,7 @@ const team = [
     gap: 12px;
     border-bottom: 1px solid color-mix(in oklch, currentColor 25%, transparent);
     color: var(--text-3-brand);
-    font-size: var(--font-size-large);
+    font-size: clamp(var(--font-size-large), 1.55cqi, 22px);
     line-height: 1.5;
     text-decoration: none;
     transition: color 160ms ease-out, border-bottom-color 160ms ease-out;

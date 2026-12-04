@@ -1,0 +1,30 @@
+---
+layout: ../../layouts/DocsLayout.astro
+title: Labs
+noindex: true
+hideToc: true
+---
+
+# Labs
+
+Lab pages try Anta with other tools and record what works and what doesn't. They stay out of the navigation and the search index.
+
+## Form libraries
+
+Each lab builds the same test launcher with Anta's fields on one form library. The library holds the values, validates them, manages the repeated rows, and handles the submit.
+
+| | [React Hook Form](/labs/react-hook-form/) | [Formik](/labs/formik/) | [TanStack Form](/labs/tanstack-form/) |
+| --- | --- | --- | --- |
+| Version | 7.92.0 | 2.4.9 | 1.33.5 |
+| Value props on each field | Works for all nine field components | Works for all nine field components | Works for all nine field components |
+| The library's prop shortcut | `register` misses most fields | `getFieldProps` misses most fields | Has none |
+| Repeated rows | `useFieldArray` works | `FieldArray` works | `mode="array"` works |
+| A server's error on a field | `setError` works | `setFieldError` works | `onSubmitAsync` works |
+| Focus after a launch that fails | Stays on the `Button`. Needs a `ref` that `Input` doesn't declare. | Stays on the `Button` | Stays on the `Button` |
+| Reset `Button` | Needs `reset()` in `onReset` | Works with `handleReset` | Needs `form.reset()` in `onReset` |
+
+All three need the same three things from the application:
+
+- Pass each field's value and change handler yourself. Anta's fields report a change in three shapes, listed on each lab page.
+- Set `noValidate` on the `Form`. A `critical` status marks a field invalid for the browser, and Anta's submit `Button` then stops before the form's `submit` event.
+- Show the library's message with `status="critical"` and `hint`.

@@ -1,0 +1,60 @@
+---
+layout: ../../layouts/DocsLayout.astro
+title: Formik
+noindex: true
+---
+
+import { Code } from 'astro-expressive-code/components'
+import Preview from '../../components/Preview.astro'
+import LabFormik from '../../components/LabFormik'
+import source from '../../components/LabFormik.tsx?raw'
+
+# Formik
+
+This lab runs one form on [Formik](https://formik.org/) 2.4.9. Formik holds the values, validates them, manages the repeated rows, and handles the submit. `Form` lays out the fields. The other labs are listed on the [labs page](/labs/).
+
+## Test launcher
+
+<Preview>
+  <LabFormik client:only="preact" />
+</Preview>
+
+<Code code={source} lang="tsx" meta="folded" />
+
+Launch the run with **Config image** empty to see Formik's message in place of the hint. An image name that contains `missing` comes back refused by the example's stand-in server.
+
+## Field connection
+
+Pass each field its value from `formik.values`. Send each change to `setFieldValue` and each blur to `setFieldTouched`. Anta's fields report a change in three shapes, so the example has one helper for each.
+
+| Fields | Value | Change |
+| --- | --- | --- |
+| `Input`, `InputTime`, `Slider` | `value` | `onValueChange(event, { value })` |
+| `Select`, `InputDate`, `InputAutocomplete` | `value` | `onValueChange(value)` |
+| `Checkbox`, `Switch` | `checked` | `onStateChange(event, { next })` |
+| `RadioGroup` | `value` | `onStateChange(event, { next })` |
+
+To show an error, set `status="critical"` and pass the message as the `hint`. The example waits until the field is in `formik.touched`.
+
+Formik also exports a component named `Form`. Use Anta's `Form`, and pass it `formik.handleSubmit` and `formik.handleReset`.
+
+## What works
+
+- The nine field components show the form's initial values, report each edit as it happens, and follow `setFieldValue` and `resetForm`.
+- The submit handler receives a number from `Slider`, an array from a multiple `Select`, and booleans from `Checkbox` and `Switch`.
+- `FieldArray` adds and removes rows. The remaining rows keep their text.
+- One `validate` function covers a rule across two fields. The email is required only while the `Switch` is on.
+- `setFieldError` puts the server's message on a field, and an edit to that field clears it.
+- `formik.isSubmitting` sets `loading` on the submit `Button`.
+- A reset `Button` resets the values when `formik.handleReset` handles the form's `onReset`.
+
+## What gets in the way
+
+- **`getFieldProps` does not fit Anta's fields.** It passes `onChange` and reads `event.target`. Anta fires `change` when an edit is committed, so `Input`, `InputTime`, and `InputAutocomplete` update only when focus leaves the field. `Select` fires no `change` event. The `Slider` and `RadioGroup` elements have no `name` property, so Formik can't tell which field changed. `InputDate` hands over the typed text, not the ISO date.
+- **`getFieldProps` makes a `Checkbox` read-only.** With `type: 'checkbox'` it passes `checked` and `onChange`. A controlled `Checkbox` or `Switch` changes only through `onStateChange`, so a click did nothing.
+- **Focus does not move to the first invalid field.** After a launch that fails, focus stays on the `Button`.
+- **A `critical` status can stop the submit.** It marks the field invalid for the browser, and Anta's submit `Button` then stops before the form's `submit` event. A message from `setFieldError` stayed until the field was edited, and the submit handler did not run. Set `noValidate` on the `Form` so Formik hears every submit.
+
+## How this was checked
+
+Real keys and clicks ran 22 checks on this page in Chrome 158, Firefox 155, and WebKit 26.6. The page runs on Preact, like the rest of this site. The same form passed the same checks on React 19.3.0. The `getFieldProps` results come from Chrome on React 19.3.0 and on Preact.

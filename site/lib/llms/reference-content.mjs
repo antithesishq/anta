@@ -1,7 +1,6 @@
 import * as comparison from '../../src/components/comparison-data.ts'
 import { KINDS, TITLES, INTROS, TEXT_LINES, BACKGROUND_GUIDANCE, LINK_GUIDANCE, BORDER_GUIDANCE } from '../../src/components/color-reference.ts'
 import { SYSTEM_COLORS } from '../../src/components/system-colors.ts'
-import { SPECS, TONES, SEED, defaults, groupsOf } from '../../src/components/theming-lab-formulas.ts'
 import { ICON_SHAPES, ICON_SYNONYMS } from '../../../src/elements/a-icon.shapes.ts'
 
 const code = (value) => `\`${value}\``
@@ -99,26 +98,6 @@ function stickerCatalog({ stickers }) {
     ]))
 }
 
-function themingLab() {
-  return `## Theming lab reference
-
-The lab varies a tone seed and formula inputs in light and dark mode. These inputs describe the lab's calculations. For application styling, use tone props, global role tokens, CSS, and the parts documented on each component page.
-
-${table(['Tone', 'Seed property', 'Initial lab seed'], TONES.map(tone => [tone, code(`--anta-seed-${tone}`), code(SEED[tone])]))}
-
-${SPECS.map(spec => {
-    const values = [defaults(spec, false), defaults(spec, true), defaults(spec, false, 'neutral'), defaults(spec, true, 'neutral')]
-    return `### ${spec.title.replaceAll(' & ', ' and ')}
-
-${spec.blurb}
-
-${groupsOf(spec).map(group => `#### ${group.label}\n\n${group.note ? `${group.note}\n\n` : ''}${table(
-      ['Input', 'Toned light', 'Toned dark', 'Neutral light', 'Neutral dark', 'Range', 'Step', 'Meaning'],
-      group.vars.map(variable => [variable.label, ...values.map(value => value[variable.key]), `${variable.min}–${variable.max}`, variable.step, variable.tip ?? '']),
-    )}`).join('\n\n')}`
-  }).join('\n\n')}`
-}
-
 function htmlSpecimen({ specimen }) {
   const source = specimen.replace(/^---\n[\s\S]*?\n---\n/, '').replace(/<style>[\s\S]*?<\/style>/g, '').trim()
   return `This specimen shows the native tags styled by \`reset.css\`:\n\n\`\`\`html\n${source}\n\`\`\``
@@ -132,7 +111,8 @@ const renderers = {
   SystemColorTable: () => table(['System colors', 'Use'], SYSTEM_COLORS.map(row => [row.colors.map(code).join(', '), row.use])),
   IconDemo: iconCatalog,
   StickerDemo: stickerCatalog,
-  ThemingLab: themingLab,
+  // Interactive only: the page's prose describes it.
+  ThemeConfigurator: () => '',
   HtmlSpecimen: htmlSpecimen,
   AccessibilityMatrix: () => `The interactive matrix compares all five text levels with all five background levels for each tone in light and dark mode. It resolves the active CSS palette in the browser, composites transparent text over its background, and reports WCAG 2 contrast and APCA Lc.
 

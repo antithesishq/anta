@@ -7,7 +7,6 @@ import { renderDocumentation } from '../site/lib/llms/render-documentation.mjs'
 import { readPageCatalog } from '../site/lib/content/catalog.mjs'
 import { TEXT_LINES } from '../site/src/components/color-reference.ts'
 import { SYSTEM_COLORS } from '../site/src/components/system-colors.ts'
-import { SPECS } from '../site/src/components/theming-lab-formulas.ts'
 import { ICON_SHAPES } from '../src/elements/a-icon.shapes.ts'
 
 const read = (path) => readFile(new URL(path, import.meta.url), 'utf8')
@@ -112,12 +111,11 @@ test('catalogs include every icon and generated sticker export', async () => {
   }
 })
 
-test('theming inputs and normalization specimen have static references', async () => {
+test('theming describes the configurator and normalization has a static specimen', async () => {
+  // The configurator is interactive only: the page's prose describes it, and no lab tables remain.
   const theme = await renderPage('theming')
-  for (const spec of SPECS) {
-    assert.ok(theme.includes(`### ${spec.title.replaceAll(' & ', ' and ')}`))
-    for (const variable of spec.vars) assert.ok(theme.includes(`| ${variable.label} |`), `${spec.id}.${variable.key}`)
-  }
+  assert.match(theme, /## Theme configurator\n\nSet a brand color and a few controls/)
+  assert.doesNotMatch(theme, /Theming lab|<ThemeConfigurator/)
   const normalization = await renderPage('normalization')
   assert.match(normalization, /```html\n<div class="specimen">/)
   assert.match(normalization, /<h2>Heading two<\/h2>/)
@@ -143,7 +141,6 @@ test('packaged references contain the expanded content', async () => {
     ['accessibility', '| `Canvas`, `CanvasText` |'],
     ['components/icon', '| `chevron-down` |'],
     ['packages/stickers', '| `StickerVacation` |'],
-    ['theming', '## Theming lab reference'],
     ['normalization', '<h2>Heading two</h2>'],
   ]) assert.ok((await read(`../docs/${page}.md`)).includes(marker), page)
 })

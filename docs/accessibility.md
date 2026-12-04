@@ -1,6 +1,19 @@
 # Accessibility
 
-A few guidelines for designers and engineers using Anta.
+Anta targets WCAG 2.2 Level AA, the standard that accessibility laws and audits
+reference. Primary text and the labels on default component fills meet its
+contrast ratios in light and dark mode.
+
+The matrix below also reports APCA Lc, a perceptual contrast model proposed for
+WCAG 3. APCA is a draft, and a pair can satisfy it while failing WCAG 2.2 AA, so
+Anta uses the WCAG 2 result to set its defaults.
+
+These colors fall below AA by design or by configuration:
+
+- Neutral `text-4` on `bg-2`, named `text-4` tones, and `text-5`. See
+  [Low-priority text and contrast](#low-priority-text-and-contrast).
+- Fill labels and marks for a custom seed near the fill foreground threshold, or
+  after you raise `--anta-fill-fg-threshold`. See [Color seeds](./theming.md#color-seeds).
 
 ## Colors
 

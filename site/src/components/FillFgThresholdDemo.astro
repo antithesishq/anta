@@ -1,0 +1,10 @@
+---
+import Preview from './Preview.astro'
+import { FillFgThresholdPreview } from './FillFgThresholdPreview.tsx'
+// The limit note's reserved line is usually empty, so the bottom padding is
+// smaller.
+---
+
+<Preview padding="24px 24px 12px" minHeight={160}>
+  <FillFgThresholdPreview client:only="preact" />
+</Preview>

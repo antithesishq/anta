@@ -1,0 +1,34 @@
+.contrast {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.samples {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+}
+.sample {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--border-4);
+  border-radius: 8px;
+  min-width: 0;
+}
+/* The badge sits at the end of its text, centered on the last row. */
+.line {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+/* One row tall: its font size and line height come from the text beside it. */
+.badge {
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: 1lh;
+}

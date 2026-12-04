@@ -8,7 +8,7 @@
  * It also records the current Polaris CDN snapshot and its font resources.
  * Source-copy and independently versioned systems use the explicit component
  * boundaries documented on their cards.
- * Pass --anta-only with an optional local tarball to measure Anta by itself.
+ * Pass --anta-only with an optional local tarball, or --prime-only to measure PrimeReact.
  */
 import { build } from 'esbuild'
 import { execFile } from 'node:child_process'
@@ -21,12 +21,17 @@ import { promisify } from 'node:util'
 const run = promisify(execFile)
 const [mode, tarball] = process.argv.slice(2)
 const antaOnly = mode === '--anta-only'
+const packageScopes = new Map([
+  ['--anta-only', ['anta']],
+  ['--prime-only', ['primereact', 'prime-theme']],
+])
 
 const packages = [
   ['anta', '@antadesign/anta@0.3.40'],
   ['webawesome', '@awesome.me/webawesome@3.10.0'],
   ['mui', '@mui/material@9.2.0'],
   ['antd', 'antd@6.5.2'],
+  ['primereact', '@primereact/ui@11.2.4'],
   ['mantine', '@mantine/core@9.4.2'],
   ['carbon', '@carbon/react@1.112.0'],
   ['blueprint', '@blueprintjs/core@6.17.2'],
@@ -39,6 +44,7 @@ const packages = [
   ['emotion-styled', '@emotion/styled@11.14.0'],
   ['mantine-hooks', '@mantine/hooks@9.4.2'],
   ['stylex', '@stylexjs/stylex@0.19.0'],
+  ['prime-theme', '@primeuix/themes@3.1.1'],
 ]
 
 // The public Design System component packages, not Atlassian product packages.
@@ -225,6 +231,19 @@ async function webAwesomeEntry(installDir) {
     .join('\n')
 
   return `${modules}\nimport '@awesome.me/webawesome/dist/styles/webawesome.css';`
+}
+
+async function primeReactEntry(installDir) {
+  const packageDir = join(installDir, 'node_modules/@primereact/ui')
+  const entries = await readdir(packageDir, { withFileTypes: true })
+  const names = entries.filter(entry => entry.isDirectory()).map(entry => entry.name).sort()
+  const imports = names.map((name, index) => `import * as entry${index} from '@primereact/ui/${name}';`)
+  const namespaces = names.map((_, index) => `entry${index}`).join(', ')
+  return `
+    ${imports.join('\n')}
+    import Aura from '@primeuix/themes/aura';
+    globalThis.__comparison = [${namespaces}, Aura];
+  `
 }
 
 async function packageVersion(spec, installDir) {
@@ -450,10 +469,10 @@ async function polarisSnapshot() {
 
 async function measurePackages(installDir, targets) {
   const results = []
+  const buildEntries = { webawesome: webAwesomeEntry, primereact: primeReactEntry }
   for (const [id, spec] of targets) {
-    const contents = id === 'webawesome'
-      ? await webAwesomeEntry(installDir)
-      : entryFor(id)
+    const buildEntry = buildEntries[id]
+    const contents = buildEntry ? await buildEntry(installDir) : entryFor(id)
     const output = await build({
       stdin: { contents, resolveDir: installDir, sourcefile: `${id}.ts` },
       bundle: true,
@@ -511,9 +530,10 @@ async function measureSnapshots(installDir) {
   console.table([polaris])
 }
 
-const scopedPackages = antaOnly ? packages.filter(([id]) => id === 'anta') : packages
+const scope = packageScopes.get(mode)
+const scopedPackages = scope ? packages.filter(([id]) => scope.includes(id)) : packages
 const sources = scopedPackages.map(([, spec]) => antaOnly && tarball ? resolve(tarball) : spec)
-if (!antaOnly) sources.push(...atlaskitPackages, ...atlaskitSupportPackages, ...untitledSupportPackages, ...shadcnSupportPackages)
+if (!scope) sources.push(...atlaskitPackages, ...atlaskitSupportPackages, ...untitledSupportPackages, ...shadcnSupportPackages)
 const installDir = await mkdtemp(join(tmpdir(), 'anta-comparison-'))
 
 try {
@@ -523,7 +543,7 @@ try {
     'install', '--no-save', '--ignore-scripts', '--legacy-peer-deps', '--loglevel=error', ...sources,
   ], { cwd: installDir })
   await measurePackages(installDir, scopedPackages.filter(([id]) => !id.includes('-') && id !== 'stylex'))
-  if (!antaOnly) await measureSnapshots(installDir)
+  if (!scope) await measureSnapshots(installDir)
 } finally {
   await rm(installDir, { force: true, recursive: true })
 }

@@ -5,7 +5,7 @@ Anta is designed for a clean DOM. Prefer the props and attributes exposed by eac
 ## Documentation
 
 - [Overview](./overview.md)
-- [Comparison](./comparison.md)
+- [Comparison](https://anta.design/comparison/)
 - [Install and configure](./install-config.md)
 - [Normalization](./normalization.md)
 - [Colors](./colors.md)

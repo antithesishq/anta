@@ -99,6 +99,8 @@ test('comparison includes every system, coverage category, example, and measured
   assert.match(markdown, /\[Included \(Box, Capture\)\]\(\/box\/\)/)
   assert.match(markdown, /\| Table: Table \/ data grid \| \[Included\]\(\/table\/\) \|/)
   assert.match(markdown, /^### Shopify Polaris$/m)
+  assert.equal([...markdown.matchAll(/^### PrimeUI$/gm)].length, 1)
+  assert.match(markdown, /PrimeReact \d+\.\d+\.\d+, styled package/)
   assert.doesNotMatch(markdown, /\{AS_OF\}|<ComparisonMatrix|<CoverageMatrix|<SystemCards/)
 })
 
@@ -165,7 +167,6 @@ test('every standalone MDX page is cataloged and exported pages have packaged Ma
 
 test('packaged references contain the expanded content', async () => {
   for (const [page, marker] of [
-    ['comparison', SYSTEMS[0].bundleVersion],
     ['colors', '| Default light | Default dark |'],
     ['accessibility', '| `Canvas`, `CanvasText` |'],
     ['components/icon', '| `chevron-down` |'],
@@ -173,4 +174,9 @@ test('packaged references contain the expanded content', async () => {
     ['theming', '## Theming lab reference'],
     ['normalization', '<h2>Heading two</h2>'],
   ]) assert.ok((await read(`../docs/${page}.md`)).includes(marker), page)
+})
+
+test('the package docs index links to the comparison on the site', async () => {
+  assert.match(await read('../docs/index.md'), /\[Comparison\]\(https:\/\/anta\.design\/comparison\/\)/)
+  assert.match(await read('../docs/comparison.md'), /^### Shopify Polaris$/m)
 })

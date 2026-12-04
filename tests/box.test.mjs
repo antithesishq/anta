@@ -221,6 +221,60 @@ test('Mouse dragging stops on release even with no reduced motion preference', a
   assert.equal(await page.evaluate(() => box.scrollLeft), 60)
 })
 
+test('A drag without a click leaves the next control press usable', async t => {
+  const page = await pageFor(t, { 'drag-scroll': '' })
+  const dragged = await page.evaluate(() => {
+    const control = document.createElement('button')
+    control.textContent = 'Apply'
+    control.addEventListener('pointerdown', event => event.stopPropagation())
+    control.addEventListener('click', () => { control.textContent = 'Applied' })
+    box.firstElementChild.append(control)
+
+    const { x, y } = box.getBoundingClientRect()
+    const press = { bubbles: true, pointerId: 1, pointerType: 'mouse', button: 0, clientY: y + 12 }
+    box.dispatchEvent(new PointerEvent('pointerdown', { ...press, buttons: 1, clientX: x + 100 }))
+    box.dispatchEvent(new PointerEvent('pointermove', { ...press, buttons: 1, clientX: x + 120 }))
+    const dragged = box.matches(':state(drag-scrolling)')
+    window.dispatchEvent(new PointerEvent('pointerup', { ...press, buttons: 0, clientX: x + 120 }))
+    return dragged
+  })
+  assert.equal(dragged, true)
+  await page.getByRole('button', { name: 'Apply' }).click()
+  assert.equal(await page.getByRole('button').innerText(), 'Applied')
+})
+
+test('Edge hover coalesces motion and skips computed style reads in the middle', async t => {
+  const page = await pageFor(t, { 'drag-scroll': '', 'edge-scroll': '', fade: '' })
+  const result = await page.evaluate(async () => {
+    const { x, y, width } = box.getBoundingClientRect()
+    const readRect = box.getBoundingClientRect.bind(box)
+    const readStyle = window.getComputedStyle
+    let boundsReads = 0
+    let styleReads = 0
+    box.getBoundingClientRect = () => { boundsReads++; return readRect() }
+    window.getComputedStyle = (element, pseudo) => {
+      if (element === box) styleReads++
+      return readStyle(element, pseudo)
+    }
+    const move = clientX => box.dispatchEvent(new PointerEvent('pointermove', {
+      bubbles: true, pointerType: 'mouse', clientX, clientY: y + 20,
+    }))
+    try {
+      for (let offset = 30; offset <= 100; offset++) move(x + offset)
+      await frames(2)
+      const middle = [boundsReads, styleReads]
+      move(x + 3)
+      move(x + width - 3)
+      await frames(2)
+      return { middle, total: [boundsReads, styleReads], right: box.matches(':state(edge-scroll-right)') }
+    } finally {
+      window.getComputedStyle = readStyle
+      delete box.getBoundingClientRect
+    }
+  })
+  assert.deepEqual(result, { middle: [1, 0], total: [2, 1], right: true })
+})
+
 test('Only the faded horizontal edges scroll by half the visible width', async t => {
   const page = await pageFor(t, { 'drag-scroll': '', 'edge-scroll': '', fade: '' })
   await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -294,12 +348,14 @@ test('The narrow arrow strip takes precedence over controls it overlaps', async 
   for (let index = 0; index < 5; index++) {
     const controlY = y + 15 + index * 17
     await page.mouse.move(edgeX, controlY)
+    await page.waitForFunction(() => box.matches(':state(edge-scroll-right)'))
     assert.equal(await cursor(edgeX, controlY), 'e-resize')
     await page.mouse.click(edgeX, controlY)
     assert.equal(await page.evaluate(() => box.scrollLeft), 100)
     assert.equal(await page.evaluate(() => controlClicks.length), index)
     await page.evaluate(() => { box.scrollLeft = 0 })
     await page.mouse.move(controlX, controlY)
+    await page.waitForFunction(() => !box.matches(':state(edge-scroll-right)'))
     assert.equal(await cursor(controlX, controlY), index === 1 ? 'text' : 'pointer')
     await page.mouse.click(controlX, controlY)
     assert.equal(await page.evaluate(() => box.scrollLeft), 0)

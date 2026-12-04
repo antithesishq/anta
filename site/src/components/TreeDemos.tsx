@@ -82,7 +82,7 @@ export function ActionsDemo() {
   }))
   return (
     <Box display="grid" gap={12} style={{ width: '100%' }}>
-      <Tree aria-label="Project files" items={toItems(project)} defaultOpen={['src']} indicator={folderIcons} onItemMenu={(_event, { id }) => setMenuItem(id)} />
+      <Tree aria-label="Project files" className="tree-actions-near" items={toItems(project)} defaultOpen={['src']} indicator={folderIcons} onItemMenu={(_event, { id }) => setMenuItem(id)} />
       <Menu context>
         <MenuItem label="Rename" disabled={menuItem === null} onSelect={() => setLog(`Rename ${menuItem}`)} />
         <MenuItem label="Delete" tone="critical" disabled={menuItem === null} onSelect={() => setLog(`Delete ${menuItem}`)} />

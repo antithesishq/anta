@@ -76,6 +76,7 @@ const [menuItem, setMenuItem] = useState(null)
 
 <Tree
   aria-label="Project files"
+  className="tree-actions-near"
   items={items.map(item => ({
     ...item,
     actions: [{ icon: 'more', label: 'More actions', opensMenu: true }],
@@ -85,6 +86,15 @@ const [menuItem, setMenuItem] = useState(null)
 <Menu context>
   <MenuItem label="Rename" disabled={menuItem === null} onSelect={() => rename(menuItem)} />
 </Menu>
+```
+
+```css
+a-tree.tree-actions-near {
+  --tree-actions-align: start;
+}
+a-tree.tree-actions-near a-tree-actions {
+  padding-inline-start: 1em;
+}
 ```
 
 When the menu's items depend on the item, as Inspector's copy items do, set

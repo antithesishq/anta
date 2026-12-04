@@ -8,6 +8,8 @@ The value is a 24-hour `HH:mm` string, or `''` while the time is incomplete.
 Use `defaultValue` for an initial time, or pair `value` with `onValueChange`
 to control it. Add `name` to submit the value with a form.
 
+Set `form` to the form’s ID when the InputTime sits outside it.
+
 ## The field
 
 Focus a section and enter digits. The caret advances when the section is
@@ -99,6 +101,7 @@ const [keep, setKeep] = useState(false)
 | `defaultValue?` | string | — | Initial value for the uncontrolled case (24-hour `"HH:mm"`). |
 | `dimActions?` | boolean | — | Dim the trailing adornments at rest; they brighten on hover / focus. |
 | `disabled?` | boolean | — | Disable the field. |
+| `form?` | string | — | ID of the associated HTML form. Use this when the field sits outside it. |
 | `hint?` | ReactNode | — | Message below the field. `status` recolors it and prefixes a glyph. |
 | `hour12?` | boolean | — | Force the clock: `true` = 12-hour (AM/PM), `false` = 24-hour. Omit to follow the locale. |
 | `icon?` | false \| IconShape | clock | Leading icon at the start of the field — the clock affordance. Pass another shape to change it, or `false` to drop it. |

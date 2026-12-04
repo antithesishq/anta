@@ -65,6 +65,11 @@ const [value, setValue] = useState('React')
 <Button label="Reset text" onClick={() => setValue('')} />
 ```
 
+## Forms
+
+InputAutocomplete submits the text in the field under its `name`. Set `form`
+to the form’s ID when the field sits outside it.
+
 ## Filtering
 
 The built-in filter matches the value, label, and hint without case sensitivity,
@@ -141,6 +146,7 @@ consumed before it reaches the field. See the callback reference for ordering.
 | `defaultValue?` | string | — | Initial uncontrolled text and the value restored by a form reset. Resetting an unfocused field does not open suggestions or move focus. |
 | `disabled?` | boolean | — | Disable the field. |
 | `filter?` | boolean \| (option, query) => boolean | true | How suggestions match the text. `true` uses the built-in case-insensitive substring match on `value` / `label` / `hint`; a function `(option, query) => boolean` receives the original field text, including whitespace, once per option on each render, including when empty. Custom matching has no automatic highlighting. `false` shows `suggestions` unchanged for application-provided async or remote filtering, without automatic highlighting. Replacing results updates an open list but does not reopen a dismissed list. |
+| `form?` | string | — | ID of the associated HTML form. Use this when the field sits outside it. |
 | `hint?` | ReactNode | — | Hint under the field. |
 | `label?` | ReactNode | — | Field label. |
 | `leading?` | ReactNode | — | Leading adornment inside the field. |

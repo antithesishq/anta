@@ -2,10 +2,42 @@ import { useEffect, useState } from 'preact/hooks'
 import { SelectFaceted, Select, Input, Button, InputDate, Calendar, MenuItem, Tag } from '@antadesign/anta'
 import type { SelectFacet } from '@antadesign/anta'
 
+const TONE_FACETS: SelectFacet[] = [{
+  key: 'status',
+  label: 'Status',
+  kind: 'single',
+  options: [
+    { value: 'open', label: 'Open' },
+    { value: 'closed', label: 'Closed' },
+  ],
+}]
+
+export function SelectFacetedToneDemo() {
+  useElements()
+  return (
+    <>
+      <SelectFaceted
+        label="Brand count"
+        facets={TONE_FACETS}
+        defaultValue={{ status: 'open' }}
+        toneCount="brand"
+      />
+      <SelectFaceted
+        label="Info summary"
+        facets={TONE_FACETS}
+        defaultValue={{ status: 'open' }}
+        toneSummary="info"
+      />
+    </>
+  )
+}
+
 export function SelectFacetedStylingDemo() {
   useElements()
   return (
     <SelectFaceted
+      placement="top-end"
+      offset={8}
       className="roomy-text-filter"
       facets={[{ key: 'title', label: 'Title contains', kind: 'text' }]}
     />
@@ -356,6 +388,7 @@ const DURATION_FACETS: SelectFacet[] = [
           type="text"
           inputMode="decimal"
           size="small"
+          aria-label="Minimum duration in seconds"
           placeholder="seconds"
           style={{ width: '120px' }}
           value={(value as string | undefined) ?? ''}

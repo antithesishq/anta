@@ -322,23 +322,11 @@ test('Button updates when the first legend changes or another fieldset disables 
   assert.equal(await first.getAttribute('tabindex'), '4')
 })
 
-test('Button native renders a styled HTML submitter and preserves native form behavior', async t => {
+function buildReactFixture(contents) {
   const requirePlot = createRequire(new URL('../plot/package.json', import.meta.url))
-  const result = await build({
-    stdin: { contents: `
-      import { createElement as h } from 'react'
-      import { createRoot } from 'react-dom/client'
-      import { Button } from './src/components/Button'
-      createRoot(document.querySelector('#mount')).render(h('form', { id: 'native-form' },
-        h(Button, { native: true, id: 'action', label: 'Action' }),
-        h(Button, { native: true, loading: true, id: 'loading', label: 'Loading' }),
-        h('fieldset', { disabled: true },
-          h(Button, { native: true, type: 'submit', id: 'publish', label: 'Publish',
-            className: 'publish-action', size: 'small', selected: true,
-            name: 'intent', value: 'publish', formAction: '/publish' }),
-        ),
-      ))
-    `, resolveDir: resolve('.') },
+  return build({
+    stdin: { contents, resolveDir: resolve('.') },
+    outfile: 'button-react-fixture.js',
     bundle: true,
     write: false,
     format: 'iife',
@@ -351,13 +339,30 @@ test('Button native renders a styled HTML submitter and preserves native form be
       react: resolve('node_modules/react'),
     },
   })
+}
+
+test('Button native renders a styled HTML submitter and preserves native form behavior', async t => {
+  const result = await buildReactFixture(`
+    import { createElement as h } from 'react'
+    import { createRoot } from 'react-dom/client'
+    import { Button } from './src/components/Button'
+    createRoot(document.querySelector('#mount')).render(h('form', { id: 'native-form' },
+      h(Button, { native: true, id: 'action', label: 'Action' }),
+      h(Button, { native: true, loading: true, id: 'loading', label: 'Loading' }),
+      h('fieldset', { disabled: true },
+        h(Button, { native: true, type: 'submit', id: 'publish', label: 'Publish',
+          className: 'publish-action', size: 'small', selected: true,
+          name: 'intent', value: 'publish', formAction: '/publish' }),
+      ),
+    ))
+  `)
 
   const page = await browser.newPage()
   t.after(() => page.close())
   await page.setContent('<div id="mount"></div>')
   await page.addScriptTag({ content: script })
   await page.addStyleTag({ content: styles })
-  await page.addScriptTag({ content: result.outputFiles[0].text })
+  await page.addScriptTag({ content: result.outputFiles.find(file => file.path.endsWith('.js')).text })
   const submit = page.locator('button#publish[data-anta]')
   await submit.waitFor()
   assert.equal(await submit.getAttribute('native'), null)
@@ -382,4 +387,68 @@ test('Button native renders a styled HTML submitter and preserves native form be
   await page.locator('fieldset').evaluate(element => { element.disabled = false })
   await submit.press('Enter')
   assert.deepEqual(await page.evaluate(() => window.submissions), [['publish', ['intent', 'publish']]])
+})
+
+test('External Anta fields submit and reset through their associated form', async t => {
+  const result = await buildReactFixture(`
+    import { createElement as h, Fragment } from 'react'
+    import { createRoot } from 'react-dom/client'
+    import { Button, Calendar, Checkbox, InputAutocomplete, InputTime, RadioGroup, Slider, Switch } from './src/index'
+    import './src/elements/index'
+    const form = 'booking'
+    createRoot(document.querySelector('#mount')).render(h(Fragment, null,
+      h('form', { id: form }, h(Button, { type: 'submit', label: 'Save' })),
+      h(Calendar, { form, name: 'day', defaultValue: '2026-06-12' }),
+      h(Checkbox, { form, name: 'confirmed', label: 'Confirmed', defaultChecked: true }),
+      h(Switch, { form, name: 'alerts', label: 'Alerts', defaultChecked: true }),
+      h(RadioGroup, { form, name: 'delivery', defaultValue: 'daily',
+        options: [{ value: 'daily', label: 'Daily' }, { value: 'weekly', label: 'Weekly' }] }),
+      h(Slider, { form, name: 'range', defaultValue: [20, 70] }),
+      h(InputTime, { form, name: 'start', defaultValue: '09:30' }),
+      h(InputAutocomplete, { form, name: 'city', defaultValue: 'Boston', suggestions: [] }),
+    ))
+  `)
+
+  const page = await browser.newPage()
+  t.after(() => page.close())
+  await page.setContent('<div id="mount"></div>')
+  await page.addStyleTag({ content: result.outputFiles.find(file => file.path.endsWith('.css')).text })
+  await page.addScriptTag({ content: result.outputFiles.find(file => file.path.endsWith('.js')).text })
+
+  const form = page.locator('#booking')
+  const entries = () => form.evaluate(element => [...new FormData(element)])
+  const defaults = [
+    ['day', '2026-06-12'], ['confirmed', 'on'], ['alerts', 'on'], ['delivery', 'daily'],
+    ['range', '20'], ['range', '70'], ['start', '09:30'], ['city', 'Boston'],
+  ]
+  assert.deepEqual(await entries(), defaults)
+
+  await page.locator('a-calendar [data-date="2026-06-13"]').click()
+  await page.getByRole('checkbox', { name: 'Confirmed' }).click()
+  await page.getByRole('switch', { name: 'Alerts' }).click()
+  await page.getByRole('radio', { name: 'Weekly' }).click()
+  await page.getByRole('slider').first().press('ArrowRight')
+  await page.locator('a-input-time').evaluate(field => { field.value = '10:45' })
+  const city = page.getByRole('combobox')
+  await city.fill('Providence')
+  assert.deepEqual(await entries(), [
+    ['day', '2026-06-13'], ['delivery', 'weekly'], ['range', '21'], ['range', '70'],
+    ['start', '10:45'], ['city', 'Providence'],
+  ])
+
+  await form.evaluate(element => element.reset())
+  await page.waitForFunction(() => document.querySelector('a-input[name="city"]').value === 'Boston')
+  assert.deepEqual(await entries(), defaults)
+
+  const detailed = await form.evaluate(element => {
+    element.addEventListener('submit', event => event.preventDefault(), { once: true })
+    let values
+    element.addEventListener('submitdetailed', event => { values = event.detail.formData }, { once: true })
+    element.querySelector('a-button').click()
+    return values
+  })
+  assert.deepEqual(detailed, {
+    day: '2026-06-12', confirmed: 'on', alerts: 'on', delivery: 'daily',
+    range: ['20', '70'], start: '09:30', city: 'Boston',
+  })
 })

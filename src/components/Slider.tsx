@@ -51,6 +51,8 @@ export interface SliderProps extends BaseProps, DOMEventHandlers {
   step?: number
   /** Form field name. A range submits two values under this name. */
   name?: string
+  /** ID of the associated HTML form. Use this when the field sits outside it. */
+  form?: string
   /** Disables pointer and keyboard interaction. */
   disabled?: boolean
   /** Color of the filled rail. Pass a named tone or a literal CSS color for a

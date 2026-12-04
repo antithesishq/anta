@@ -36,6 +36,8 @@ export interface SwitchProps extends BaseProps {
   round?: boolean | number | string
   /** Form field name. A checked switch submits `value` under this name. */
   name?: string
+  /** ID of the associated HTML form. Use this when the field sits outside it. */
+  form?: string
   /** Value submitted while checked.
    * @defaultValue "on" */
   value?: string

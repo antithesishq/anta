@@ -139,6 +139,19 @@ test.fast('public option selection and SelectFaceted retain independent facet va
   assert.equal('selected' in option, false)
 })
 
+test.fast('SelectFaceted defaults its tags to neutral and tones them independently', () => {
+  const render = renderer(runtime.SelectFaceted, {
+    facets: [{ key: 'status', label: 'Status', kind: 'single', options: ['Open'] }],
+    defaultValue: { status: 'Open' },
+  })
+  const tags = tree => nodes(tree).filter(n => n.type === 'a-tag')
+  const tones = tree => Object.fromEntries(tags(tree).map(tag => [text(tag), tag.props.tone]))
+
+  assert.deepEqual(tones(render()), { 1: undefined, Open: undefined })
+  assert.deepEqual(tones(render({ toneCount: 'brand' })), { 1: 'brand', Open: undefined })
+  assert.deepEqual(tones(render({ toneSummary: 'info' })), { 1: 'brand', Open: 'info' })
+})
+
 test.fast('SelectFaceted retains a filter query after native event dispatch completes', () => {
   const render = renderer(runtime.SelectFaceted, {
     facets: [{key:'owner',label:'Owner',kind:'multiple',selectAll:false,filter:true,options:['Alpha','Beta']}],

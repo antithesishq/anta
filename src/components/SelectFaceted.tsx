@@ -16,7 +16,7 @@ import { Menu, type MenuProps } from './Menu'
 import { MenuItem } from './MenuItem'
 import { MenuGroup } from './MenuGroup'
 import { MenuSeparator } from './MenuSeparator'
-import { Tag } from './Tag'
+import { Tag, type TagProps } from './Tag'
 import { Input } from './Input'
 import { Tooltip } from './Tooltip'
 
@@ -219,6 +219,12 @@ export interface SelectFacetedProps extends Omit<BaseProps, 'children'> {
    * option's own `toneScope` wins.
    * @defaultValue 'all' */
   toneScope?: ToneScope
+  /** Tone of the active-filter count badge on the default trigger.
+   * @defaultValue neutral */
+  toneCount?: TagProps['tone']
+  /** Tone of the selected-value summary chips on facet rows.
+   * @defaultValue neutral */
+  toneSummary?: TagProps['tone']
   /** Adds a search field at the top of the root menu. It searches the options of
    *  every `single` and `multiple` facet in one list. For example, "alice" can
    *  appear under application-defined Assignee and Owner facets. `text` and
@@ -315,6 +321,8 @@ export const SelectFaceted = (props: SelectFacetedProps) => {
     disabled,
     tone,
     toneScope,
+    toneCount = 'neutral',
+    toneSummary = 'neutral',
     searchable,
     searchPlaceholder = 'Filter…',
     clearable = true,
@@ -669,7 +677,7 @@ export const SelectFaceted = (props: SelectFacetedProps) => {
           {...rest}
         >
           {activeCount > 0 && (
-            <Tag size="small" priority="primary" tone="brand">
+            <Tag size="small" priority="primary" tone={toneCount}>
               {String(activeCount)}
             </Tag>
           )}
@@ -722,7 +730,7 @@ export const SelectFaceted = (props: SelectFacetedProps) => {
                 {(() => {
                   const s = summaryOf(facet)
                   return s != null ? (
-                    <Tag size="small" tone="brand">
+                    <Tag size="small" tone={toneSummary}>
                       {/* Capped + ellipsized so a long summary can't stretch the menu. */}
                       <a-select-faceted-summary>{s}</a-select-faceted-summary>
                     </Tag>

@@ -35,31 +35,31 @@
     --button-loading-blur: 5px;
 
     /* Tone — every priority/state is derived in oklch from --_src (the tone's
-       seed, or a custom literal color). Neutral is the base: its seed is
-       near-grey, so the same formula greys out. Named tones point --_src at
+       seed, or a custom literal color). Neutral is the base: its chroma is
+       capped at the seed's, so a grey seed gives a grey button. Named tones point --_src at
        their seed and use the saturated formulas below; a custom `tone="<color>"`
        points --_src at the literal. */
     --_src: var(--anta-seed-neutral);
 
-    --button-bg-primary-rest: light-dark(oklch(from var(--_src) 0.5 0.02 h), oklch(from var(--_src) 0.4 0.015 h));
-    --button-bg-primary-hover: light-dark(oklch(from var(--_src) 0.45 0.02 h), oklch(from var(--_src) 0.44 0.015 h));
-    --button-bg-primary-active: light-dark(oklch(from var(--_src) 0.4 0.02 h), oklch(from var(--_src) 0.48 0.015 h));
+    --button-bg-primary-rest: light-dark(oklch(from var(--_src) 0.5 min(c, 0.02) h), oklch(from var(--_src) 0.4 min(c, 0.015) h));
+    --button-bg-primary-hover: light-dark(oklch(from var(--_src) 0.45 min(c, 0.02) h), oklch(from var(--_src) 0.44 min(c, 0.015) h));
+    --button-bg-primary-active: light-dark(oklch(from var(--_src) 0.4 min(c, 0.02) h), oklch(from var(--_src) 0.48 min(c, 0.015) h));
     --button-fg-primary-rest: var(--button-primary-fg);
 
-    --button-fg-secondary-rest: light-dark(oklch(from var(--_src) 0.46 0.008 h), oklch(from var(--_src) 0.86 0.015 h));
-    --button-fg-secondary-hover: light-dark(oklch(from var(--_src) 0.4 0.008 h), oklch(from var(--_src) 0.86 0.015 h));
+    --button-fg-secondary-rest: light-dark(oklch(from var(--_src) 0.46 min(c, 0.008) h), oklch(from var(--_src) 0.86 min(c, 0.015) h));
+    --button-fg-secondary-hover: light-dark(oklch(from var(--_src) 0.4 min(c, 0.008) h), oklch(from var(--_src) 0.86 min(c, 0.015) h));
 
     --button-fg-tertiary-rest: var(--button-fg-secondary-rest);
     --button-fg-tertiary-hover: var(--button-fg-secondary-hover);
-    --button-bg-tertiary-hover: light-dark(oklch(from var(--_src) 0.54 0.03 h / 0.1), oklch(from var(--_src) 0.44 0.01 h / 0.24));
-    --button-bg-tertiary-active: light-dark(oklch(from var(--_src) 0.54 0.03 h / 0.15), oklch(from var(--_src) 0.44 0.01 h / 0.34));
+    --button-bg-tertiary-hover: light-dark(oklch(from var(--_src) 0.54 min(c, 0.03) h / 0.1), oklch(from var(--_src) 0.44 min(c, 0.01) h / 0.24));
+    --button-bg-tertiary-active: light-dark(oklch(from var(--_src) 0.54 min(c, 0.03) h / 0.15), oklch(from var(--_src) 0.44 min(c, 0.01) h / 0.34));
 
-    --button-fg-quaternary-rest: light-dark(oklch(from var(--_src) 0.46 0.008 h / 0.85), oklch(from var(--_src) 0.86 0.015 h / 0.85));
-    --button-fg-quaternary-hover: light-dark(oklch(from var(--_src) 0.38 0.008 h), oklch(from var(--_src) 0.9 0.015 h));
+    --button-fg-quaternary-rest: light-dark(oklch(from var(--_src) 0.46 min(c, 0.008) h / 0.85), oklch(from var(--_src) 0.86 min(c, 0.015) h / 0.85));
+    --button-fg-quaternary-hover: light-dark(oklch(from var(--_src) 0.38 min(c, 0.008) h), oklch(from var(--_src) 0.9 min(c, 0.015) h));
 
-    --button-bg-secondary-rest: light-dark(oklch(from var(--_src) 0.54 0.03 h / 0.1), oklch(from var(--_src) 0.44 0.01 h / 0.24));
-    --button-bg-secondary-hover: light-dark(oklch(from var(--_src) 0.54 0.03 h / 0.15), oklch(from var(--_src) 0.44 0.01 h / 0.34));
-    --button-bg-secondary-active: light-dark(oklch(from var(--_src) 0.54 0.03 h / 0.2), oklch(from var(--_src) 0.44 0.01 h / 0.44));
+    --button-bg-secondary-rest: light-dark(oklch(from var(--_src) 0.54 min(c, 0.03) h / 0.1), oklch(from var(--_src) 0.44 min(c, 0.01) h / 0.24));
+    --button-bg-secondary-hover: light-dark(oklch(from var(--_src) 0.54 min(c, 0.03) h / 0.15), oklch(from var(--_src) 0.44 min(c, 0.01) h / 0.34));
+    --button-bg-secondary-active: light-dark(oklch(from var(--_src) 0.54 min(c, 0.03) h / 0.2), oklch(from var(--_src) 0.44 min(c, 0.01) h / 0.44));
 
     /* Labels add 2px of clipping clearance to the type scale. Their outer
        padding absorbs it and the optical bottom padding, keeping 24/28/32px
@@ -95,28 +95,34 @@
     }
   }
 
-  /* Colored tones — saturate the fill, foreground, and tint formulas. */
+  /* Colored tones — the primary fill takes the source's lightness and chroma,
+     kept off the page color, and its label turns dark on a light fill. Labels
+     and tints keep a pinned lightness and take the source's chroma up to a
+     cap. */
   a-button[tone]:not([tone=""], [tone="neutral"]),
   a[role="button"][data-anta][tone]:not([tone=""], [tone="neutral"]),
   button[data-anta][tone]:not([tone=""], [tone="neutral"]),
   input[data-anta]:is([type="reset"], [type="submit"])[tone]:not([tone=""], [tone="neutral"]) {
-    --button-bg-primary-rest: light-dark(oklch(from var(--_src) 0.51 0.17 h), oklch(from var(--_src) 0.4 0.16 h));
-    --button-bg-primary-hover: light-dark(oklch(from var(--_src) 0.46 0.17 h), oklch(from var(--_src) 0.44 0.16 h));
-    --button-bg-primary-active: light-dark(oklch(from var(--_src) 0.41 0.17 h), oklch(from var(--_src) 0.48 0.16 h));
-    --button-fg-secondary-rest: light-dark(oklch(from var(--_src) 0.46 0.17 h), oklch(from var(--_src) 0.86 0.13 h));
-    --button-fg-secondary-hover: light-dark(oklch(from var(--_src) 0.4 0.17 h), oklch(from var(--_src) 0.86 0.13 h));
+    --button-bg-primary-rest: light-dark(oklch(from var(--_src) min(l, 0.85) c h), oklch(from var(--_src) max(l, 0.38) c h));
+    --button-bg-primary-hover: light-dark(oklch(from var(--button-bg-primary-rest) calc(l - 0.05) c h), oklch(from var(--button-bg-primary-rest) calc(l + 0.04) c h));
+    --button-bg-primary-active: light-dark(oklch(from var(--button-bg-primary-rest) calc(l - 0.1) c h), oklch(from var(--button-bg-primary-rest) calc(l + 0.08) c h));
+    /* The label is white on a fill darker than `--anta-fill-fg-threshold` and
+       dark on a lighter one; see tokens.css. */
+    --button-fg-primary-rest: oklch(from var(--button-bg-primary-rest) calc(0.1 + 0.9 * clamp(0, (var(--anta-fill-fg-threshold) - l) * 1000, 1)) 0 h);
+    --button-fg-secondary-rest: light-dark(oklch(from var(--_src) 0.46 min(c, 0.17) h), oklch(from var(--_src) 0.86 min(c, 0.13) h));
+    --button-fg-secondary-hover: light-dark(oklch(from var(--_src) 0.4 min(c, 0.17) h), oklch(from var(--_src) 0.86 min(c, 0.13) h));
     --button-fg-tertiary-rest: var(--button-fg-secondary-rest);
     --button-fg-tertiary-hover: var(--button-fg-secondary-hover);
-    --button-bg-tertiary-hover: light-dark(oklch(from var(--_src) 0.54 0.17 h / 0.1), oklch(from var(--_src) 0.58 0.16 h / 0.215));
-    --button-bg-tertiary-active: light-dark(oklch(from var(--_src) 0.54 0.17 h / 0.15), oklch(from var(--_src) 0.58 0.16 h / 0.29));
-    --button-fg-quaternary-rest: light-dark(oklch(from var(--_src) 0.46 0.17 h / 0.85), oklch(from var(--_src) 0.86 0.13 h / 0.85));
-    --button-fg-quaternary-hover: light-dark(oklch(from var(--_src) 0.38 0.17 h), oklch(from var(--_src) 0.9 0.13 h));
-    --button-bg-secondary-rest: light-dark(oklch(from var(--_src) 0.54 0.17 h / 0.1), oklch(from var(--_src) 0.58 0.16 h / 0.215));
-    --button-bg-secondary-hover: light-dark(oklch(from var(--_src) 0.54 0.17 h / 0.15), oklch(from var(--_src) 0.58 0.16 h / 0.29));
-    --button-bg-secondary-active: light-dark(oklch(from var(--_src) 0.54 0.17 h / 0.2), oklch(from var(--_src) 0.58 0.16 h / 0.34));
+    --button-bg-tertiary-hover: light-dark(oklch(from var(--_src) 0.54 min(c, 0.17) h / 0.1), oklch(from var(--_src) 0.58 min(c, 0.16) h / 0.215));
+    --button-bg-tertiary-active: light-dark(oklch(from var(--_src) 0.54 min(c, 0.17) h / 0.15), oklch(from var(--_src) 0.58 min(c, 0.16) h / 0.29));
+    --button-fg-quaternary-rest: light-dark(oklch(from var(--_src) 0.46 min(c, 0.17) h / 0.85), oklch(from var(--_src) 0.86 min(c, 0.13) h / 0.85));
+    --button-fg-quaternary-hover: light-dark(oklch(from var(--_src) 0.38 min(c, 0.17) h), oklch(from var(--_src) 0.9 min(c, 0.13) h));
+    --button-bg-secondary-rest: light-dark(oklch(from var(--_src) 0.54 min(c, 0.17) h / 0.1), oklch(from var(--_src) 0.58 min(c, 0.16) h / 0.215));
+    --button-bg-secondary-hover: light-dark(oklch(from var(--_src) 0.54 min(c, 0.17) h / 0.15), oklch(from var(--_src) 0.58 min(c, 0.16) h / 0.29));
+    --button-bg-secondary-active: light-dark(oklch(from var(--_src) 0.54 min(c, 0.17) h / 0.2), oklch(from var(--_src) 0.58 min(c, 0.16) h / 0.34));
   }
 
-  /* Named tones point --_src at their seed; the constants above apply. */
+  /* Named tones point --_src at their seed; the formulas above apply. */
   a-button[tone="brand"],   a[role="button"][data-anta][tone="brand"],   button[data-anta][tone="brand"],   input[data-anta]:is([type="reset"], [type="submit"])[tone="brand"] { --_src: var(--anta-seed-brand); }
   a-button[tone="info"],    a[role="button"][data-anta][tone="info"],    button[data-anta][tone="info"],    input[data-anta]:is([type="reset"], [type="submit"])[tone="info"] { --_src: var(--anta-seed-info); }
   a-button[tone="success"], a[role="button"][data-anta][tone="success"], button[data-anta][tone="success"], input[data-anta]:is([type="reset"], [type="submit"])[tone="success"] { --_src: var(--anta-seed-success); }

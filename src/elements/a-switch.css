@@ -239,6 +239,15 @@
     line-height: var(--line-height-hint-medium);
   }
 
+  /* Colored tones — the checked track takes the source's lightness, kept off
+     the page color, and the thumb turns dark on a light track. Neutral keeps
+     the pinned base formulas. */
+  a-switch[tone]:not([tone=""], [tone="neutral"]) {
+    --switch-track-on: light-dark(oklch(from var(--switch-tone-source) min(l, 0.85) c h), oklch(from var(--switch-tone-source) max(l, 0.38) c h));
+    --switch-track-on-hover: light-dark(oklch(from var(--switch-track-on) calc(l - 0.05) c h), oklch(from var(--switch-track-on) calc(l + 0.04) c h));
+    --switch-track-on-active: light-dark(oklch(from var(--switch-track-on) calc(l - 0.1) c h), oklch(from var(--switch-track-on) calc(l + 0.08) c h));
+    --switch-thumb: oklch(from var(--switch-track-on) calc(0.1 + 0.9 * clamp(0, (var(--anta-fill-fg-threshold) - l) * 1000, 1)) 0 h);
+  }
   a-switch[tone="brand"] {
     --switch-tone-source: var(--anta-seed-brand);
     --switch-off-tone-source: var(--anta-seed-brand);

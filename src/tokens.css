@@ -17,8 +17,10 @@
    color: each token is `oklch(from var(--anta-seed-{tone}) L C h)`, taking the
    seed's hue and pinning lightness/chroma per role and theme. Override one seed
    (e.g. `--anta-seed-brand`) on any ancestor and its entire scale re-derives.
-   The neutral seed is near-grey, so neutral tokens stay grey with the same
-   formula. Light and dark share the seeds and differ only in the pinned L/C.
+   Light and dark share the seeds and differ only in the pinned L/C. The
+   pinned chroma is a cap, `min(c, C)`, so a muted seed gives a muted tone and
+   a grey seed gives a grey one. Filled controls take the seed's own
+   lightness; see the colored-tone rules in Button, Checkbox, Radio, Switch, and Tag.
    The hand-tuned literals that shipped before this are available as the opt-in
    `@antadesign/anta/theme-antune.css`. L/C constants mirror the theming lab. */
 
@@ -91,128 +93,139 @@
   --anta-seed-warning: #c37416;
   --anta-seed-critical: #c9302c;
 
+  /* The OKLCH lightness at which the label or mark on a colored fill changes:
+     white on a darker fill, dark on a lighter one. Button, Checkbox, Radio,
+     Switch, and Tag share it, and it is the same in light and dark mode because
+     it compares the label with the fill, not with the page. On a grey fill,
+     0.566 is where both labels reach the WCAG 2 AA ratio of 4.5:1, and every
+     default tone passes. It is approximate for other colors, because luminance
+     differs between hues at the same lightness: about 4% of fills fall below
+     4.5:1, the lowest at 3.8:1. Choosing the label by the fill's relative
+     luminance would reach AA on any seed. */
+  --anta-fill-fg-threshold: 0.566;
+
   /* Backgrounds — light. Numeric elevation scale: 1 = deepest / recessed,
      5 = most raised. No --bg-1-{tone}; bg-1 is neutral-only. */
   /* Backgrounds — light, neutral */
   --bg-1: oklch(from var(--anta-seed-neutral) 1 0 h);
-  --bg-2: oklch(from var(--anta-seed-neutral) 0.985 0.002 h);
-  --bg-3: oklch(from var(--anta-seed-neutral) 0.97 0.004 h);
-  --bg-4: oklch(from var(--anta-seed-neutral) 0.954 0.004 h);
-  --bg-5: oklch(from var(--anta-seed-neutral) 0.935 0.006 h);
+  --bg-2: oklch(from var(--anta-seed-neutral) 0.985 min(c, 0.002) h);
+  --bg-3: oklch(from var(--anta-seed-neutral) 0.97 min(c, 0.004) h);
+  --bg-4: oklch(from var(--anta-seed-neutral) 0.954 min(c, 0.004) h);
+  --bg-5: oklch(from var(--anta-seed-neutral) 0.935 min(c, 0.006) h);
 
   /* Backgrounds — light, brand */
-  --bg-2-brand: oklch(from var(--anta-seed-brand) 0.99 0.004 h);
-  --bg-3-brand: oklch(from var(--anta-seed-brand) 0.972 0.011 h);
-  --bg-4-brand: oklch(from var(--anta-seed-brand) 0.955 0.02 h);
-  --bg-5-brand: oklch(from var(--anta-seed-brand) 0.935 0.03 h);
+  --bg-2-brand: oklch(from var(--anta-seed-brand) 0.99 min(c, 0.004) h);
+  --bg-3-brand: oklch(from var(--anta-seed-brand) 0.972 min(c, 0.011) h);
+  --bg-4-brand: oklch(from var(--anta-seed-brand) 0.955 min(c, 0.02) h);
+  --bg-5-brand: oklch(from var(--anta-seed-brand) 0.935 min(c, 0.03) h);
 
   /* Backgrounds — light, info */
-  --bg-2-info: oklch(from var(--anta-seed-info) 0.99 0.004 h);
-  --bg-3-info: oklch(from var(--anta-seed-info) 0.972 0.011 h);
-  --bg-4-info: oklch(from var(--anta-seed-info) 0.955 0.02 h);
-  --bg-5-info: oklch(from var(--anta-seed-info) 0.935 0.03 h);
+  --bg-2-info: oklch(from var(--anta-seed-info) 0.99 min(c, 0.004) h);
+  --bg-3-info: oklch(from var(--anta-seed-info) 0.972 min(c, 0.011) h);
+  --bg-4-info: oklch(from var(--anta-seed-info) 0.955 min(c, 0.02) h);
+  --bg-5-info: oklch(from var(--anta-seed-info) 0.935 min(c, 0.03) h);
 
   /* Backgrounds — light, success */
-  --bg-2-success: oklch(from var(--anta-seed-success) 0.99 0.004 h);
-  --bg-3-success: oklch(from var(--anta-seed-success) 0.972 0.011 h);
-  --bg-4-success: oklch(from var(--anta-seed-success) 0.955 0.02 h);
-  --bg-5-success: oklch(from var(--anta-seed-success) 0.935 0.03 h);
+  --bg-2-success: oklch(from var(--anta-seed-success) 0.99 min(c, 0.004) h);
+  --bg-3-success: oklch(from var(--anta-seed-success) 0.972 min(c, 0.011) h);
+  --bg-4-success: oklch(from var(--anta-seed-success) 0.955 min(c, 0.02) h);
+  --bg-5-success: oklch(from var(--anta-seed-success) 0.935 min(c, 0.03) h);
 
   /* Backgrounds — light, warning */
-  --bg-2-warning: oklch(from var(--anta-seed-warning) 0.99 0.004 h);
-  --bg-3-warning: oklch(from var(--anta-seed-warning) 0.972 0.011 h);
-  --bg-4-warning: oklch(from var(--anta-seed-warning) 0.955 0.02 h);
-  --bg-5-warning: oklch(from var(--anta-seed-warning) 0.935 0.03 h);
+  --bg-2-warning: oklch(from var(--anta-seed-warning) 0.99 min(c, 0.004) h);
+  --bg-3-warning: oklch(from var(--anta-seed-warning) 0.972 min(c, 0.011) h);
+  --bg-4-warning: oklch(from var(--anta-seed-warning) 0.955 min(c, 0.02) h);
+  --bg-5-warning: oklch(from var(--anta-seed-warning) 0.935 min(c, 0.03) h);
 
   /* Backgrounds — light, critical */
-  --bg-2-critical: oklch(from var(--anta-seed-critical) 0.99 0.004 h);
-  --bg-3-critical: oklch(from var(--anta-seed-critical) 0.972 0.011 h);
-  --bg-4-critical: oklch(from var(--anta-seed-critical) 0.955 0.02 h);
-  --bg-5-critical: oklch(from var(--anta-seed-critical) 0.935 0.03 h);
+  --bg-2-critical: oklch(from var(--anta-seed-critical) 0.99 min(c, 0.004) h);
+  --bg-3-critical: oklch(from var(--anta-seed-critical) 0.972 min(c, 0.011) h);
+  --bg-4-critical: oklch(from var(--anta-seed-critical) 0.955 min(c, 0.02) h);
+  --bg-5-critical: oklch(from var(--anta-seed-critical) 0.935 min(c, 0.03) h);
 
   /* Text — light, neutral */
-  --text-1: oklch(from var(--anta-seed-neutral) 0.1 0.01 h);
-  --text-2: oklch(from var(--anta-seed-neutral) 0.3 0.015 h);
+  --text-1: oklch(from var(--anta-seed-neutral) 0.1 min(c, 0.01) h);
+  --text-2: oklch(from var(--anta-seed-neutral) 0.3 min(c, 0.015) h);
   --text-3: color-mix(in oklch, var(--text-2) 82%, transparent);
   --text-4: color-mix(in oklch, var(--text-2) 66%, transparent);
   --text-5: color-mix(in oklch, var(--text-2) 40%, transparent);
 
   /* Text — light, brand */
-  --text-1-brand: oklch(from var(--anta-seed-brand) 0.38 0.11 h);
-  --text-2-brand: oklch(from var(--anta-seed-brand) 0.43 0.15 h);
+  --text-1-brand: oklch(from var(--anta-seed-brand) 0.38 min(c, 0.11) h);
+  --text-2-brand: oklch(from var(--anta-seed-brand) 0.43 min(c, 0.15) h);
   --text-3-brand: color-mix(in oklch, var(--text-2-brand) 82%, transparent);
   --text-4-brand: color-mix(in oklch, var(--text-2-brand) 66%, transparent);
   --text-5-brand: color-mix(in oklch, var(--text-2-brand) 40%, transparent);
 
   /* Text — light, info */
-  --text-1-info: oklch(from var(--anta-seed-info) 0.38 0.11 h);
-  --text-2-info: oklch(from var(--anta-seed-info) 0.43 0.15 h);
+  --text-1-info: oklch(from var(--anta-seed-info) 0.38 min(c, 0.11) h);
+  --text-2-info: oklch(from var(--anta-seed-info) 0.43 min(c, 0.15) h);
   --text-3-info: color-mix(in oklch, var(--text-2-info) 82%, transparent);
   --text-4-info: color-mix(in oklch, var(--text-2-info) 66%, transparent);
   --text-5-info: color-mix(in oklch, var(--text-2-info) 40%, transparent);
 
   /* Text — light, success */
-  --text-1-success: oklch(from var(--anta-seed-success) 0.38 0.11 h);
-  --text-2-success: oklch(from var(--anta-seed-success) 0.43 0.15 h);
+  --text-1-success: oklch(from var(--anta-seed-success) 0.38 min(c, 0.11) h);
+  --text-2-success: oklch(from var(--anta-seed-success) 0.43 min(c, 0.15) h);
   --text-3-success: color-mix(in oklch, var(--text-2-success) 82%, transparent);
   --text-4-success: color-mix(in oklch, var(--text-2-success) 66%, transparent);
   --text-5-success: color-mix(in oklch, var(--text-2-success) 40%, transparent);
 
   /* Text — light, warning */
-  --text-1-warning: oklch(from var(--anta-seed-warning) 0.38 0.11 h);
-  --text-2-warning: oklch(from var(--anta-seed-warning) 0.43 0.15 h);
+  --text-1-warning: oklch(from var(--anta-seed-warning) 0.38 min(c, 0.11) h);
+  --text-2-warning: oklch(from var(--anta-seed-warning) 0.43 min(c, 0.15) h);
   --text-3-warning: color-mix(in oklch, var(--text-2-warning) 82%, transparent);
   --text-4-warning: color-mix(in oklch, var(--text-2-warning) 66%, transparent);
   --text-5-warning: color-mix(in oklch, var(--text-2-warning) 40%, transparent);
 
   /* Text — light, critical */
-  --text-1-critical: oklch(from var(--anta-seed-critical) 0.38 0.11 h);
-  --text-2-critical: oklch(from var(--anta-seed-critical) 0.43 0.15 h);
+  --text-1-critical: oklch(from var(--anta-seed-critical) 0.38 min(c, 0.11) h);
+  --text-2-critical: oklch(from var(--anta-seed-critical) 0.43 min(c, 0.15) h);
   --text-3-critical: color-mix(in oklch, var(--text-2-critical) 82%, transparent);
   --text-4-critical: color-mix(in oklch, var(--text-2-critical) 66%, transparent);
   --text-5-critical: color-mix(in oklch, var(--text-2-critical) 40%, transparent);
 
   /* Borders — light, neutral */
-  --border-1: oklch(from var(--anta-seed-neutral) 0.67 0.008 h);
-  --border-2: oklch(from var(--anta-seed-neutral) 0.8 0.008 h);
-  --border-3: oklch(from var(--anta-seed-neutral) 0.86 0.008 h);
-  --border-4: oklch(from var(--anta-seed-neutral) 0.9 0.008 h);
-  --border-5: oklch(from var(--anta-seed-neutral) 0.935 0.008 h);
+  --border-1: oklch(from var(--anta-seed-neutral) 0.67 min(c, 0.008) h);
+  --border-2: oklch(from var(--anta-seed-neutral) 0.8 min(c, 0.008) h);
+  --border-3: oklch(from var(--anta-seed-neutral) 0.86 min(c, 0.008) h);
+  --border-4: oklch(from var(--anta-seed-neutral) 0.9 min(c, 0.008) h);
+  --border-5: oklch(from var(--anta-seed-neutral) 0.935 min(c, 0.008) h);
 
   /* Borders — light, brand */
-  --border-1-brand: oklch(from var(--anta-seed-brand) 0.67 0.13 h);
-  --border-2-brand: oklch(from var(--anta-seed-brand) 0.8 0.09 h);
-  --border-3-brand: oklch(from var(--anta-seed-brand) 0.86 0.055 h);
-  --border-4-brand: oklch(from var(--anta-seed-brand) 0.9 0.04 h);
-  --border-5-brand: oklch(from var(--anta-seed-brand) 0.935 0.028 h);
+  --border-1-brand: oklch(from var(--anta-seed-brand) 0.67 min(c, 0.13) h);
+  --border-2-brand: oklch(from var(--anta-seed-brand) 0.8 min(c, 0.09) h);
+  --border-3-brand: oklch(from var(--anta-seed-brand) 0.86 min(c, 0.055) h);
+  --border-4-brand: oklch(from var(--anta-seed-brand) 0.9 min(c, 0.04) h);
+  --border-5-brand: oklch(from var(--anta-seed-brand) 0.935 min(c, 0.028) h);
 
   /* Borders — light, info */
-  --border-1-info: oklch(from var(--anta-seed-info) 0.67 0.13 h);
-  --border-2-info: oklch(from var(--anta-seed-info) 0.8 0.09 h);
-  --border-3-info: oklch(from var(--anta-seed-info) 0.86 0.055 h);
-  --border-4-info: oklch(from var(--anta-seed-info) 0.9 0.04 h);
-  --border-5-info: oklch(from var(--anta-seed-info) 0.935 0.028 h);
+  --border-1-info: oklch(from var(--anta-seed-info) 0.67 min(c, 0.13) h);
+  --border-2-info: oklch(from var(--anta-seed-info) 0.8 min(c, 0.09) h);
+  --border-3-info: oklch(from var(--anta-seed-info) 0.86 min(c, 0.055) h);
+  --border-4-info: oklch(from var(--anta-seed-info) 0.9 min(c, 0.04) h);
+  --border-5-info: oklch(from var(--anta-seed-info) 0.935 min(c, 0.028) h);
 
   /* Borders — light, success */
-  --border-1-success: oklch(from var(--anta-seed-success) 0.67 0.13 h);
-  --border-2-success: oklch(from var(--anta-seed-success) 0.8 0.09 h);
-  --border-3-success: oklch(from var(--anta-seed-success) 0.86 0.055 h);
-  --border-4-success: oklch(from var(--anta-seed-success) 0.9 0.04 h);
-  --border-5-success: oklch(from var(--anta-seed-success) 0.935 0.028 h);
+  --border-1-success: oklch(from var(--anta-seed-success) 0.67 min(c, 0.13) h);
+  --border-2-success: oklch(from var(--anta-seed-success) 0.8 min(c, 0.09) h);
+  --border-3-success: oklch(from var(--anta-seed-success) 0.86 min(c, 0.055) h);
+  --border-4-success: oklch(from var(--anta-seed-success) 0.9 min(c, 0.04) h);
+  --border-5-success: oklch(from var(--anta-seed-success) 0.935 min(c, 0.028) h);
 
   /* Borders — light, warning */
-  --border-1-warning: oklch(from var(--anta-seed-warning) 0.67 0.13 h);
-  --border-2-warning: oklch(from var(--anta-seed-warning) 0.8 0.09 h);
-  --border-3-warning: oklch(from var(--anta-seed-warning) 0.86 0.055 h);
-  --border-4-warning: oklch(from var(--anta-seed-warning) 0.9 0.04 h);
-  --border-5-warning: oklch(from var(--anta-seed-warning) 0.935 0.028 h);
+  --border-1-warning: oklch(from var(--anta-seed-warning) 0.67 min(c, 0.13) h);
+  --border-2-warning: oklch(from var(--anta-seed-warning) 0.8 min(c, 0.09) h);
+  --border-3-warning: oklch(from var(--anta-seed-warning) 0.86 min(c, 0.055) h);
+  --border-4-warning: oklch(from var(--anta-seed-warning) 0.9 min(c, 0.04) h);
+  --border-5-warning: oklch(from var(--anta-seed-warning) 0.935 min(c, 0.028) h);
 
   /* Borders — light, critical */
-  --border-1-critical: oklch(from var(--anta-seed-critical) 0.67 0.13 h);
-  --border-2-critical: oklch(from var(--anta-seed-critical) 0.8 0.09 h);
-  --border-3-critical: oklch(from var(--anta-seed-critical) 0.86 0.055 h);
-  --border-4-critical: oklch(from var(--anta-seed-critical) 0.9 0.04 h);
-  --border-5-critical: oklch(from var(--anta-seed-critical) 0.935 0.028 h);
+  --border-1-critical: oklch(from var(--anta-seed-critical) 0.67 min(c, 0.13) h);
+  --border-2-critical: oklch(from var(--anta-seed-critical) 0.8 min(c, 0.09) h);
+  --border-3-critical: oklch(from var(--anta-seed-critical) 0.86 min(c, 0.055) h);
+  --border-4-critical: oklch(from var(--anta-seed-critical) 0.9 min(c, 0.04) h);
+  --border-5-critical: oklch(from var(--anta-seed-critical) 0.935 min(c, 0.028) h);
 
   /* Prose link colors — used by <a-text> for priorities 1 & 2 and by
      consumers wiring their own prose contexts. */
@@ -232,124 +245,124 @@
 
   /* Backgrounds — dark, neutral */
   --bg-1: oklch(from var(--anta-seed-neutral) 0 0 h);
-  --bg-2: oklch(from var(--anta-seed-neutral) 0.16 0.002 h);
-  --bg-3: oklch(from var(--anta-seed-neutral) 0.177 0.005 h);
-  --bg-4: oklch(from var(--anta-seed-neutral) 0.191 0.006 h);
-  --bg-5: oklch(from var(--anta-seed-neutral) 0.2 0.009 h);
+  --bg-2: oklch(from var(--anta-seed-neutral) 0.16 min(c, 0.002) h);
+  --bg-3: oklch(from var(--anta-seed-neutral) 0.177 min(c, 0.005) h);
+  --bg-4: oklch(from var(--anta-seed-neutral) 0.191 min(c, 0.006) h);
+  --bg-5: oklch(from var(--anta-seed-neutral) 0.2 min(c, 0.009) h);
 
   /* Backgrounds — dark, brand */
-  --bg-2-brand: oklch(from var(--anta-seed-brand) 0.13 0.02 h);
-  --bg-3-brand: oklch(from var(--anta-seed-brand) 0.17 0.035 h);
-  --bg-4-brand: oklch(from var(--anta-seed-brand) 0.185 0.05 h);
-  --bg-5-brand: oklch(from var(--anta-seed-brand) 0.205 0.055 h);
+  --bg-2-brand: oklch(from var(--anta-seed-brand) 0.13 min(c, 0.02) h);
+  --bg-3-brand: oklch(from var(--anta-seed-brand) 0.17 min(c, 0.035) h);
+  --bg-4-brand: oklch(from var(--anta-seed-brand) 0.185 min(c, 0.05) h);
+  --bg-5-brand: oklch(from var(--anta-seed-brand) 0.205 min(c, 0.055) h);
 
   /* Backgrounds — dark, info */
-  --bg-2-info: oklch(from var(--anta-seed-info) 0.13 0.02 h);
-  --bg-3-info: oklch(from var(--anta-seed-info) 0.17 0.035 h);
-  --bg-4-info: oklch(from var(--anta-seed-info) 0.185 0.05 h);
-  --bg-5-info: oklch(from var(--anta-seed-info) 0.205 0.055 h);
+  --bg-2-info: oklch(from var(--anta-seed-info) 0.13 min(c, 0.02) h);
+  --bg-3-info: oklch(from var(--anta-seed-info) 0.17 min(c, 0.035) h);
+  --bg-4-info: oklch(from var(--anta-seed-info) 0.185 min(c, 0.05) h);
+  --bg-5-info: oklch(from var(--anta-seed-info) 0.205 min(c, 0.055) h);
 
   /* Backgrounds — dark, success */
-  --bg-2-success: oklch(from var(--anta-seed-success) 0.13 0.02 h);
-  --bg-3-success: oklch(from var(--anta-seed-success) 0.17 0.035 h);
-  --bg-4-success: oklch(from var(--anta-seed-success) 0.185 0.05 h);
-  --bg-5-success: oklch(from var(--anta-seed-success) 0.205 0.055 h);
+  --bg-2-success: oklch(from var(--anta-seed-success) 0.13 min(c, 0.02) h);
+  --bg-3-success: oklch(from var(--anta-seed-success) 0.17 min(c, 0.035) h);
+  --bg-4-success: oklch(from var(--anta-seed-success) 0.185 min(c, 0.05) h);
+  --bg-5-success: oklch(from var(--anta-seed-success) 0.205 min(c, 0.055) h);
 
   /* Backgrounds — dark, warning */
-  --bg-2-warning: oklch(from var(--anta-seed-warning) 0.13 0.02 h);
-  --bg-3-warning: oklch(from var(--anta-seed-warning) 0.17 0.035 h);
-  --bg-4-warning: oklch(from var(--anta-seed-warning) 0.185 0.05 h);
-  --bg-5-warning: oklch(from var(--anta-seed-warning) 0.205 0.055 h);
+  --bg-2-warning: oklch(from var(--anta-seed-warning) 0.13 min(c, 0.02) h);
+  --bg-3-warning: oklch(from var(--anta-seed-warning) 0.17 min(c, 0.035) h);
+  --bg-4-warning: oklch(from var(--anta-seed-warning) 0.185 min(c, 0.05) h);
+  --bg-5-warning: oklch(from var(--anta-seed-warning) 0.205 min(c, 0.055) h);
 
   /* Backgrounds — dark, critical */
-  --bg-2-critical: oklch(from var(--anta-seed-critical) 0.13 0.02 h);
-  --bg-3-critical: oklch(from var(--anta-seed-critical) 0.17 0.035 h);
-  --bg-4-critical: oklch(from var(--anta-seed-critical) 0.185 0.05 h);
-  --bg-5-critical: oklch(from var(--anta-seed-critical) 0.205 0.055 h);
+  --bg-2-critical: oklch(from var(--anta-seed-critical) 0.13 min(c, 0.02) h);
+  --bg-3-critical: oklch(from var(--anta-seed-critical) 0.17 min(c, 0.035) h);
+  --bg-4-critical: oklch(from var(--anta-seed-critical) 0.185 min(c, 0.05) h);
+  --bg-5-critical: oklch(from var(--anta-seed-critical) 0.205 min(c, 0.055) h);
 
   /* Text — dark, neutral */
-  --text-1: oklch(from var(--anta-seed-neutral) 0.94 0.008 h);
-  --text-2: oklch(from var(--anta-seed-neutral) 0.8 0.015 h);
+  --text-1: oklch(from var(--anta-seed-neutral) 0.94 min(c, 0.008) h);
+  --text-2: oklch(from var(--anta-seed-neutral) 0.8 min(c, 0.015) h);
   --text-3: color-mix(in oklch, var(--text-2) 80%, transparent);
   --text-4: color-mix(in oklch, var(--text-2) 62%, transparent);
   --text-5: color-mix(in oklch, var(--text-2) 40%, transparent);
 
   /* Text — dark, brand */
-  --text-1-brand: oklch(from var(--anta-seed-brand) 0.85 0.1 h);
-  --text-2-brand: oklch(from var(--anta-seed-brand) 0.77 0.11 h);
+  --text-1-brand: oklch(from var(--anta-seed-brand) 0.85 min(c, 0.1) h);
+  --text-2-brand: oklch(from var(--anta-seed-brand) 0.77 min(c, 0.11) h);
   --text-3-brand: color-mix(in oklch, var(--text-2-brand) 80%, transparent);
   --text-4-brand: color-mix(in oklch, var(--text-2-brand) 62%, transparent);
   --text-5-brand: color-mix(in oklch, var(--text-2-brand) 40%, transparent);
 
   /* Text — dark, info */
-  --text-1-info: oklch(from var(--anta-seed-info) 0.85 0.1 h);
-  --text-2-info: oklch(from var(--anta-seed-info) 0.77 0.11 h);
+  --text-1-info: oklch(from var(--anta-seed-info) 0.85 min(c, 0.1) h);
+  --text-2-info: oklch(from var(--anta-seed-info) 0.77 min(c, 0.11) h);
   --text-3-info: color-mix(in oklch, var(--text-2-info) 80%, transparent);
   --text-4-info: color-mix(in oklch, var(--text-2-info) 62%, transparent);
   --text-5-info: color-mix(in oklch, var(--text-2-info) 40%, transparent);
 
   /* Text — dark, success */
-  --text-1-success: oklch(from var(--anta-seed-success) 0.85 0.1 h);
-  --text-2-success: oklch(from var(--anta-seed-success) 0.77 0.11 h);
+  --text-1-success: oklch(from var(--anta-seed-success) 0.85 min(c, 0.1) h);
+  --text-2-success: oklch(from var(--anta-seed-success) 0.77 min(c, 0.11) h);
   --text-3-success: color-mix(in oklch, var(--text-2-success) 80%, transparent);
   --text-4-success: color-mix(in oklch, var(--text-2-success) 62%, transparent);
   --text-5-success: color-mix(in oklch, var(--text-2-success) 40%, transparent);
 
   /* Text — dark, warning */
-  --text-1-warning: oklch(from var(--anta-seed-warning) 0.85 0.1 h);
-  --text-2-warning: oklch(from var(--anta-seed-warning) 0.77 0.11 h);
+  --text-1-warning: oklch(from var(--anta-seed-warning) 0.85 min(c, 0.1) h);
+  --text-2-warning: oklch(from var(--anta-seed-warning) 0.77 min(c, 0.11) h);
   --text-3-warning: color-mix(in oklch, var(--text-2-warning) 80%, transparent);
   --text-4-warning: color-mix(in oklch, var(--text-2-warning) 62%, transparent);
   --text-5-warning: color-mix(in oklch, var(--text-2-warning) 40%, transparent);
 
   /* Text — dark, critical */
-  --text-1-critical: oklch(from var(--anta-seed-critical) 0.85 0.1 h);
-  --text-2-critical: oklch(from var(--anta-seed-critical) 0.77 0.11 h);
+  --text-1-critical: oklch(from var(--anta-seed-critical) 0.85 min(c, 0.1) h);
+  --text-2-critical: oklch(from var(--anta-seed-critical) 0.77 min(c, 0.11) h);
   --text-3-critical: color-mix(in oklch, var(--text-2-critical) 80%, transparent);
   --text-4-critical: color-mix(in oklch, var(--text-2-critical) 62%, transparent);
   --text-5-critical: color-mix(in oklch, var(--text-2-critical) 40%, transparent);
 
   /* Borders — dark, neutral */
-  --border-1: oklch(from var(--anta-seed-neutral) 0.52 0.008 h);
-  --border-2: oklch(from var(--anta-seed-neutral) 0.41 0.008 h);
-  --border-3: oklch(from var(--anta-seed-neutral) 0.33 0.008 h);
-  --border-4: oklch(from var(--anta-seed-neutral) 0.26 0.008 h);
-  --border-5: oklch(from var(--anta-seed-neutral) 0.21 0.008 h);
+  --border-1: oklch(from var(--anta-seed-neutral) 0.52 min(c, 0.008) h);
+  --border-2: oklch(from var(--anta-seed-neutral) 0.41 min(c, 0.008) h);
+  --border-3: oklch(from var(--anta-seed-neutral) 0.33 min(c, 0.008) h);
+  --border-4: oklch(from var(--anta-seed-neutral) 0.26 min(c, 0.008) h);
+  --border-5: oklch(from var(--anta-seed-neutral) 0.21 min(c, 0.008) h);
 
   /* Borders — dark, brand */
-  --border-1-brand: oklch(from var(--anta-seed-brand) 0.52 0.15 h);
-  --border-2-brand: oklch(from var(--anta-seed-brand) 0.41 0.12 h);
-  --border-3-brand: oklch(from var(--anta-seed-brand) 0.33 0.09 h);
-  --border-4-brand: oklch(from var(--anta-seed-brand) 0.26 0.06 h);
-  --border-5-brand: oklch(from var(--anta-seed-brand) 0.21 0.045 h);
+  --border-1-brand: oklch(from var(--anta-seed-brand) 0.52 min(c, 0.15) h);
+  --border-2-brand: oklch(from var(--anta-seed-brand) 0.41 min(c, 0.12) h);
+  --border-3-brand: oklch(from var(--anta-seed-brand) 0.33 min(c, 0.09) h);
+  --border-4-brand: oklch(from var(--anta-seed-brand) 0.26 min(c, 0.06) h);
+  --border-5-brand: oklch(from var(--anta-seed-brand) 0.21 min(c, 0.045) h);
 
   /* Borders — dark, info */
-  --border-1-info: oklch(from var(--anta-seed-info) 0.52 0.15 h);
-  --border-2-info: oklch(from var(--anta-seed-info) 0.41 0.12 h);
-  --border-3-info: oklch(from var(--anta-seed-info) 0.33 0.09 h);
-  --border-4-info: oklch(from var(--anta-seed-info) 0.26 0.06 h);
-  --border-5-info: oklch(from var(--anta-seed-info) 0.21 0.045 h);
+  --border-1-info: oklch(from var(--anta-seed-info) 0.52 min(c, 0.15) h);
+  --border-2-info: oklch(from var(--anta-seed-info) 0.41 min(c, 0.12) h);
+  --border-3-info: oklch(from var(--anta-seed-info) 0.33 min(c, 0.09) h);
+  --border-4-info: oklch(from var(--anta-seed-info) 0.26 min(c, 0.06) h);
+  --border-5-info: oklch(from var(--anta-seed-info) 0.21 min(c, 0.045) h);
 
   /* Borders — dark, success */
-  --border-1-success: oklch(from var(--anta-seed-success) 0.52 0.15 h);
-  --border-2-success: oklch(from var(--anta-seed-success) 0.41 0.12 h);
-  --border-3-success: oklch(from var(--anta-seed-success) 0.33 0.09 h);
-  --border-4-success: oklch(from var(--anta-seed-success) 0.26 0.06 h);
-  --border-5-success: oklch(from var(--anta-seed-success) 0.21 0.045 h);
+  --border-1-success: oklch(from var(--anta-seed-success) 0.52 min(c, 0.15) h);
+  --border-2-success: oklch(from var(--anta-seed-success) 0.41 min(c, 0.12) h);
+  --border-3-success: oklch(from var(--anta-seed-success) 0.33 min(c, 0.09) h);
+  --border-4-success: oklch(from var(--anta-seed-success) 0.26 min(c, 0.06) h);
+  --border-5-success: oklch(from var(--anta-seed-success) 0.21 min(c, 0.045) h);
 
   /* Borders — dark, warning */
-  --border-1-warning: oklch(from var(--anta-seed-warning) 0.52 0.15 h);
-  --border-2-warning: oklch(from var(--anta-seed-warning) 0.41 0.12 h);
-  --border-3-warning: oklch(from var(--anta-seed-warning) 0.33 0.09 h);
-  --border-4-warning: oklch(from var(--anta-seed-warning) 0.26 0.06 h);
-  --border-5-warning: oklch(from var(--anta-seed-warning) 0.21 0.045 h);
+  --border-1-warning: oklch(from var(--anta-seed-warning) 0.52 min(c, 0.15) h);
+  --border-2-warning: oklch(from var(--anta-seed-warning) 0.41 min(c, 0.12) h);
+  --border-3-warning: oklch(from var(--anta-seed-warning) 0.33 min(c, 0.09) h);
+  --border-4-warning: oklch(from var(--anta-seed-warning) 0.26 min(c, 0.06) h);
+  --border-5-warning: oklch(from var(--anta-seed-warning) 0.21 min(c, 0.045) h);
 
   /* Borders — dark, critical */
-  --border-1-critical: oklch(from var(--anta-seed-critical) 0.52 0.15 h);
-  --border-2-critical: oklch(from var(--anta-seed-critical) 0.41 0.12 h);
-  --border-3-critical: oklch(from var(--anta-seed-critical) 0.33 0.09 h);
-  --border-4-critical: oklch(from var(--anta-seed-critical) 0.26 0.06 h);
-  --border-5-critical: oklch(from var(--anta-seed-critical) 0.21 0.045 h);
+  --border-1-critical: oklch(from var(--anta-seed-critical) 0.52 min(c, 0.15) h);
+  --border-2-critical: oklch(from var(--anta-seed-critical) 0.41 min(c, 0.12) h);
+  --border-3-critical: oklch(from var(--anta-seed-critical) 0.33 min(c, 0.09) h);
+  --border-4-critical: oklch(from var(--anta-seed-critical) 0.26 min(c, 0.06) h);
+  --border-5-critical: oklch(from var(--anta-seed-critical) 0.21 min(c, 0.045) h);
 
   /* Prose link colors — dark mode */
   --link-color: #7baee9;

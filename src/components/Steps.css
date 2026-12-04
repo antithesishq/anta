@@ -141,8 +141,8 @@
        re-pointed --tabs-tone-source. A parent-level value would retain the
        strip tone and make a primary marker ignore an option override. */
     --steps-primary-marker-bg: light-dark(
-      oklch(from var(--tabs-tone-source) 0.5 0.02 h),
-      oklch(from var(--tabs-tone-source) 0.4 0.015 h)
+      oklch(from var(--tabs-tone-source) 0.5 min(c, 0.02) h),
+      oklch(from var(--tabs-tone-source) 0.4 min(c, 0.015) h)
     );
     --steps-primary-completed-marker-bg: color-mix(
       in oklch,
@@ -283,8 +283,8 @@
      source. The fill appears only when the error step is selected. */
   a-tabs[data-steps] > a-tab[tone] {
     --tab-secondary-bg: light-dark(
-      oklch(from var(--tabs-tone-source) 0.55 0.008 h / 0.03),
-      oklch(from var(--tabs-tone-source) 0.8 0.008 h / 0.08)
+      oklch(from var(--tabs-tone-source) 0.55 min(c, 0.008) h / 0.03),
+      oklch(from var(--tabs-tone-source) 0.8 min(c, 0.008) h / 0.08)
     );
   }
   a-tabs[data-steps] > a-tab[tone]:not([tone=""], [tone="neutral"]) {

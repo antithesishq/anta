@@ -1,4 +1,5 @@
 export const componentSuites = {
+  hydration: { tests: ['tests/native-event-hydration.mjs'] },
   typography: { tests: ['tests/typography.mjs'] },
   stickers: { tests: ['tests/stickers-csp.mjs'], slow: ['tests/stickers-package.mjs'] },
   plot: { tests: ['plot/tests/csp.test.mjs'], slow: ['plot/tests/csp-package.mjs'] },

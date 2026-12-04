@@ -50,6 +50,11 @@ export function hydratingEventsEnabled() {
   return _hydratingEvents
 }
 
+/** @internal The default factory is React or its configured compatibility alias. */
+export function usesDefaultJsxFactory() {
+  return _jsx === React.createElement
+}
+
 /**
  * Configure the JSX factory, fragment, and hooks before rendering Anta components.
  * Client-rendered React and Preact with React compatibility aliases need no setup.

@@ -1,5 +1,6 @@
 import { nativeStateChange, neutralToneAttr, toneStyle, roundStyle, roundAttr } from "../anta_helpers"
 import type { BaseProps, ToneScope } from "../general_types"
+import { useNativeEventProps } from '../native-event-props'
 
 /** The wrapper-level checked value: a boolean for the binary axis, the string
  *  `'indeterminate'` for the third state. Mirrors Radix's `Checkbox.Root`. */
@@ -187,6 +188,8 @@ export const Checkbox = ({
       ? valueToState(defaultChecked)
       : undefined
 
+  const events = useNativeEventProps({ onstatechange, onchange })
+
   const hasLabel = label != null || children != null
 
   return (
@@ -203,16 +206,7 @@ export const Checkbox = ({
       size={size && size !== 'medium' ? size : undefined}
       round={roundAttr(round)}
       tabIndex={disabled ? -1 : (tabIndex ?? 0)}
-      // All-lowercase `onstatechange` is the one event-prop spelling both
-      // renderers bind to our custom `statechange` event: React 19 keeps the
-      // case of whatever follows `on`, Preact lowercases. The native-listener
-      // path is what lets `event.preventDefault()` reach the element's
-      // `dispatchEvent()` return.
-      onstatechange={onstatechange}
-      // Lowercase `onchange` binds the element's native `change` (post-apply) in
-      // both React 19 and Preact, same as `<a-input>`. `onFocus` / `onBlur` flow
-      // through `...rest` — the host is the focusable element, so they fire natively.
-      onchange={onchange}
+      {...events}
       class={className}
       style={computedStyle}
     >

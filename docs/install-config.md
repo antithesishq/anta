@@ -386,8 +386,8 @@ your wrappers. The explicit `preact/compat` hook import does not require an alia
 
 ### Browser hydration
 
-When your browser app hydrates server-rendered HTML, set `hydratingEvents: true`
-before mounting Anta components:
+When React hydrates server-rendered HTML, set `hydratingEvents: true` before
+mounting Anta components:
 
 ```ts
 import * as React from 'react'
@@ -398,16 +398,14 @@ configure(React.createElement, React.Fragment, React, {
 })
 ```
 
-This lets Input, Banner, Expander, and expandable Text attach their native event
-handlers after the first browser commit. With `false` or no option, handlers
-pass through immediately without a listener setup effect or extra mount render.
-Client-only apps use that default without configuration.
+Anta attaches native custom-element event handlers after the first browser
+commit. Client-only React and Preact use the default immediate event forwarding.
 
-Use `configure` from the same entry as your wrappers: `@antadesign/anta` or
-`@antadesign/anta/bundle`. For Preact without compat aliases, pass its factory
-and hooks with the same fourth argument. Configure each rendering process or
-thread separately. Servers and workers without `window` forward immediately,
-even when this option is enabled.
+Import `configure` from the same Anta entry as your wrappers. Plot and
+VirtualScroll use the runtime from `@antadesign/anta`. When you also render
+wrappers from `@antadesign/anta/bundle`, configure both entries. Use the same
+JSX factory in the server and browser entries. Configured worker renderers
+forward events on their first projection by default.
 
 Keep the option unchanged while components are mounted. If any root using that
 package entry hydrates server HTML, enable it before mounting any root. Each
@@ -417,7 +415,7 @@ initial page load; `'use client'` does not make an app client-only.
 
 ### Astro
 
-For hydrated React or Preact islands, configure Anta before Astro hydrates them.
+For hydrated React islands, configure Anta before Astro hydrates them.
 Use Astro's `before-hydration` script stage in an integration:
 
 ```js
@@ -440,9 +438,8 @@ Use Astro's `before-hydration` script stage in an integration:
 
 This example uses full bundle wrappers. For granular wrappers, use
 `@antadesign/anta` instead and load browser elements separately. Import
-`bundle.css` in your layout for the full bundle. Preact requires the
-`@astrojs/preact` integration's `compat: true` setting for this example.
-Static markup and `client:only` islands do not need the hydration option.
+`bundle.css` in your layout for the full bundle. Preact islands, static markup,
+and `client:only` islands use the default immediate event forwarding.
 
 ### Custom renderer events
 

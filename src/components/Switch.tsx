@@ -1,5 +1,6 @@
 import { nativeStateChange, toneStyle, roundStyle, roundAttr } from "../anta_helpers"
 import type { BaseProps, ToneScope } from "../general_types"
+import { useNativeEventProps } from '../native-event-props'
 
 type SwitchState = 'checked' | 'unchecked'
 type StateDetail = { next: SwitchState; prev: SwitchState }
@@ -125,6 +126,8 @@ export const Switch = ({
     checked === undefined && defaultChecked !== undefined
       ? defaultChecked ? 'checked' : 'unchecked'
       : undefined
+  const events = useNativeEventProps({ onstatechange, onchange })
+
   const hasLabel = label != null || children != null
 
   return (
@@ -142,8 +145,7 @@ export const Switch = ({
       round={roundAttr(round)}
       label-position={labelPosition && labelPosition !== 'end' ? labelPosition : undefined}
       tabIndex={disabled ? -1 : (tabIndex ?? 0)}
-      onstatechange={onstatechange}
-      onchange={onchange}
+      {...events}
       class={className}
       style={computedStyle}
     >

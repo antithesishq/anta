@@ -142,6 +142,10 @@ Star baseline: `main` at `35d696ea0ce` (2026-11-03).
     `--virtual-scroll-x`, so a right-pinned cell translates by their difference in CSS. Star's table computes each
     right-pinned cell's `left` from its own width math and `table_scroll_x` on every horizontal scroll.
 
+35. **React hydration replays current list state.** When the React wrapper attaches its listeners after hydration,
+    it requests the current range, content size, and position from the element. Star's renderer starts with its
+    subscriptions in the first browser projection.
+
 ## Kept identical on purpose
 
 - The anchor model and its corrections: re-anchoring, overscroll at both ends, following the end, and the 2× render

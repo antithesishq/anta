@@ -403,7 +403,7 @@ function rounded(value: number): number {
  * props, so this is invisible to anyone using `Box`.
  */
 export class ABoxElement extends HTMLElementBase {
-  static observedAttributes = ['fade', 'observe', 'observe-offscreen', 'throttle']
+  static observedAttributes = ['fade', 'observe', 'observe-offscreen', 'throttle', 'data-anta-observation-ready']
 
   #internals = this.attachInternals?.()
   #store?: BoxWindowStore
@@ -458,6 +458,14 @@ export class ABoxElement extends HTMLElementBase {
     if (previous === current) return
     if (name === 'fade' && current === null) this.#clearFadeMask()
     if (!this.#store) return
+    if (name === 'data-anta-observation-ready' && current !== null) {
+      // The observers may have reported before the hydrated wrapper subscribed.
+      this.#initialMeasurement = true
+      this.#initialContext = true
+      this.#queueMeasurement()
+      this.#queueContext()
+      return
+    }
     if (name === 'fade' || name === 'observe' || name === 'observe-offscreen') this.#sync()
     if (name === 'throttle') this.#configureThrottle()
     if (name === 'observe' || name === 'throttle') this.#queueMeasurement()

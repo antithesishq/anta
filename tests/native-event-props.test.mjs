@@ -9,6 +9,7 @@ before(async () => {
   const result = await build({
     stdin: {
       contents: `export * from './src/jsx-runtime';
+        export { useNativeEventProps } from './src/native-event-props';
         export { Dialog } from './src/components/Dialog';
         export { Menu } from './src/components/Menu';
         export { Input } from './src/components/Input';
@@ -381,4 +382,21 @@ for (const shim of [false, true]) test(`Dialog forwards worker requests immediat
     dialog.props.onstatechange({target:'child',currentTarget:'dialog',detail:{next:'closed',prev:'open'}})
     assert.equal(detail,undefined)
   } finally {if(shim)delete globalThis.window}
+})
+
+for (const shim of [false, true]) test(`workers project mount attributes without browser hooks (window shim ${shim})`, () => {
+  if (shim) globalThis.window = {}
+  try {
+    runtime.configure(h, undefined, {})
+    const oncanvastransfer = () => {}
+    assert.deepEqual(runtime.useNativeEventProps({oncanvastransfer}, {afterMount: {'data-anta-plot-mount': 'ready'}}), {
+      oncanvastransfer,
+      'data-anta-plot-mount': 'ready',
+    })
+    assert.deepEqual(runtime.useNativeEventProps({oncanvastransfer}, {afterHydration: {'data-anta-observation-ready': ''}}), {
+      oncanvastransfer,
+    })
+  } finally {
+    if (shim) delete globalThis.window
+  }
 })

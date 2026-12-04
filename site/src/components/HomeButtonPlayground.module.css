@@ -213,7 +213,7 @@
 
 .controls {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: var(--preview-control-columns, repeat(3, minmax(0, 1fr)));
   grid-auto-rows: minmax(76px, auto);
   gap: 1px;
   border-block-start: 1px solid var(--border-3);

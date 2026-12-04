@@ -351,6 +351,12 @@ const team = [
     }
   }
 
+  @container (width > 960px) {
+    .hero {
+      --preview-control-columns: minmax(0, 14fr) minmax(0, 12fr) minmax(0, 7fr);
+    }
+  }
+
   @container (max-width: 960px) {
     .home > .split {
       grid-template-columns: minmax(0, 1fr);

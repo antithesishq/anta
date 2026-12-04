@@ -189,6 +189,26 @@ test('Drag scrolling preserves link clicks and releases on JSX prop removal', as
   assert.equal(await page.evaluate(() => box.scrollLeft), 80)
 })
 
+test('Drag scrolling accumulates subpixel movement without losing it to rounding', async t => {
+  const page = await pageFor(t, { 'drag-scroll': '' })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const offset = await page.evaluate(() => {
+    const origin = box.getBoundingClientRect()
+    const x = origin.left + 120
+    const dispatch = (type, clientX, buttons) => {
+      box.dispatchEvent(new PointerEvent(type, {
+        bubbles: true, cancelable: true, pointerId: 11, pointerType: 'mouse', isPrimary: true,
+        button: 0, buttons, clientX, clientY: origin.top + 20,
+      }))
+    }
+    dispatch('pointerdown', x, 1)
+    for (let step = 1; step <= 80; step++) dispatch('pointermove', x - step / 4, 1)
+    dispatch('pointerup', x - 20, 0)
+    return box.scrollLeft
+  })
+  assert.equal(offset, 20)
+})
+
 test('A quick mouse drag coasts after release and stops with reduced motion', async t => {
   const page = await pageFor(t, { 'drag-scroll': '' })
   const drag = async (page, pause = 0) => {

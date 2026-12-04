@@ -43,6 +43,11 @@ type BoxDrag = {
   y: number
   horizontal: boolean
   vertical: boolean
+  scrollX: number
+  scrollY: number
+  minX: number
+  maxX: number
+  maxY: number
   active: boolean
   time: number
   vx: number
@@ -555,16 +560,21 @@ export class ABoxElement extends HTMLElementBase {
     if (event.defaultPrevented || event.pointerType !== 'mouse' || event.button !== 0 || this.isContentEditable) return
     if (this.#hasScrollControl(event, DRAG_SCROLL_CONTROLS)) return
 
-    const { overflowX, overflowY } = this.view.getComputedStyle(this)
-    const horizontal = allowsUserScroll(overflowX) && this.scrollWidth > this.clientWidth
-    const vertical = allowsUserScroll(overflowY) && this.scrollHeight > this.clientHeight
+    const { overflowX, overflowY, direction } = this.view.getComputedStyle(this)
+    const rangeX = this.scrollWidth - this.clientWidth
+    const rangeY = this.scrollHeight - this.clientHeight
+    const horizontal = allowsUserScroll(overflowX) && rangeX > 0
+    const vertical = allowsUserScroll(overflowY) && rangeY > 0
     if (!horizontal && !vertical) return
 
     const listeners = new this.view.AbortController()
+    const scrollX = this.scrollLeft
+    const scrollY = this.scrollTop
     // A fresh grab interrupts a smooth scroll started by an edge click.
-    this.scrollBy({ left: 0, top: 0, behavior: 'instant' })
+    this.scrollTo({ left: scrollX, top: scrollY, behavior: 'instant' })
     this.#drag = {
       id: event.pointerId, x: event.clientX, y: event.clientY, horizontal, vertical,
+      scrollX, scrollY, minX: direction === 'rtl' ? -rangeX : 0, maxX: direction === 'rtl' ? 0 : rangeX, maxY: rangeY,
       active: false, time: event.timeStamp, vx: 0, vy: 0, listeners,
     }
     const { signal } = listeners
@@ -605,10 +615,17 @@ export class ABoxElement extends HTMLElementBase {
       this.#setState('drag-scrolling', true)
     }
     event.preventDefault()
-    this.scrollBy({ left, top, behavior: 'instant' })
+    const nextX = drag.horizontal ? Math.max(drag.minX, Math.min(drag.maxX, drag.scrollX + left)) : drag.scrollX
+    const nextY = drag.vertical ? Math.max(0, Math.min(drag.maxY, drag.scrollY + top)) : drag.scrollY
+    // Keep subpixel movement even when the browser rounds the visible position.
+    if (nextX !== drag.scrollX || nextY !== drag.scrollY) {
+      this.scrollTo({ left: nextX, top: nextY, behavior: 'instant' })
+    }
     const elapsed = Math.max(8, event.timeStamp - drag.time)
-    drag.vx = drag.vx * 0.3 + 0.7 * left / elapsed
-    drag.vy = drag.vy * 0.3 + 0.7 * top / elapsed
+    drag.vx = drag.vx * 0.3 + 0.7 * (nextX - drag.scrollX) / elapsed
+    drag.vy = drag.vy * 0.3 + 0.7 * (nextY - drag.scrollY) / elapsed
+    drag.scrollX = nextX
+    drag.scrollY = nextY
     drag.time = event.timeStamp
     drag.x = event.clientX
     drag.y = event.clientY

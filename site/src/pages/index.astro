@@ -53,6 +53,14 @@ const team = [
 
 <DocsLayout title="Overview" author="Vlad Korobov" hideSidebar hideToc>
   <div class="home full-bleed">
+    <svg class="home-image-filter" width="0" height="0" aria-hidden="true" focusable="false">
+      <filter id="home-image-tint" color-interpolation-filters="sRGB">
+        <feFlood class="home-image-color" result="brand" />
+        <feBlend in="SourceGraphic" in2="brand" mode="luminosity" />
+        <feComposite in2="SourceAlpha" operator="in" />
+      </filter>
+    </svg>
+
     <section class="hero split" aria-labelledby="home-title">
       <div>
         <h1 id="home-title">A design system for web apps</h1>
@@ -93,13 +101,6 @@ const team = [
 
     <section aria-labelledby="values-title">
       <h2 id="values-title">Things we care about</h2>
-      <svg class="value-art-filter" width="0" height="0" aria-hidden="true" focusable="false">
-        <filter id="value-art-tint" color-interpolation-filters="sRGB">
-          <feFlood class="value-art-color" result="brand" />
-          <feBlend in="SourceGraphic" in2="brand" mode="luminosity" />
-          <feComposite in2="SourceAlpha" operator="in" />
-        </filter>
-      </svg>
       <div class="values split">
         {values.map(({ id, title, description, width, height }) => (
           <Card
@@ -138,10 +139,19 @@ const team = [
 
 <style>
   .home {
+    --home-image-filter: url("#home-image-tint");
     display: grid;
     gap: clamp(40px, 5cqi, 80px);
     /* Match the wide-desktop search inset from the 960px prose column and 214px TOC rail. */
     width: min(100%, 1174px);
+  }
+
+  .home-image-filter {
+    position: absolute;
+  }
+
+  .home-image-color {
+    flood-color: oklch(from var(--anta-seed-brand) l calc(c * 0.65) h);
   }
 
   .split {
@@ -285,21 +295,13 @@ const team = [
     flex: 0 0 52%;
   }
 
-  .value-art-filter {
-    position: absolute;
-  }
-
-  .value-art-color {
-    flood-color: var(--anta-seed-brand);
-  }
-
   .value-art {
     position: absolute;
     inset: auto 0 12px;
     display: block;
     width: 100%;
     height: auto;
-    filter: url("#value-art-tint");
+    filter: var(--home-image-filter);
     opacity: 0.85;
   }
 

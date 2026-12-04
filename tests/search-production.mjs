@@ -78,9 +78,9 @@ test('production search reveals folded theme content and prioritizes the current
   assert.equal(await section('fonts-in-a-theme').getAttribute('open'), null)
   assert.equal(await section('color-seeds').getAttribute('data-no-search'), '')
   assert.equal(await section('color-seeds').locator('[data-search-id]').count(), 0)
-  assert.equal(await section('theming-lab').getAttribute('open'), null)
-  assert.ok(await section('theming-lab').locator('.body > p').first().getAttribute('data-search-id'))
-  assert.equal(await section('theming-lab').locator('[data-no-search] [data-search-id]').count(), 0)
+  assert.equal(await section('theme-configurator').getAttribute('open'), null)
+  assert.ok(await section('theme-configurator').locator('.body > p').first().getAttribute('data-search-id'))
+  assert.equal(await section('theme-configurator').locator('[data-no-search] [data-search-id]').count(), 0)
   const targets = await page.evaluate(() => [
     document.querySelector('#fonts-in-a-theme').closest('details').querySelector('p'),
   ].map(element => ({
@@ -104,7 +104,7 @@ test('production search reveals folded theme content and prioritizes the current
   }
 
   const search = async query => {
-    await page.locator('astro-island:not([ssr]) a-dialog').waitFor({ state: 'attached' })
+    await page.locator('astro-island:not([ssr]) #docs-search-dialog').waitFor({ state: 'attached' })
     // Preact's passive effects attach the dialog's open listener after hydration.
     await page.waitForTimeout(200)
     await page.evaluate(() => document.dispatchEvent(new Event('anta-search-open')))

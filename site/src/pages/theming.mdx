@@ -4,9 +4,9 @@ title: Theming
 hideToc: true
 ---
 
-import ThemingLab from '../components/ThemingLab.tsx'
-import Themes from '../components/Themes.astro'
+import ThemeConfigurator from '../components/theme-configurator/ThemeConfigurator.tsx'
 import Disclosure from '../components/Disclosure.astro'
+import FillFgThresholdDemo from '../components/FillFgThresholdDemo.astro'
 
 # Theming
 
@@ -203,6 +203,48 @@ components. These overrides can live in any application stylesheet:
 }
 ```
 
+Toned text, backgrounds, and borders take the seed's hue and chroma at a fixed
+lightness, so they stay readable on the page.
+
+Neutral text, backgrounds, borders, and components take the neutral seed's hue
+and chroma up to a low cap, so a grey `--anta-seed-neutral` gives a grey
+interface.
+
+### Colored fills
+
+Button, Checkbox, Radio, Switch, and Tag fills use a colored seed's own
+lightness and chroma, within fixed limits that keep the fill visible on the
+page: an OKLCH lightness of at most 0.85 in light mode and at least 0.38 in
+dark mode.
+
+The label or mark on a fill is white on a darker fill and dark on a lighter
+one. It changes at an OKLCH lightness of 0.566, set by
+`--anta-fill-fg-threshold`, and compares the limited fill, not the seed. At
+this value, labels and marks on the default fills meet the WCAG 2 AA ratio of
+4.5:1. A custom seed with a lightness near the threshold can fall slightly below
+4.5:1. When you need AA, check the label and mark contrast for your seed, and
+adjust the seed's lightness or the threshold.
+
+A bright mid-tone brand color, such as the teal `#099da2` at lightness 0.633,
+gets a dark label, because white on it is 3.3:1. To keep white labels on it,
+raise the threshold above the fill's lightness. Those labels no longer meet
+WCAG 2 AA. Lower the threshold for more dark labels.
+
+The native checkbox draws a white check mark, so its fill also stays at or below
+the threshold.
+
+<div data-fill-fg-threshold>
+
+<FillFgThresholdDemo />
+
+```css
+:root {
+  --anta-fill-fg-threshold: 0.64; /* fills darker than 0.64 get a white foreground */
+}
+```
+
+</div>
+
 For more control, customize the `--text-*`, `--bg-*`, and `--border-*` tokens
 separately for light and dark modes.
 
@@ -211,21 +253,13 @@ unlayered CSS overrides them without `!important`.
 
 </Disclosure>
 
-<Disclosure title="Themes" id="themes">
+<Disclosure title="Theme configurator" id="theme-configurator">
 
-Compare the same components across themes. Select a tab to preview the theme and
-read its stylesheet.
+Set a brand color and a few controls. Every component updates as you go.
+View CSS gives you a theme file to load after Anta's styles.
 
-<Themes />
-
-</Disclosure>
-
-<Disclosure title="Theming lab" id="theming-lab">
-
-The lab below shows the derivation live. For each toned component, the shipped Default sits next to a Custom preview driven by the seed picker, with the formula constants editable and the resolved CSS shown.
-
-<div data-no-search>
-  <ThemingLab client:load />
+<div className="full-bleed" data-no-search>
+  <ThemeConfigurator client:load />
 </div>
 
 </Disclosure>

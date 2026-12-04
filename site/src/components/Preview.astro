@@ -18,6 +18,9 @@ interface Props {
   cols?: number
   /** Gap between previewed items. Any CSS length; defaults to 12px. */
   gap?: string
+  /** Panel padding. Any CSS `padding` value; defaults to 24px. Do not combine
+   *  with `scroll`, whose content owns its padding. */
+  padding?: string
   /** Flex direction. Use `column` with `align="stretch"` for full-width blocks. */
   direction?: 'row' | 'column'
   /** Defined height for demos whose children fill their parent. Numbers are pixels. */
@@ -36,12 +39,13 @@ interface Props {
    *  reserve their real height. */
   minHeight?: string | number
 }
-const { cols, gap, direction, height, background, minHeight, align, justify, scroll, class: className, 'aria-label': ariaLabel } = Astro.props
+const { cols, gap, padding, direction, height, background, minHeight, align, justify, scroll, class: className, 'aria-label': ariaLabel } = Astro.props
 const h = typeof height === 'number' ? `${height}px` : height
 const mh = typeof minHeight === 'number' ? `${minHeight}px` : minHeight
 const style = [
   cols ? `--preview-cols: ${cols}` : '',
   gap ? `gap: ${gap}` : '',
+  padding ? `padding: ${padding}` : '',
   direction ? `flex-direction: ${direction}` : '',
   h ? `height: ${h}` : '',
   background ? `background: ${background}` : '',

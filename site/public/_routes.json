@@ -1,5 +1,5 @@
 {
   "version": 1,
-  "include": ["/api/search-answer", "/api/search-answer/"],
+  "include": ["/api/search-answer", "/api/search-answer/", "/api/theme-from-url", "/api/theme-from-url/"],
   "exclude": []
 }

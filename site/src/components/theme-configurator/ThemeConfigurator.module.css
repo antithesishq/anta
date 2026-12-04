@@ -1,0 +1,375 @@
+/* The configurator follows the Playground widget: a controls panel and a
+   preview, each a bordered `--bg-pane` box, fused at one seam. Its width is
+   set from the preview layout (see layout.ts), and it centers in the space
+   `.outer` measures. Narrow spaces stack the two boxes; the panel is 300px
+   wide otherwise. */
+.outer {
+  width: 100%;
+}
+.configurator {
+  display: grid;
+  margin-inline: auto;
+  /* The panel is 300px; PANEL_WIDTH in ThemeConfigurator.tsx matches it. */
+  grid-template-columns: 300px minmax(0, 1fr);
+  margin-bottom: 32px;
+}
+.configurator *,
+.configurator *::before,
+.configurator *::after {
+  box-sizing: border-box;
+}
+
+.panel,
+.preview {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  /* The outline matches the site's previews (Preview.astro): the tinted `--border-5`. */
+  border: 1px solid var(--border-5);
+  border-radius: 8px;
+  background: var(--bg-pane);
+  overflow: hidden;
+}
+/* One seam, owned by the preview: the panel drops its right border.
+   `clip`, not `hidden`: a hidden box would become the scroll container and
+   stop the controls from sticking to the window. */
+.panel {
+  border-right: 0;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+  overflow: clip;
+}
+/* The controls stay in view while the page scrolls the preview. Shorter than
+   the window, they stick under the site's 44px top bar. Taller, they scroll
+   with the page until their bottom edge reaches the window's, then stick
+   there, so every control stays reachable without an inner scrollbar. When
+   they are taller than the preview, they set the configurator's height. */
+.panelSticky {
+  position: sticky;
+  top: min(44px, calc(100vh - var(--_panel-height, 0px)));
+}
+.stacked .panelSticky {
+  position: static;
+}
+/* The preview box also takes the site previews' `--bg-canvas` background. */
+.preview {
+  position: relative;
+  background: var(--bg-canvas);
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.panelBody {
+  min-width: 0;
+}
+/* The buttons follow the settings directly, not the bottom of the panel:
+   the panel is as tall as the preview, which can be much taller. Same 12px
+   padding as a section. */
+.footer {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+}
+/* Vertical buttons sit 8px apart: Fine-tune, View CSS, then Reset while
+   the theme has changes. */
+.footerActions {
+  display: grid;
+  gap: 8px;
+}
+.footerButton {
+  width: 100%;
+  justify-content: center;
+}
+
+/* Sections divide like the Playground's example list. */
+.section {
+  border-bottom: 1px solid var(--border-5);
+}
+/* Group captions, uppercase like the site's navigation group headings and
+   Anta's menu group labels. */
+.sectionHeader {
+  margin: 0;
+  /* Headings inherit the panel's face; themes may set a serif on h1–h3. */
+  font-family: inherit;
+  font-variation-settings: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.sectionHeader {
+  padding: 10px 12px 2px;
+}
+.section a-expander {
+  display: block;
+}
+/* Entry content, and the Color limits and CSS sections inside it, use the
+   panel's 12px padding like every section, instead of starting under the title. */
+.section a-expander > a-expander-details {
+  padding-inline: 0;
+}
+
+/* Form rows: a label above its control, both full width. */
+.form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 8px 12px 12px;
+  min-width: 0;
+}
+.field {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+/* Three-way choices span the 300px panel. Tighter tab padding keeps their
+   labels whole at the default size, as the Playground sets its own tab
+   padding. */
+.panel a-tabs > a-tab {
+  --tab-padding-x: 6px;
+}
+/* Matches Input's own field label, as the color pickers render it: medium
+   size, weight 500, and the site theme's enabled label color. */
+.fieldLabel {
+  font-size: var(--font-size-medium);
+  line-height: var(--line-height-medium);
+  font-weight: 500;
+  color: var(--text-1);
+}
+.fieldControl {
+  min-width: 0;
+}
+/* A field's label, with an optional small action at the end of its line. */
+.fieldHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+/* The four status colors, two by two. */
+.statusGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+/* A text action on its own row, aligned with the controls above. */
+.textAction {
+  justify-self: start;
+}
+.frame {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: var(--bg-base);
+  color-scheme: light;
+}
+:global(.dark) .frame {
+  color-scheme: dark;
+}
+
+/* Wide enough for most theme lines without wrapping; Dialog caps it at the viewport. */
+.cssDialog {
+  --dialog-width: min(960px, 90vw);
+}
+.dialogBody {
+  display: grid;
+  gap: 12px;
+}
+.dialogFooter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+.dialogFooter > :first-child {
+  flex: 1;
+}
+
+/* From website. */
+.fromWebsite {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.fromWebsiteRow {
+  display: flex;
+  align-items: start;
+  gap: 8px;
+}
+.fromWebsiteRow > a-input {
+  flex: 1;
+  min-width: 0;
+}
+.dialogIntro {
+  overflow-wrap: anywhere;
+}
+/* The address stands out from the sentence around it. */
+.address {
+  color: var(--text-1);
+}
+/* An icon button inside a sentence: sits on the text line. */
+.inlineAction {
+  vertical-align: middle;
+}
+/* Narrow while it only asks for the address; wide once there are results. */
+.websiteDialog {
+  --dialog-width: min(480px, 90vw);
+}
+/* Wide enough, when the window allows, for four feature chips with their
+   longest values to stay on one row; with Status as well, they wrap. */
+.websiteDialogWide {
+  --dialog-width: min(780px, 90vw);
+}
+/* Labels in the first column, so their values start on one line. */
+.fromWebsiteList {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+.fromWebsiteWide,
+.fromWebsitePreview {
+  grid-column: 1 / -1;
+}
+.fromWebsitePreview {
+  display: grid;
+  gap: 8px;
+}
+/* The sample is always light, whatever the page's mode. */
+.fromWebsiteSample {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--border-5);
+  border-radius: 6px;
+  background: white;
+  color-scheme: light;
+  transition: opacity 0.15s;
+}
+.brandRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.brandDots {
+  display: flex;
+  gap: 4px;
+}
+/* A 20px swatch like the ones in the sidebar (3px corners), inside a ring that
+   shows on the picked one. The ring's 8px radius leaves the swatch its 3px. */
+.brandDot {
+  width: 30px;
+  height: 30px;
+  padding: 3px;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  background: var(--_dot);
+  background-clip: content-box;
+  cursor: pointer;
+}
+.brandDot[aria-checked='true'] {
+  border-color: var(--text-1);
+}
+.brandDot:focus-visible {
+  outline: 2px solid var(--text-1);
+  outline-offset: 2px;
+}
+/* The label lines up with the first row of chips: both start at the top, and
+   the label's line is sized to a chip. Baseline alignment lands 2px low,
+   because a Button's baseline is not its label's. */
+.chipsLabel,
+.chips {
+  align-self: start;
+}
+.chipsLabel {
+  /* 2px under a chip's 24px, so the larger label text sits on the chip text's line. */
+  line-height: 22px;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+/* Chips take the colors of secondary Tabs: an unpicked one is muted text on
+   nothing; a picked one has the tab's faint fill, hairline ring and full text. */
+.chip {
+  background-color: transparent;
+  box-shadow: none;
+  color: var(--text-3);
+}
+.chip:hover {
+  color: var(--text-2);
+}
+.chip[aria-pressed='true'] {
+  background-color: light-dark(
+    oklch(from var(--anta-seed-neutral) 0.55 0.008 h / 0.03),
+    oklch(from var(--anta-seed-neutral) 0.8 0.008 h / 0.08)
+  );
+  box-shadow: inset 0 0 0 0.5px var(--border-2);
+  color: var(--text-1);
+}
+.chipLabel {
+  color: var(--text-3);
+}
+/* On a picked chip the check and the property name take the ring's tint, at a
+   lightness that still reads as text. */
+.chip[aria-pressed='true'] :is(a-icon, .chipLabel) {
+  color: light-dark(oklch(from var(--border-2) 0.48 c h), oklch(from var(--border-2) 0.74 c h));
+}
+.candidate {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.swatchSmall {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--text-1) 15%, transparent);
+}
+
+.stacked {
+  grid-template-columns: minmax(0, 1fr);
+  height: auto;
+}
+.stacked .panel {
+  border-right: 1px solid var(--border-5);
+  border-bottom: 0;
+  border-radius: 8px 8px 0 0;
+}
+.stacked .preview {
+  border-radius: 0 0 8px 8px;
+}
+
+/* The theme file in View CSS: read-only, scrolling in both directions. */
+.codeView {
+  overflow: auto;
+  border: 1px solid var(--border-4);
+  border-radius: 6px;
+  background: var(--bg-2);
+  font-family: var(--monospace);
+  font-size: var(--font-size-small);
+  line-height: 1.5;
+}
+.codeView pre {
+  margin: 0;
+  padding: 12px;
+  background: none !important;
+  font: inherit;
+  tab-size: 2;
+}
+.codeView code {
+  font: inherit;
+}
+/* Shiki writes both themes' colors as variables on each token. */
+.codeView :global(.shiki) span {
+  color: var(--shiki-light);
+}
+:global(.dark) .codeView :global(.shiki) span {
+  color: var(--shiki-dark);
+}

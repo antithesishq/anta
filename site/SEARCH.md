@@ -79,7 +79,8 @@ request through the `SEARCH_CHAT` service binding; no API token is sent to the
 browser.
 
 The site build writes `dist/_worker.js`. `public/_routes.json` limits worker
-invocations to `/api/search-answer/` and its slashless alias, so documentation and
+invocations to `/api/search-answer/`, the theme configurator's
+`/api/theme-from-url/`, and their slashless aliases, so documentation and
 assets keep using Pages' static serving. This works whether the Pages build root
 is the repository or `site/`.
 

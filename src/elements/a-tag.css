@@ -37,8 +37,8 @@
        Constants come from the lab's Tag spec. Neutral is the base; named tones
        and a custom color re-point the source + role tokens (rules below). */
     --tag-tone-source: var(--anta-seed-neutral);
-    --tag-tint: light-dark(oklch(from var(--tag-tone-source) 0.55 0.03 h), oklch(from var(--tag-tone-source) 0.63 0.04 h));
-    --tag-bg-solid: light-dark(oklch(from var(--tag-tone-source) 0.55 0.015 h), oklch(from var(--tag-tone-source) 0.48 0.015 h));
+    --tag-tint: light-dark(oklch(from var(--tag-tone-source) 0.55 min(c, 0.03) h), oklch(from var(--tag-tone-source) 0.63 min(c, 0.04) h));
+    --tag-bg-solid: light-dark(oklch(from var(--tag-tone-source) 0.55 min(c, 0.015) h), oklch(from var(--tag-tone-source) 0.48 min(c, 0.015) h));
     --tag-text: var(--text-3);
     --tag-edge: var(--text-2);
 
@@ -184,11 +184,13 @@
      and `--tag-edge` (the deep tertiary-border hue = `--text-2-{tone}`, which
      already flips for dark). Colored fill alpha is 10% (vs neutral's 7%) and
      the tertiary edge alpha is 20% (vs neutral's 25%); dark deepens them. */
-  /* Colored tones — saturate tint + solid fill; text + edge become the tone's
-     role tokens (they already track the seed). Alphas match the neutral base. */
+  /* Colored tones — the tint keeps a pinned lightness and takes the source's
+     chroma up to a cap. The solid fill takes the source's lightness, kept off
+     the page color. Text + edge become the tone's role tokens (they already
+     track the seed). Alphas match the neutral base. */
   a-tag[tone]:not([tone=""], [tone="neutral"]) {
-    --tag-tint: light-dark(oklch(from var(--tag-tone-source) 0.57 0.16 h), oklch(from var(--tag-tone-source) 0.63 0.17 h));
-    --tag-bg-solid: light-dark(oklch(from var(--tag-tone-source) 0.58 0.175 h), oklch(from var(--tag-tone-source) 0.46 0.165 h));
+    --tag-tint: light-dark(oklch(from var(--tag-tone-source) 0.57 min(c, 0.16) h), oklch(from var(--tag-tone-source) 0.63 min(c, 0.17) h));
+    --tag-bg-solid: light-dark(oklch(from var(--tag-tone-source) min(l, 0.85) c h), oklch(from var(--tag-tone-source) max(l, 0.38) c h));
   }
   a-tag[tone="brand"]    { --tag-tone-source: var(--anta-seed-brand);    --tag-text: var(--text-3-brand);    --tag-edge: var(--text-2-brand); }
   a-tag[tone="info"]     { --tag-tone-source: var(--anta-seed-info);     --tag-text: var(--text-3-info);     --tag-edge: var(--text-2-info); }
@@ -209,10 +211,10 @@
     ) {
     --tag-tone-source: currentColor;
     --tag-text: light-dark(
-      color-mix(in oklch, oklch(from var(--tag-tone-source) 0.43 0.15 h) 80%, transparent),
-      color-mix(in oklch, oklch(from var(--tag-tone-source) 0.77 0.11 h) 80%, transparent)
+      color-mix(in oklch, oklch(from var(--tag-tone-source) 0.43 min(c, 0.15) h) 80%, transparent),
+      color-mix(in oklch, oklch(from var(--tag-tone-source) 0.77 min(c, 0.11) h) 80%, transparent)
     );
-    --tag-edge: light-dark(oklch(from var(--tag-tone-source) 0.43 0.15 h), oklch(from var(--tag-tone-source) 0.77 0.11 h));
+    --tag-edge: light-dark(oklch(from var(--tag-tone-source) 0.43 min(c, 0.15) h), oklch(from var(--tag-tone-source) 0.77 min(c, 0.11) h));
     @supports (color: attr(probe type(<color>), red)) {
       --tag-tone-source: attr(tone type(<color>), currentColor);
     }
@@ -233,17 +235,10 @@
       color-mix(in oklch, #fff 50%, transparent)
     );
   }
-  /* Custom-tone primary needs the white text re-stated at higher specificity
-     to out-rank the custom `--tag-text` (the `[tone]:not(…)` selector). */
-  a-tag[priority="primary"][tone]:not(
-      [tone="neutral"],
-      [tone="brand"],
-      [tone="info"],
-      [tone="success"],
-      [tone="warning"],
-      [tone="critical"]
-    ) {
-    --tag-text: #fff;
+  /* On a colored primary the text turns dark when the fill is light. The
+     higher specificity also out-ranks the custom-tone `--tag-text`. */
+  a-tag[priority="primary"][tone]:not([tone=""], [tone="neutral"]) {
+    --tag-text: oklch(from var(--tag-bg-solid) calc(0.1 + 0.9 * clamp(0, (var(--anta-fill-fg-threshold) - l) * 1000, 1)) 0 h);
   }
 
   /* Tertiary — no fill, just a deeper-hue outline (`--tag-edge` at the edge

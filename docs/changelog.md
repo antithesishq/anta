@@ -3,6 +3,20 @@
 This page tracks changes that ship in `@antadesign/anta`. Documentation-only
 changes are not listed.
 
+## Unreleased
+
+### Added
+
+- [Color seeds](/theming/#color-seeds) have a `--anta-fill-fg-threshold` variable for the fill lightness at which a label or mark turns dark. It defaults to 0.566.
+- [InputNumber](/input-number/) is a number field built on the native number input. Drag across it to scrub the value, press its step buttons, or type. `value` and `onValueChange` use numbers, with `null` for an empty field.
+- [Input](/input-number/#web-component) accepts `scrub` and `steppers` attributes on `<a-input type="number">`, with `steppers`, `step`, `step-up`, and `step-down` parts.
+
+### Changed
+
+- [Color seeds](/theming/#color-seeds) pass their lightness and chroma to Button, Checkbox, Radio, Switch, and Tag fills, and the label or mark turns dark on a light fill. Default fills now equal their seeds: the warning Button fill moves from `#a64600` to `#c37416` and takes a dark label. A light-mode fill is no lighter than 0.85 and a dark-mode fill no darker than 0.38 in OKLCH lightness.
+- [Color seeds](/theming/#color-seeds) cap the chroma of toned text, backgrounds, and borders at the seed's own, so a grey or muted seed gives a grey or muted tone. The default info, success, and warning tones are slightly less vivid as a result.
+- [Color seeds](/theming/#color-seeds) cap neutral chroma at the neutral seed's own, so a grey `--anta-seed-neutral` gives grey neutral surfaces, text, borders, and components. With the default seed, only the light-mode neutral Button fill and tints, the neutral Tag tint, and the neutral Steps marker are slightly less tinted.
+
 ## 0.3.40 — December 4, 2026
 
 ### Added

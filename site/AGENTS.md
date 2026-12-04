@@ -199,8 +199,8 @@ and show its loader in the input's leading slot so results do not flash.
 Place the input in the Dialog header and output in its body. The Dialog body
 owns scrolling; do not add a nested results scroller.
 `lib/search/worker.ts` builds to Pages' `dist/_worker.js`; keep `_routes.json`
-limited to `/api/search-answer/` and its slashless alias so static pages bypass
-the worker. Pages uses the `SEARCH_CHAT` service binding to reach the chat Worker,
+limited to `/api/search-answer/`, `/api/theme-from-url/`, and their slashless
+aliases so static pages bypass the worker. Pages uses the `SEARCH_CHAT` service binding to reach the chat Worker,
 which calls `AI_SEARCH.chatCompletions()`. Keep credentials and chat history out of
 the browser API. The root dev command starts the chat Worker. See `SEARCH.md` for
 deployment and local development settings.
@@ -377,3 +377,110 @@ line-height, or padding-compensation wiring.
 
 - **Props table is automatic.** `<PropsTable component="Button" />` derives everything from `src/api.json` (typedoc) and `PropsTable.astro` owns the rendering, so it's uniform across pages — don't hand-format props. How it renders (for reference, all in `PropsTable.astro`): prop name = monospace, weight 475, no code pill; the optional `?` is a separate `--text-5` element with `user-select: none` (double-click selects just the name, copy omits the `?`); the type column lists each union member on its own line (no `|`), with **type names** (`string`/`number`/`boolean` and named types like `IconShape`) as plain `--text-3` monospace and **literal values** as copyable `<code>` pills with the surrounding quotes stripped (e.g. `neutral`); "no value" em-dashes in the Type/Default columns use `--text-5`.
 - **Each component page ends with a `## Styling` `<Disclosure>`, not a token table.** Per the [`../src/AGENTS.md`](../src/AGENTS.md) "Documented styling surface" doctrine, it leads with the props + the single `--{component}-tone-source` custom-color knob, then shows how to customize everything else with **plain CSS** (light-DOM components) or **`::part(...)`** (shadow-DOM components) — with a short `tsx folded` / `css folded` example. Do **not** enumerate the internal per-state output tokens (`--*-fill*`, `--*-bg`, `--*-fg`, …) as an override table, and examples must not set those `--*` vars. If you do list a kept knob (`--*-tone-source`, `--checkbox-mask-*`, `--expander-gutter`), it stays normal `` `code` `` (copyable code-pill styling is automatic).
+
+## Theme configurator
+
+The "Theme configurator" disclosure on `/theming/` lives in
+`src/components/theme-configurator/`. It only generates CSS and never requires
+package changes.
+
+- **A theme built on Default is seeds plus type and corners.** Anta derives
+  every color from its seeds, so `generate.ts` writes the seeds that changed,
+  the type tokens, and the corner rules. There are no per-component color lines
+  and no fine-tuning.
+- **`templates.ts` reads the font sizes from `tokens.css`** (through Vite
+  `?raw` in `sources.ts`, from disk in tests), and throws when they change
+  shape.
+- **Neutral and Status follow the brand by default.** Tinted neutral turns
+  the base's neutral with the brand hue; Grey writes the base's neutral with no
+  chroma, which greys every neutral token and component because their chroma
+  is capped at the seed's; Custom takes its own neutral seed. Status (`harmonizedStatus`) moves each status color at most 8° in hue
+  and 15% in chroma toward the brand, relative to the base's own brand, so that
+  brand reproduces the base exactly. The four Status pickers are always shown
+  and hold the colors in use. The first status change overrides all four, and
+  Reset (shown only then) returns to following the brand.
+- Seeds and role tokens stay unlayered, like `tokens.css`; component lines go
+  in `@layer anta.theme`.
+- **The preview** is `/theme-preview/` (`ThemeScreens.tsx`) in an iframe, driven
+  by `anta-theme-preview` messages carrying the theme, mode, CSS, and view. User
+  CSS is applied only inside that iframe. It shows `ThemeCatalog.tsx`: every
+  component in its tones, priorities and states. Its Text contrast group
+  (`ThemeContrast.tsx`) shows each tone's titles and text on its own level-5
+  background (`bg-5`, or `bg-5-{tone}`), where contrast is lowest, with the
+  WCAG level each line reaches (AAA or AA, or its ratio below AA), measured
+  on the live page. The preview fills the page's width; below 640px it keeps
+  that width and zooms out.
+- **Catalog conventions** (`ThemeCatalog.tsx`). Keep these when you add or
+  change a group:
+  - **One group per component**, titled with its name. Groups run Text first,
+    then actions, form controls, navigation, and containers. Backgrounds and
+    borders, then Text contrast, close the catalog as reference.
+  - **Tones run neutral, brand, then info, success, warning, critical.** Use
+    `TONES`; where only two tones appear, neutral comes first.
+  - **Neutral and brand show the same content**, so only the tone differs:
+    the same labels, values, icons, and states.
+  - **Sizes run small to large.** Rows of mixed sizes align text on its
+    baseline and controls on their bottom edge (`Row align`).
+  - **Each row label names what the row shows.** Split a row rather than mix
+    kinds, such as icons, loading, and sizes.
+  - **Examples are realistic.** Use tones as the component's docs describe:
+    no brand-toned menu items; `critical` for a destructive action.
+  - **Show states that only appear in motion or when open:** indeterminate
+    Progress, Loaders at 16, 24, and 32 px, and open Expanders.
+- **There is no app-screens view.** A dashboard with a hand-built table and a
+  bento of task cards were both tried and removed: neither looked good with
+  the current components.
+- **The preview has no charts.** `@antadesign/plot` does not follow the theme
+  yet, so data shows as numbers, Progress bars, and Tags.
+- **Style follows the Playground**: bordered `--bg-pane` boxes with uppercase
+  header strips, divided sections, and a form built from Anta components,
+  each label above its control. Wireframes set structure only.
+- **The configurator builds on Default only.** Antune and Antithesis were
+  removed as starting points: they are too custom. The engine still supports
+  them (`Base`, `rederive.ts`, `SHIPPED_THEMES`), with no control to reach it.
+- Antune and Antithesis set literal colors that seeds do not reach.
+  `rederive.ts` rewrites those literals for new seeds: each takes its tone from
+  its token or selector name, keeps its lightness, and follows its seed's hue
+  and chroma change. The theme's own seeds reproduce the shipped file exactly
+  (tested). Their export is the whole theme file.
+- **View CSS is read-only.** `CodeView.tsx` colors the file with Shiki, loaded
+  on first use with the Playground's themes.
+- **"Pick from website" reads sites in a headless browser.** The browser
+  cannot read other sites (CORS), so both the dev server and deployments
+  answer `POST /api/theme-from-url/` with computed-style readings.
+  `suggest.ts` turns them into three ranked brand colors and values for
+  Neutral, Status, Font, Text size, and Corners. `FromWebsite.tsx` previews the
+  picked suggestions in the preview document's compact `sample` view.
+  `lib/theme-from-url/shared.mjs` holds what both readers share: address
+  parsing, the in-page collector, and one read. Keep it free of Node imports.
+  - **Dev server:** `integrations/theme-from-url.mjs` reads with local
+    Playwright (`lib/theme-from-url/read-page.mjs`), same-origin requests only.
+    All of the headless browser's traffic goes through a proxy on 127.0.0.1
+    (`guardProxy()`) that resolves each host once and connects only to public
+    addresses, so redirects, page scripts, and WebSockets cannot reach the
+    local network. Playwright's request routes cannot enforce this: Chrome
+    follows redirects without showing them to routes. It reads one site at a
+    time: a new request, or the page dropping its request, ends the read in
+    progress. `node site/scripts/brand-colors.mjs <url>` prints the three brand
+    colors from the command line (Node 24).
+  - **Deployments:** the Pages worker (`lib/search/worker.ts`) forwards the
+    request through the `THEME_READER` service binding to the
+    `anta-theme-reader` Worker (`wrangler.reader.jsonc`,
+    `lib/theme-from-url/reader.ts`), which reads with Browser Run through
+    `@cloudflare/playwright`. Browser Run browsers run on Cloudflare's
+    network, so no local-network guard is needed; the Worker refuses
+    `localhost` and IP addresses to answer clearly. Each visitor IP gets six
+    reads a minute (`READ_LIMIT`). `lib/theme-from-url/forward.ts` caches
+    successful readings per address for a day in Pages' cache, so cache hits
+    start no browser and do not count against the limit. Keep `keep_names`
+    off: `page.evaluate()` sends the collector's source to the browser, and
+    esbuild's name helper would add a call the page does not define.
+    Deploy the Worker before Pages, as for search:
+    `pnpm --filter anta-site exec wrangler deploy --config wrangler.reader.jsonc`,
+    with `--env preview` for `anta-theme-reader-preview`. Browser Run must be
+    enabled on the account. Without the binding, the endpoint answers 503 and
+    the dialog says reading is not available.
+- `pnpm test` runs `tests/theme-configurator.test.mjs`. Run it after changing
+  the engine or `tokens.css`.
+
+The previous lab moved to the unlinked `/internal/theming-lab/`.

@@ -4,6 +4,7 @@ import type {} from './Form'
 const target = extract(state => {
   const record = state.window.__antaForm
   if (!record || state.document.querySelector('a-dialog[state="open"]')) return null
+  if (Array.from(state.document.querySelectorAll<HTMLElement & { isOpen?: boolean }>('a-menu')).some(menu => menu.isOpen)) return null
   const name = state.document.getElementById(`${record.id}-name`)
   if (!name?.shadowRoot) return null
   const active = state.document.activeElement

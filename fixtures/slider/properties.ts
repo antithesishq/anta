@@ -19,6 +19,8 @@ const slider = extract(state => {
     dragging: target.shadowRoot!.querySelector('[part~="control"]')!.hasAttribute('data-dragging'),
     focused: state.document.activeElement === target,
     modalOpen: !!state.document.querySelector('a-dialog[state="open"]'),
+    // An open Menu takes arrow, Home, and End key presses from the whole document.
+    menuOpen: Array.from(state.document.querySelectorAll<HTMLElement & { isOpen?: boolean }>('a-menu')).some(menu => menu.isOpen),
     thumb: { left: thumb.left, right: thumb.right, top: thumb.top, bottom: thumb.bottom },
     thumbHittable: target.contains(state.document.elementFromPoint(thumb.left + thumb.width / 2, thumb.top + thumb.height / 2)),
   }
@@ -87,7 +89,7 @@ export const sliderUnrelatedActionsPreserveValue = always(() => {
 
 export const sliderKeyboardChangesValue = always(() => {
   const before = slider.current
-  if (!before || !before.focused || before.requestedDisabled || before.modalOpen) return true
+  if (!before || !before.focused || before.requestedDisabled || before.modalOpen || before.menuOpen) return true
   return next(() => {
     const action = lastAction.current
     if (!action || typeof action !== 'object' || !('PressKey' in action)) return true

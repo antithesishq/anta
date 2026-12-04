@@ -29,6 +29,8 @@ const form = extract(state => {
     submitFocused: state.document.activeElement === submit,
     resetFocused: state.document.activeElement === reset,
     modalOpen: !!state.document.querySelector('a-dialog[state="open"]'),
+    // An open Menu takes key presses from the whole document, and a click outside it closes it.
+    menuOpen: Array.from(state.document.querySelectorAll<HTMLElement & { isOpen?: boolean }>('a-menu')).some(menu => menu.isOpen),
     left: box.left,
     right: box.right,
     edges: fields.map(field => {
@@ -53,7 +55,7 @@ function pressed(before: Form, button: 'submit' | 'reset') {
 
 export const formSubmitButtonSubmitsOnce = always(() => {
   const before = form.current
-  if (!before || before.blocked || before.invalid) return true
+  if (!before || before.blocked || before.invalid || before.menuOpen) return true
   return next(() => {
     const after = form.current
     if (after?.id !== before.id || !pressed(before, 'submit')) return true
@@ -63,7 +65,7 @@ export const formSubmitButtonSubmitsOnce = always(() => {
 
 export const formSubmitsOnlyFromItsSubmitButton = always(() => {
   const before = form.current
-  if (!before) return true
+  if (!before || before.menuOpen) return true
   return next(() => {
     const after = form.current
     if (after?.id !== before.id) return true
@@ -85,7 +87,7 @@ export const formDataMatchesItsFields = always(() => {
 
 export const formResetRestoresDefaults = always(() => {
   const before = form.current
-  if (!before) return true
+  if (!before || before.menuOpen) return true
   return next(() => {
     const after = form.current
     if (after?.id !== before.id || !pressed(before, 'reset')) return true

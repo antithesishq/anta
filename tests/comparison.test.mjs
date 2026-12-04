@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { test } from 'node:test'
 import { build } from 'esbuild'
-import { SYSTEMS, COVERAGE, COVERAGE_URLS } from '../site/src/components/comparison-data.ts'
+import { COMPARISON_SYSTEMS, COVERAGE, COVERAGE_SYSTEMS, COVERAGE_URLS, SYSTEMS } from '../site/src/components/comparison-data.ts'
 
 const read = path => readFile(new URL(path, import.meta.url), 'utf8')
 const cards = await read('../site/src/components/SystemCards.astro')
@@ -12,8 +12,9 @@ const page = await read('../site/src/pages/comparison.mdx')
 test('comparison cards and matrices use the shared system order', async () => {
   for (const component of ['SystemCards', 'ComparisonMatrix', 'CoverageMatrix']) {
     const source = await read(`../site/src/components/${component}.astro`)
-    assert.match(source, /\bCOVERAGE_SYSTEMS\.map\(/)
+    assert.match(source, /\bCOMPARISON_SYSTEMS\.map\(/)
   }
+  assert.deepEqual(COMPARISON_SYSTEMS, COVERAGE_SYSTEMS.filter(system => system.id !== 'polaris'))
 })
 
 test('comparison cards separate measured versions and link their factual claims', () => {

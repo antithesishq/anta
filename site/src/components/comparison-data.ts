@@ -248,7 +248,7 @@ export const SYSTEMS: System[] = [
     bundleSize: '~290 KiB',
     bundleVersion: 'PrimeReact 11.2.4, styled package (December 2026)',
     bundleIncludes: 'All styled React components from @primereact/ui, their dependencies, and the Aura preset. Excludes React, React DOM, separately imported icon sets, and PrimeUI PRO.',
-    browsers: 'Estimated PrimeReact styled baseline: Chrome / Edge 111+, Firefox 121+, and Safari 16.2+ (2023), based on color-mix() and :has() in the shipped styles. PrimeNG also follows the Angular 22 browser baseline.',
+    browsers: 'Estimated compatibility for styled PrimeReact: Chrome / Edge 111+, Firefox 121+, and Safari 16.2+ (2023), based on color-mix() and :has() in the shipped styles. PrimeNG also follows the Angular 22 browser baseline.',
     browserSupport: '~2023',
     sources: [
       { label: 'PrimeReact styled components', href: 'https://primereact.dev/docs/styled/guides/introduction' },

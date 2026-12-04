@@ -8,6 +8,8 @@ changes are not listed.
 ### Added
 
 - [Color seeds](/theming/#color-seeds) have a `--anta-fill-fg-threshold` variable for the fill lightness at which a label or mark turns dark. It defaults to 0.566.
+- [InputNumber](/input-number/) is a number field built on the native number input. Drag across it to scrub the value, press its step buttons, or type. `value` and `onValueChange` use numbers, with `null` for an empty field.
+- [Input](/input-number/#web-component) accepts `scrub` and `steppers` attributes on `<a-input type="number">`, with `steppers`, `step`, `step-up`, and `step-down` parts.
 
 ### Changed
 

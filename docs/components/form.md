@@ -241,7 +241,7 @@ Each section is an `Expander`. Fields inside a section keep their own stacked la
 The form uses `Input`, `Select`, `Slider`, `RadioGroup`, `InputDate`, `InputTime`, `InputAutocomplete`, `Checkbox`, and `Switch`. Give each one a `name` to submit its value. A disabled field, an unchecked `Checkbox` or `Switch`, and a multiple `Select` with nothing selected add no entry to the form's data.
 
 ```tsx
-import { useRef, useState } from 'preact/hooks'
+import { useState } from 'preact/hooks'
 import { Box, Button, Checkbox, Dialog, Expander, Form, Input, InputAutocomplete, InputDate, InputTime, RadioGroup, Select, Slider, Switch, Text, Title, type SelectOption } from '@antadesign/anta'
 
 const TIERS: SelectOption[] = [
@@ -277,12 +277,12 @@ export default function Demo() {
   const [error, setError] = useState<{ id: number; field: AttributeField } | null>(null)
   const [setup, setSetup] = useState(false)
   const [emailReport, setEmailReport] = useState(false)
-  const nextAttribute = useRef(1)
 
   const last = attributes[attributes.length - 1]
   const editAttribute = (id: number) => {
     if (error?.id === id) setError(null)
-    if (id === last) setAttributes(rows => [...rows, nextAttribute.current++])
+    // Decided from the latest rows, so two edits before the next render add one row.
+    setAttributes(rows => rows[rows.length - 1] === id ? [...rows, id + 1] : rows)
   }
 
   const launch = (event: SubmitEvent) => {
@@ -389,7 +389,7 @@ Open **Launch a test run** and enter a config image. Under **Custom attributes**
 `Form` adds no validation of its own. To show an error from your own check, set `status="critical"` on the field and put the message in its `hint`. `Input` exposes the hint as the field's accessible description.
 
 ```tsx
-import { useRef, useState } from 'preact/hooks'
+import { useState } from 'preact/hooks'
 import { Box, Button, Form, Input, Text } from '@antadesign/anta'
 
 type RowErrors = { key?: string; value?: string }
@@ -400,13 +400,13 @@ export default function Demo() {
   const [rows, setRows] = useState([0])
   const [errors, setErrors] = useState<Record<number, RowErrors>>({})
   const [saved, setSaved] = useState<string | null>(null)
-  const nextRow = useRef(1)
 
   const last = rows[rows.length - 1]
   const edit = (id: number) => {
     // Either field can fix the pair, so an edit clears the row's errors until the next save.
     if (errors[id]) setErrors(previous => ({ ...previous, [id]: {} }))
-    if (id === last) setRows(previous => [...previous, nextRow.current++])
+    // Decided from the latest rows, so two edits before the next render add one row.
+    setRows(previous => previous[previous.length - 1] === id ? [...previous, id + 1] : previous)
   }
   const remove = (id: number) => setRows(previous => previous.filter(row => row !== id))
 

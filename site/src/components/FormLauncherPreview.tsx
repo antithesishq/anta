@@ -1,4 +1,4 @@
-import { useRef, useState } from 'preact/hooks'
+import { useState } from 'preact/hooks'
 import { Box, Button, Checkbox, Dialog, Expander, Form, Input, InputAutocomplete, InputDate, InputTime, RadioGroup, Select, Slider, Switch, Text, Title, type SelectOption } from '@antadesign/anta'
 import { useElements } from './useElements'
 
@@ -41,12 +41,12 @@ export default function FormLauncherPreview() {
   const [error, setError] = useState<{ id: number; field: AttributeField } | null>(null)
   const [setup, setSetup] = useState(false)
   const [emailReport, setEmailReport] = useState(false)
-  const nextAttribute = useRef(1)
 
   const last = attributes[attributes.length - 1]
   const editAttribute = (id: number) => {
     if (error?.id === id) setError(null)
-    if (id === last) setAttributes(rows => [...rows, nextAttribute.current++])
+    // Decided from the latest rows, so two edits before the next render add one row.
+    setAttributes(rows => rows[rows.length - 1] === id ? [...rows, id + 1] : rows)
   }
 
   const launch = (event: SubmitEvent) => {

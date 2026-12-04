@@ -1,4 +1,4 @@
-import { useRef, useState } from 'preact/hooks'
+import { useState } from 'preact/hooks'
 import { Box, Button, Form, Input, Text } from '@antadesign/anta'
 import { useElements } from './useElements'
 
@@ -15,13 +15,13 @@ export default function FormAttributesPreview() {
   const [rows, setRows] = useState([0])
   const [errors, setErrors] = useState<Record<number, RowErrors>>({})
   const [saved, setSaved] = useState<string | null>(null)
-  const nextRow = useRef(1)
 
   const last = rows[rows.length - 1]
   const edit = (id: number) => {
     // Either field can fix the pair, so an edit clears the row's errors until the next save.
     if (errors[id]) setErrors(previous => ({ ...previous, [id]: {} }))
-    if (id === last) setRows(previous => [...previous, nextRow.current++])
+    // Decided from the latest rows, so two edits before the next render add one row.
+    setRows(previous => previous[previous.length - 1] === id ? [...previous, id + 1] : previous)
   }
   const remove = (id: number) => setRows(previous => previous.filter(row => row !== id))
 

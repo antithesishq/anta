@@ -207,9 +207,12 @@ export default function Catalog({ rev }: { rev: number }) {
       </Group>
 
       <Group title="Banner">
+        {/* The tone is the row label, so every message, and its action, lines up. */}
         {TONES.map((tone) => (
-          <Banner key={tone} tone={tone} message={`${cap(tone)}: changes apply to new runs.`}
-            actions={<Button size="small" priority="primary" tone={tone}>Review</Button>} />
+          <Row key={tone} label={cap(tone)}>
+            <Banner className={styles.fill} tone={tone} message="Changes apply to new runs."
+              actions={<Button size="small" priority="primary" tone={tone}>Review</Button>} />
+          </Row>
         ))}
       </Group>
 

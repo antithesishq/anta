@@ -111,6 +111,11 @@
 .bottom {
   align-items: end;
 }
+/* Takes the rest of its row, after the label. */
+.fill {
+  flex: 1;
+  min-width: 0;
+}
 .catalogFields {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

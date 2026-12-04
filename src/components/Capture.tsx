@@ -5,6 +5,7 @@ import type {
   CapturePointerInput, CaptureWheelActivation, CaptureWheelInput, CaptureWheelSettle,
 } from '../capture-types'
 import { directionAttribute, panAttributes, pointerCaptureAttributes, wheelSettleAttributes } from './capture-props'
+import { useNativeEventProps } from '../native-event-props'
 
 /** Opt-in input ownership for the light-DOM capture surface. */
 export interface CaptureProps extends BaseProps {
@@ -56,20 +57,25 @@ export const Capture = ({
   className,
   children,
   ...rest
-}: CaptureProps) => (
-  <a-capture
-    wheel-capture={directionAttribute(wheelCapture)}
-    wheel-activation={wheelCapture ? wheelActivation : undefined}
-    wheel-modifier={wheelCapture ? wheelModifier : undefined}
-    {...wheelSettleAttributes(wheelCapture ? wheelSettle : undefined)}
-    {...pointerCaptureAttributes(pointerCapture)}
-    {...panAttributes(pan)}
-    onwheelinput={customEventHandler(onWheelInput)}
-    onpointerinput={customEventHandler(onPointerInput)}
-    onpaninput={customEventHandler(onPanInput)}
-    class={className}
-    {...rest}
-  >
-    {children}
-  </a-capture>
-)
+}: CaptureProps) => {
+  const events = useNativeEventProps({
+    onwheelinput: customEventHandler(onWheelInput),
+    onpointerinput: customEventHandler(onPointerInput),
+    onpaninput: customEventHandler(onPanInput),
+  })
+  return (
+    <a-capture
+      wheel-capture={directionAttribute(wheelCapture)}
+      wheel-activation={wheelCapture ? wheelActivation : undefined}
+      wheel-modifier={wheelCapture ? wheelModifier : undefined}
+      {...wheelSettleAttributes(wheelCapture ? wheelSettle : undefined)}
+      {...pointerCaptureAttributes(pointerCapture)}
+      {...panAttributes(pan)}
+      {...events}
+      class={className}
+      {...rest}
+    >
+      {children}
+    </a-capture>
+  )
+}

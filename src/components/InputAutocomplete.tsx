@@ -50,6 +50,8 @@ export interface InputAutocompleteProps extends Omit<BaseProps, 'children'>, Omi
   clearable?: boolean
   /** Form field name. */
   name?: string
+  /** ID of the associated HTML form. Use this when the field sits outside it. */
+  form?: string
   /** Disable the field. */
   disabled?: boolean
   /** Field label. */

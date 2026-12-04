@@ -7,11 +7,25 @@ changes are not listed.
 
 ### Added
 
-- [Button](/button/) accepts `native` to render a styled HTML button with native form behavior.
 - [Form](/form/) aligns labels and fields in a native form and stacks them in narrow containers. See the patterns for [a submit hotkey](/form/#submit-hotkey) and [sticky actions](/form/#actions).
+
+### Fixed
+
+- Form fields take back only the state they saved, so a Firefox reload no longer fills an [Input](/input/) with a [Checkbox](/checkbox/)'s state.
+
+## 0.3.40 — December 4, 2026
+
+### Added
+
+- [Button](/button/) accepts `native` to render a styled HTML button with native form behavior.
 - [Icon](/icon/) has a `sun-moon` shape for system color mode.
+- [Box](/box/#drag-to-scroll) accepts `dragScroll` for mouse dragging with hidden scrollbars. Use `edgeScroll` with `fade` to scroll by half a viewport when clicking or tapping a faded horizontal edge.
 
 ### Changed
+
+- [Menu](/menu/) keeps submenus open when the pointer leaves. Opening a sibling submenu closes the previous branch and its descendants.
+
+- [SelectFaceted](/select-faceted/) defaults its active-filter count badge and selected-value chips to neutral. Set `toneCount` and `toneSummary` to color them independently.
 
 - The Antithesis theme gives tables from `@antadesign/table` square corners (1px).
 
@@ -22,9 +36,14 @@ changes are not listed.
 
 ### Fixed
 
+- Checkbox, Switch, MenuItem, Box, and Capture deliver native callbacks after React SSR hydration with `hydratingEvents: true`. Box reports its current observation when the hydrated listeners attach.
+- [Box](/box/#drag-to-scroll) preserves the next control click after a drag ends without a click and checks edge hover at most once per frame.
+- [Checkbox](/checkbox/), [Switch](/switch/), [RadioGroup](/radio/),
+  [Slider](/slider/), [InputTime](/input-time/), [InputAutocomplete](/input-autocomplete/),
+  and [Calendar](/input-date/#calendar) accept a typed `form` prop for association with an external form.
+- [Dialog](/dialog/) applies overscroll containment to its body.
 - [Button](/button/) submits and resets forms even when a field name or ID shadows a built-in form property.
 - [Button](/button/) follows the disabled state of its enclosing fieldset and honors the first legend exception.
-- Form fields take back only the state they saved, so a Firefox reload no longer fills an [Input](/input/) with a [Checkbox](/checkbox/)'s state.
 - [Switch](/switch/#label-and-hint) takes up only the track width when rendered without a label or hint.
 - [Select](/select/) and other button-backed Inputs show the Antithesis focus ring only for keyboard focus.
 - [Slider](/slider/) keeps committed drag values within the current bounds when they change mid-drag.

@@ -1,6 +1,6 @@
 {
   "name": "@antadesign/anta",
-  "version": "0.3.39",
+  "version": "0.3.40",
   "license": "SEE LICENSE IN LICENSE.md",
   "type": "module",
   "main": "dist/index.js",
@@ -8,6 +8,7 @@
   "files": [
     "dist",
     "docs",
+    "!docs/comparison.md",
     "NOTICES.md",
     "theme-antithesis-license.md"
   ],
@@ -33,6 +34,10 @@
     "./bundle": {
       "types": "./dist/bundle.d.ts",
       "default": "./dist/bundle.js"
+    },
+    "./native-event-props": {
+      "types": "./dist/native-event-props.d.ts",
+      "default": "./dist/native-event-props.js"
     },
     "./anta_helpers": {
       "types": "./dist/anta_helpers.d.ts",
@@ -87,6 +92,7 @@
     "test:select:package": "node tests/select-package.mjs",
     "test:copy": "node --test tests/copy-csp.mjs",
     "test:copy:package": "node tests/copy-package.mjs",
+    "test:hydration": "node --test tests/native-event-hydration.mjs",
     "test:components": "node tests/components.mjs",
     "test:expander": "node --test tests/expander-csp.mjs",
     "test:expander:package": "node tests/expander-package.mjs",

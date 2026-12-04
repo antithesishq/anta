@@ -367,20 +367,27 @@ export interface ABoxAttributes extends BaseAttributes {
   /** CSS margin shorthand (`margin="0 auto"`). Without typed `attr()`
    * support, set `--box-margin` as well. The JSX wrapper supplies it. */
   margin?: boolean | '' | number | string
+  /** Lets readers drag overflowing content with the mouse and hides scrollbars. */
+  'drag-scroll'?: boolean | ''
+  /** With `fade`, lets readers click or tap a faded horizontal edge to scroll. */
+  'edge-scroll'?: boolean | ''
   /** Masks every edge that currently hides clipped content. */
   fade?: boolean | ''
   /** Space-separated selections: `width`, `height`, `size`, `context`,
    * `overflow`, `edges`, `scroll`, or `all`, in any order. `size` selects
    * width and height; `edges` selects edge transitions. A bare
-   * attribute means `all`. Omission runs no observers unless `fade` is set;
-   * a native event listener alone does not enable observation. */
+   * attribute means `all`. Omission runs no observers unless `fade` or
+   * `drag-scroll` is set. A native event listener alone does not enable
+   * observation. */
   observe?: string
-  /** Keeps measurement observation active outside the viewport when `observe`
-   * or `fade` selects measurement. */
+  /** Keeps measurements active off screen when `observe`, `fade`, or
+   * `drag-scroll` enables them. */
   'observe-offscreen'?: boolean | ''
   /** Minimum interval between measurement reads, CSS state updates, and
-   * events in milliseconds. The initial read is immediate. Omit or pass `0`
-   * for frame-based updates. Invalid or negative values use `0`. */
+   * events in milliseconds. The initial read is immediate. When only `fade`
+   * watches scroll, omission uses a 50 ms interval for scroll-triggered
+   * reads. Pass `0` for frame-based updates. Invalid or negative values use
+   * `0`. */
   throttle?: number | string
   /** Depth of that mask, as a length value (`fade-size="2rem"`). Engines
    *  without typed `attr()` read it from `--box-fade-size` in the host's
@@ -651,8 +658,10 @@ export interface ACheckboxAttributes extends BaseAttributes {
   /** Round the mark to a circle (`::before` `border-radius: 999px`), or a rounded
    *  square via a length value (`round="5px"`). Presence-based for the boolean form. */
   round?: boolean | number | string
-  /** Form field name — the key this checkbox submits under inside a `<form>`. */
+  /** Form field name. The checkbox submits under this name when checked. */
   name?: string
+  /** ID of the associated HTML form. */
+  form?: string
   /** Value submitted when checked. Defaults to `"on"`. */
   value?: string
   /** Fires before the element applies any change. The element dispatches a
@@ -702,6 +711,8 @@ export interface ASwitchAttributes extends BaseAttributes {
   disabled?: boolean | ''
   /** Form field name. */
   name?: string
+  /** ID of the associated HTML form. */
+  form?: string
   /** Value submitted when the switch is checked. Defaults to `"on"`. */
   value?: string
   /** Cancelable pre-change request. `detail` contains `{ next, prev }`. */
@@ -833,6 +844,8 @@ export interface ASliderAttributes extends BaseAttributes {
   step?: number | string
   /** Form field name — submitted through ElementInternals. */
   name?: string
+  /** ID of the associated HTML form. */
+  form?: string
   /** Disables pointer and keyboard interaction. Presence-based. */
   disabled?: boolean | ''
   /** Color of the filled rail. Named tones or a literal CSS color. */
@@ -915,6 +928,8 @@ export interface AInputTimeAttributes extends BaseAttributes {
   size?: 'small' | 'medium' | 'large'
   /** Form field name — the 24-hour value submits via ElementInternals. */
   name?: string
+  /** ID of the associated HTML form. */
+  form?: string
   /** Fires on every segment edit (`input` is composed — it reaches the host). */
   oninput?: (e: any) => void
   /** Fires on commit (blur). */
@@ -951,6 +966,8 @@ export interface ACalendarAttributes extends BaseAttributes {
   'default-state'?: string
   /** Form field name — the selected ISO date submits under this key. */
   name?: string
+  /** ID of the associated HTML form. */
+  form?: string
   /** Disable the whole calendar. Presence-based (`''` on, omit off). */
   disabled?: boolean | ''
   /** Focus signal — `"<iso>#<nonce>"`. When it changes, the element focuses the
@@ -1235,6 +1252,8 @@ export interface ARadioGroupAttributes extends BaseAttributes {
   'default-state'?: string
   /** Form field name — the group submits `name=value`. */
   name?: string
+  /** ID of the associated HTML form. */
+  form?: string
   /** Mark tone cascaded to children that don't set their own, or any literal CSS
    *  color for a one-off custom tone. In `all` scope it colors every child's ring
    *  fill, dot, and unselected border. The option text stays neutral — recolor it

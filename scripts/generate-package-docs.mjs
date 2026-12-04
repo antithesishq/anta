@@ -15,6 +15,8 @@ if (requestedPaths?.length === 0) {
 const catalog = await readPageCatalog()
 const groups = getExportGroups(catalog)
 const exportedPages = [...groups.documentation, ...groups.components.flat(), ...groups.packages]
+const { files: packageFiles } = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'))
+const unpackagedDocs = new Set(packageFiles.filter(path => path.startsWith('!docs/')).map(path => path.slice('!docs/'.length)))
 const changelog = (await readFile(new URL('../CHANGELOG.md', import.meta.url), 'utf8')).trim()
 const sources = Object.fromEntries(await Promise.all(Object.entries({
   tokens: '../src/tokens.css',
@@ -35,6 +37,7 @@ function rewriteSiteLinks(content, currentPath) {
     const [path, hash = ''] = href.split(/(?=#)/)
     const targetPath = localPaths.get(normalizeRoute(path))
     if (!targetPath) return match
+    if (unpackagedDocs.has(targetPath)) return `](https://anta.design${href}${closing})`
 
     const target = relative(dirname(currentPath), targetPath)
     const localTarget = target.startsWith('.') ? target : `./${target}`
@@ -43,7 +46,10 @@ function rewriteSiteLinks(content, currentPath) {
 }
 
 function renderLinks(pages) {
-  return pages.map(page => `- [${page.label}](./${page.exportPath})`).join('\n')
+  return pages.map(page => {
+    const href = unpackagedDocs.has(page.exportPath) ? `https://anta.design${page.path}` : `./${page.exportPath}`
+    return `- [${page.label}](${href})`
+  }).join('\n')
 }
 
 const index = `# Anta documentation

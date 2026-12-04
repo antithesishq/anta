@@ -62,6 +62,8 @@ export interface InputTimeProps extends BaseProps, DOMEventHandlers {
   max?: string
   /** Form field name — the 24-hour value submits under this key. */
   name?: string
+  /** ID of the associated HTML form. Use this when the field sits outside it. */
+  form?: string
   /** Disable the field. */
   disabled?: boolean
   /** Keep the time selectable and focusable while preventing edits. Blur emits

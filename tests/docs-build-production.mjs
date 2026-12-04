@@ -219,6 +219,7 @@ for (const engine of engines) test(`${engine.name()}: package TypeScript referen
   const { page, errors } = await productionPage(t, engine)
   for (const { label, path, name, symbol } of [
     { label: 'Plot package', path: 'plot/reference', name: '@antadesign/plot', symbol: 'Plot' },
+    { label: 'Table package', path: 'table/reference', name: '@antadesign/table', symbol: 'Table' },
     { label: 'Virtual Scroll', path: 'virtual-scroll/reference', name: '@antadesign/virtual-scroll', symbol: 'VirtualScroll' },
   ]) {
     await page.goto('https://anta.test/')
@@ -694,6 +695,12 @@ for (const engine of engines) {
       document.querySelector('.mobile-menu-toggle').getAttribute('aria-expanded') === String(value)
     ), open)
     const contentLeft = () => page.locator('main').evaluate(element => element.getBoundingClientRect().left)
+    const navigate = async path => {
+      await sidebar.locator(`a[href="${path}"]`).click()
+      await page.waitForURL(`https://anta.test${path}`)
+      // The URL changes during the swap. Resizing can still abort the view transition.
+      await page.locator('html[data-astro-transition]').waitFor({ state: 'detached' })
+    }
 
     for (const width of [500, 800]) {
       await page.setViewportSize({ width, height: 844 })
@@ -726,7 +733,7 @@ for (const engine of engines) {
       }
     }
 
-    for (const width of [801, 1280]) {
+    for (const [width, destination] of [[801, '/text/'], [1280, '/input/']]) {
       await page.setViewportSize({ width, height: 844 })
       await expectOpen(true)
       await page.waitForFunction(() => document.querySelector('main').getBoundingClientRect().left === 214)
@@ -752,8 +759,7 @@ for (const engine of engines) {
       assert.equal(await backdrop.evaluate(element => getComputedStyle(element).pointerEvents), 'none')
       await page.mouse.move(width - 20, 144)
       await expectOpen(true)
-      await sidebar.locator('a[href="/text/"]').click()
-      await page.waitForURL('https://anta.test/text/')
+      await navigate(destination)
       await expectOpen(true)
       assert.equal(await sidebar.evaluate(element => getComputedStyle(element).position), 'sticky')
     }
@@ -764,8 +770,7 @@ for (const engine of engines) {
     await expectOpen(false)
     await menu.click()
     await expectOpen(true)
-    await sidebar.locator('a[href="/button/"]').click()
-    await page.waitForURL('https://anta.test/button/')
+    await navigate('/button/')
     await expectOpen(false)
     assert.deepEqual(errors, [])
   })

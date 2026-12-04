@@ -78,6 +78,8 @@ export interface RadioGroupProps extends Omit<BaseProps, "children" | "onChange"
   /** Form field name — the group submits one `name=value` (it's the
    *  form-associated element). */
   name?: string
+  /** ID of the associated HTML form. Use this when the field sits outside it. */
+  form?: string
   /** Plain-text label for the whole group, rendered above the options. */
   label?: string
   /** Plain-text description for the group, rendered directly under `label` (above

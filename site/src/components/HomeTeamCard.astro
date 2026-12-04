@@ -1,5 +1,5 @@
 ---
-import { Card, Text } from '@antadesign/anta'
+import { Card, Text, Title } from '@antadesign/anta'
 
 interface Props {
   name: string
@@ -26,7 +26,7 @@ const hasDescription = description || Astro.slots.has('default')
       style={portraitScale ? { scale: portraitScale } : undefined}
     />
   </div>
-  <h3 slot="header" class="name" title={name}>{name}</h3>
+  <Title slot="header" level={3} font="sans-serif" className="name" title={name}>{name}</Title>
   <Text className="description" size="small" priority="tertiary" truncate={hasDescription ? 2 : false}>
     <slot>{description}</slot>
   </Text>
@@ -52,21 +52,17 @@ const hasDescription = description || Astro.slots.has('default')
     inline-size: 100%;
     block-size: 100%;
     object-fit: contain;
+    filter: var(--home-image-filter, none);
   }
 
   :global(.dark) .portrait img {
     opacity: 0.85;
-    mix-blend-mode: exclusion;
   }
 
   .name {
     margin: clamp(8px, 4cqi, 16px) 0 0;
-    overflow: hidden;
-    color: var(--text-1);
-    font: 300 clamp(16px, 9cqi, 30px) / 1.2 var(--serif);
-    text-overflow: ellipsis;
-    text-wrap: nowrap;
-    white-space: nowrap;
+    font-size: clamp(16px, 9cqi, 30px);
+    overflow-wrap: anywhere;
   }
 
   .description {

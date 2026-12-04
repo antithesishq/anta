@@ -284,6 +284,7 @@ const SHADOW_STYLE = `
 `
 
 const OBSERVED = [
+  'data-anta-scroll-ready',
   'count', 'item-min-height', 'max-non-virtual', 'scrollbar-width', 'content-width', 'height', 'max-height',
   'follow', 'content-key', 'reveal-index', 'reveal-key', 'reveal-target', 'reveal-x', 'marks',
   'wheel-activation', 'scrollbar-hint', 'intercept-keys', 'item-height-fixed', 'secondary-marks',
@@ -564,6 +565,13 @@ export class AVirtualScrollElement extends HTMLElementBase {
 
   attributeChangedCallback(name: string, previous: string | null, value: string | null) {
     if (previous === value || !this.#state) return
+    if (name === 'data-anta-scroll-ready' && value !== null) {
+      this.#range = undefined
+      this.#lastContentSize = ''
+      this.#lastPosition = ''
+      this.#schedule()
+      return
+    }
     if (name === 'content-key') {
       if (!this.hasAttribute('follow')) this.#state = { ...this.#state, atEnd: false }
       pruneHeights(this.#heights, this.#config(), { start: this.#renderedStart, end: this.#renderedEnd }, true)

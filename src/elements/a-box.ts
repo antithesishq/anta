@@ -29,6 +29,33 @@ type DeviceSnapshot = Pick<
 
 const stores = new WeakMap<Window, BoxWindowStore>()
 const FADE_TRANSITION_MS = 140
+const FADE_SCROLL_INTERVAL_MS = 50
+const DRAG_SCROLL_THRESHOLD = 5
+const EDGE_SCROLL_WIDTH = 16
+const DRAG_SCROLL_CONTROLS = [
+  'a-box[drag-scroll], button, input, textarea, select, summary, label, [draggable="true"]',
+  'a-button, a-input, a-slider, a-checkbox, a-switch, a-radio, a-menu-item, a-tab',
+].join(', ')
+type BoxDrag = {
+  id: number
+  x: number
+  y: number
+  horizontal: boolean
+  vertical: boolean
+  scrollX: number
+  scrollY: number
+  minX: number
+  maxX: number
+  maxY: number
+  active: boolean
+  listeners: AbortController
+}
+
+type BoxEdge = 'left' | 'right'
+
+function allowsUserScroll(overflow: string) {
+  return overflow === 'auto' || overflow === 'scroll'
+}
 
 /** A class attribute holding `dark` or `light`, matched against a mutation's
  * recorded previous value (a string, so `classList` is not available). */
@@ -389,8 +416,8 @@ function rounded(value: number): number {
  *
  * Observation is opt-in by attribute and pauses off screen. `observe` selects
  * measurement fields or presets, including `context` and `all`. `fade` keeps
- * clipping states current without selecting event fields. A box with neither
- * runs no observers at all, including the shared visibility observer.
+ * clipping states current without selecting event fields. `drag-scroll`
+ * tracks overflow for its cursor. Other boxes run no measurement observers.
  * `observe-offscreen` opts out of the pause: measurement keeps running while
  * the box is off screen, and the box skips the visibility observer entirely.
  * The `measurement` / `context` / `isTruncated` getters still read on demand.
@@ -403,7 +430,9 @@ function rounded(value: number): number {
  * props, so this is invisible to anyone using `Box`.
  */
 export class ABoxElement extends HTMLElementBase {
-  static observedAttributes = ['fade', 'observe', 'observe-offscreen', 'throttle']
+  static observedAttributes = [
+    'drag-scroll', 'edge-scroll', 'fade', 'observe', 'observe-offscreen', 'throttle', 'data-anta-observation-ready',
+  ]
 
   #internals = this.attachInternals?.()
   #store?: BoxWindowStore
@@ -415,10 +444,11 @@ export class ABoxElement extends HTMLElementBase {
   #measurement?: BoxMeasurement
   #measurementFields = new Set<keyof BoxMeasurement>()
   #watchContent = false
-  #watchScroll = false
+  #scrollMode?: 'observe' | 'fade'
   // Filtering compares against the last event, not the last read.
   #reportedMeasurement?: BoxMeasurement
   #throttledReport?: ReturnType<typeof throttle<() => void>>
+  #throttledFadeScroll?: ReturnType<typeof throttle<() => void>>
   #fadeMaskTimer?: number
   #context?: BoxContext
   #measuring = false
@@ -434,13 +464,23 @@ export class ABoxElement extends HTMLElementBase {
   #visible?: boolean
   #initialMeasurement = false
   #initialContext = false
+  #dragScrollListeners?: AbortController
+  #drag?: BoxDrag
+  #suppressDragClick = false
+  #edgeScrollListeners?: AbortController
+  #edgeHoverFrame?: number
+  #edgeHoverPoint?: Pick<MouseEvent, 'clientX' | 'clientY'>
 
   connectedCallback() {
     this.#store = windowStore(this.view, this.doc)
+    this.#syncDragScroll(this.hasAttribute('drag-scroll'))
+    this.#syncEdgeScroll()
     this.#sync()
   }
 
   disconnectedCallback() {
+    this.#syncDragScroll(false)
+    this.#syncEdgeScroll()
     this.#clearFadeMask()
     this.#stopMeasuring()
     this.#stopReportingContext()
@@ -458,7 +498,17 @@ export class ABoxElement extends HTMLElementBase {
     if (previous === current) return
     if (name === 'fade' && current === null) this.#clearFadeMask()
     if (!this.#store) return
-    if (name === 'fade' || name === 'observe' || name === 'observe-offscreen') this.#sync()
+    if (name === 'data-anta-observation-ready' && current !== null) {
+      // The observers may have reported before the hydrated wrapper subscribed.
+      this.#initialMeasurement = true
+      this.#initialContext = true
+      this.#queueMeasurement()
+      this.#queueContext()
+      return
+    }
+    if (name === 'drag-scroll') this.#syncDragScroll(current !== null)
+    if (name === 'edge-scroll' || name === 'fade') this.#syncEdgeScroll()
+    if (name === 'drag-scroll' || name === 'fade' || name === 'observe' || name === 'observe-offscreen') this.#sync()
     if (name === 'throttle') this.#configureThrottle()
     if (name === 'observe' || name === 'throttle') this.#queueMeasurement()
   }
@@ -493,6 +543,218 @@ export class ABoxElement extends HTMLElementBase {
     this.#sync()
   }
 
+  #syncDragScroll(enabled: boolean) {
+    if (enabled === Boolean(this.#dragScrollListeners)) return
+    if (!enabled) {
+      this.#endDrag()
+      this.#dragScrollListeners?.abort()
+      this.#dragScrollListeners = undefined
+      this.#suppressDragClick = false
+      return
+    }
+    this.#dragScrollListeners = new this.view.AbortController()
+    const { signal } = this.#dragScrollListeners
+    this.addEventListener('pointerdown', this.#clearDragClick, { capture: true, signal })
+    this.addEventListener('pointerdown', this.#startDrag, { signal })
+    this.addEventListener('click', this.#onDragClick, { capture: true, signal })
+  }
+
+  #clearDragClick = () => { this.#suppressDragClick = false }
+
+  #startDrag = (event: PointerEvent) => {
+    if (this.#drag) return
+    if (event.defaultPrevented || event.pointerType !== 'mouse' || event.button !== 0 || this.isContentEditable) return
+    if (this.#hasScrollControl(event, DRAG_SCROLL_CONTROLS)) return
+
+    const { overflowX, overflowY, direction } = this.view.getComputedStyle(this)
+    const rangeX = this.scrollWidth - this.clientWidth
+    const rangeY = this.scrollHeight - this.clientHeight
+    const horizontal = allowsUserScroll(overflowX) && rangeX > 0
+    const vertical = allowsUserScroll(overflowY) && rangeY > 0
+    if (!horizontal && !vertical) return
+
+    const listeners = new this.view.AbortController()
+    const scrollX = this.scrollLeft
+    const scrollY = this.scrollTop
+    // A fresh grab interrupts a smooth scroll started by an edge click.
+    this.scrollTo({ left: scrollX, top: scrollY, behavior: 'instant' })
+    this.#drag = {
+      id: event.pointerId, x: event.clientX, y: event.clientY, horizontal, vertical,
+      scrollX, scrollY, minX: direction === 'rtl' ? -rangeX : 0, maxX: direction === 'rtl' ? 0 : rangeX, maxY: rangeY,
+      active: false, listeners,
+    }
+    const { signal } = listeners
+    const options = { capture: true, signal }
+    this.view.addEventListener('pointermove', this.#moveDrag, options)
+    this.view.addEventListener('pointerup', this.#finishDrag, options)
+    this.view.addEventListener('pointercancel', this.#finishDrag, options)
+    this.view.addEventListener('blur', this.#endDrag, { signal })
+    this.addEventListener('lostpointercapture', this.#finishDrag, { signal })
+    this.addEventListener('selectstart', this.#preventNativeDrag, { signal })
+    this.addEventListener('dragstart', this.#preventNativeDrag, { signal })
+  }
+
+  #hasScrollControl(event: Event, controls: string) {
+    for (const target of event.composedPath()) {
+      if (target === this) break
+      if (target instanceof this.view.Element && target.matches(controls)) return true
+      if (target instanceof this.view.HTMLElement && target.isContentEditable) return true
+    }
+    return false
+  }
+
+  #moveDrag = (event: PointerEvent) => {
+    const drag = this.#drag
+    if (!drag || event.pointerId !== drag.id) return
+    if (!(event.buttons & 1)) {
+      this.#endDrag()
+      return
+    }
+    const left = drag.horizontal ? drag.x - event.clientX : 0
+    const top = drag.vertical ? drag.y - event.clientY : 0
+    if (!drag.active) {
+      if (Math.max(Math.abs(left), Math.abs(top)) < DRAG_SCROLL_THRESHOLD) return
+      // Keep a plain press on its original target, including clicks on links.
+      drag.active = true
+      if (event.isTrusted) this.setPointerCapture(drag.id)
+      this.#setState('drag-scrolling', true)
+    }
+    event.preventDefault()
+    const nextX = drag.horizontal ? Math.max(drag.minX, Math.min(drag.maxX, drag.scrollX + left)) : drag.scrollX
+    const nextY = drag.vertical ? Math.max(0, Math.min(drag.maxY, drag.scrollY + top)) : drag.scrollY
+    // Keep subpixel movement even when the browser rounds the visible position.
+    if (nextX !== drag.scrollX || nextY !== drag.scrollY) {
+      this.scrollTo({ left: nextX, top: nextY, behavior: 'instant' })
+    }
+    drag.scrollX = nextX
+    drag.scrollY = nextY
+    drag.x = event.clientX
+    drag.y = event.clientY
+  }
+
+  #finishDrag = (event: PointerEvent) => {
+    const drag = this.#drag
+    if (!drag || event.pointerId !== drag.id) return
+    if (event.type === 'lostpointercapture' && event.target !== this) return
+    this.#suppressDragClick = drag.active && event.type === 'pointerup'
+    this.#endDrag()
+    if (this.#edgeScrollListeners) this.#queueEdgeHover(event)
+  }
+
+  #endDrag = () => {
+    const drag = this.#drag
+    if (!drag) return
+    this.#drag = undefined
+    drag.listeners.abort()
+    if (this.hasPointerCapture(drag.id)) this.releasePointerCapture(drag.id)
+    this.#setState('drag-scrolling', false)
+  }
+
+  #preventNativeDrag = (event: Event) => event.preventDefault()
+
+  #onDragClick = (event: MouseEvent) => {
+    if ((!this.#suppressDragClick && !this.#drag?.active) || event.detail === 0) return
+    this.#suppressDragClick = false
+    event.preventDefault()
+    event.stopPropagation()
+  }
+
+  #syncEdgeScroll() {
+    const enabled = this.isConnected && this.hasAttribute('edge-scroll') && this.hasAttribute('fade')
+    if (enabled === Boolean(this.#edgeScrollListeners)) return
+    if (!enabled) {
+      this.#edgeScrollListeners?.abort()
+      this.#edgeScrollListeners = undefined
+      this.#clearEdgeHover()
+      return
+    }
+    this.#edgeScrollListeners = new this.view.AbortController()
+    const { signal } = this.#edgeScrollListeners
+    this.addEventListener('pointerdown', this.#claimEdgePress, { capture: true, signal })
+    this.addEventListener('pointerover', this.#queueEdgeHover, { capture: true, signal })
+    this.addEventListener('pointermove', this.#queueEdgeHover, { capture: true, signal })
+    this.addEventListener('pointerleave', this.#clearEdgeHover, { signal })
+    this.addEventListener('click', this.#onEdgeClick, { capture: true, signal })
+  }
+
+  #ownsEdgeEvent(event: MouseEvent) {
+    return event.composedPath().find(target =>
+      target instanceof this.view.Element && target.matches('a-box[edge-scroll][fade]')) === this
+  }
+
+  #edgeZone(point: Pick<MouseEvent, 'clientX' | 'clientY'>): { edge: BoxEdge; styles: CSSStyleDeclaration } | undefined {
+    const rect = this.getBoundingClientRect()
+    const x = point.clientX - rect.left
+    if (x < 0 || x >= rect.width || point.clientY < rect.top || point.clientY >= rect.bottom) return
+    const scale = rect.width / this.offsetWidth
+    const width = this.clientWidth * scale
+    const start = this.clientLeft * scale
+    const maxZone = Math.min(width / 2, EDGE_SCROLL_WIDTH * scale)
+    if (x >= start + maxZone && x < start + width - maxZone) return
+    const styles = this.view.getComputedStyle(this)
+    const fade = parseFloat(styles.getPropertyValue('--_box-edge-size'))
+    const zone = Math.min(maxZone, Math.max(0, fade) * scale)
+    if (!zone) return
+    // Fade depth starts at the scrollport, while the target includes the border.
+    if (x < start + zone) return { edge: 'left', styles }
+    if (x >= start + width - zone) return { edge: 'right', styles }
+  }
+
+  #queueEdgeHover = (event: PointerEvent) => {
+    if (event.pointerType === 'touch' || this.#drag?.active) return
+    this.#edgeHoverPoint = this.#ownsEdgeEvent(event) ? { clientX: event.clientX, clientY: event.clientY } : undefined
+    this.#edgeHoverFrame ??= this.view.requestAnimationFrame(this.#updateEdgeHover)
+  }
+
+  #updateEdgeHover = () => {
+    this.#edgeHoverFrame = undefined
+    const point = this.#edgeHoverPoint
+    this.#edgeHoverPoint = undefined
+    const edge = point && !this.#drag?.active ? this.#edgeZone(point)?.edge : undefined
+    this.#setState('edge-scroll-left', edge === 'left')
+    this.#setState('edge-scroll-right', edge === 'right')
+  }
+
+  #clearEdgeHover = () => {
+    if (this.#edgeHoverFrame !== undefined) this.view.cancelAnimationFrame(this.#edgeHoverFrame)
+    this.#edgeHoverFrame = undefined
+    this.#edgeHoverPoint = undefined
+    this.#setState('edge-scroll-left', false)
+    this.#setState('edge-scroll-right', false)
+  }
+
+  #availableEdge(event: MouseEvent): BoxEdge | undefined {
+    if (!this.#ownsEdgeEvent(event)) return
+    const hit = this.#edgeZone(event)
+    if (!hit || !allowsUserScroll(hit.styles.overflowX)) return
+    const { edge, styles } = hit
+    const range = this.scrollWidth - this.clientWidth
+    const rtl = styles.direction === 'rtl'
+    const available = edge === 'left' ? this.scrollLeft - (rtl ? -range : 0) : (rtl ? 0 : range) - this.scrollLeft
+    if (available > 1) return edge
+  }
+
+  #claimEdgePress = (event: PointerEvent) => {
+    if (event.defaultPrevented || !event.isTrusted || !event.isPrimary || event.button !== 0 || !this.#availableEdge(event)) return
+    this.#suppressDragClick = false
+    // Retarget the click to Box before a control underneath can activate.
+    this.setPointerCapture(event.pointerId)
+    event.preventDefault()
+    event.stopPropagation()
+  }
+
+  #onEdgeClick = (event: MouseEvent) => {
+    if (event.defaultPrevented || this.#suppressDragClick || this.#drag?.active || event.detail === 0 || event.button !== 0) return
+    const edge = this.#availableEdge(event)
+    if (!edge) return
+    event.preventDefault()
+    event.stopPropagation()
+    this.scrollBy({
+      left: (edge === 'left' ? -1 : 1) * this.clientWidth / 2,
+      behavior: this.view.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    })
+  }
+
   /* Nothing observes until something wants the answer, and a box scrolled off
      screen wants nothing until it comes back. Context reporting ignores
      visibility: a mode change has to reach an off-screen box too, and the store
@@ -505,9 +767,11 @@ export class ABoxElement extends HTMLElementBase {
       this.#configureThrottle()
     }
     this.#measurementFields = fields
-    this.#watchContent = this.hasAttribute('fade') || content
-    this.#watchScroll = this.hasAttribute('fade') || scroll
-    const wantsMeasurement = this.hasAttribute('fade') || fields.size > 0
+    const dragScroll = this.hasAttribute('drag-scroll')
+    const fade = this.hasAttribute('fade')
+    this.#watchContent = fade || dragScroll || content
+    this.#scrollMode = scroll ? 'observe' : fade ? 'fade' : undefined
+    const wantsMeasurement = fade || dragScroll || fields.size > 0
     // Opt-in: keep measuring off screen. Such a box has no use for the
     // visibility observer, so it leaves it rather than paying for entries it
     // ignores. `#visible` may go stale meanwhile; if the attribute is removed,
@@ -515,7 +779,7 @@ export class ABoxElement extends HTMLElementBase {
     const offscreen = this.hasAttribute('observe-offscreen')
 
     const measure = this.isConnected && wantsMeasurement
-      && (offscreen || (this.#visible ?? this.hasAttribute('fade')))
+      && (offscreen || (this.#visible ?? fade))
     if (measure) this.#startMeasuring()
     else this.#stopMeasuring()
     if (this.#measuring) this.#syncMeasurementSources()
@@ -582,8 +846,9 @@ export class ABoxElement extends HTMLElementBase {
       this.removeEventListener('input', this.#queueMeasurement)
       this.removeEventListener('load', this.#queueMeasurement, true)
     }
-    if (this.#watchScroll) this.addEventListener('scroll', this.#queueMeasurement, { passive: true })
-    else this.removeEventListener('scroll', this.#queueMeasurement)
+    if (this.#scrollMode) this.addEventListener('scroll', this.#onScroll, { passive: true })
+    else this.removeEventListener('scroll', this.#onScroll)
+    if (this.#scrollMode !== 'fade') this.#throttledFadeScroll?.cancel()
     this.#syncChildObservation()
   }
 
@@ -625,8 +890,10 @@ export class ABoxElement extends HTMLElementBase {
     this.#frame = undefined
     this.#throttledReport?.cancel()
     this.#throttledReport = undefined
+    this.#throttledFadeScroll?.cancel()
+    this.#throttledFadeScroll = undefined
     this.removeEventListener('input', this.#queueMeasurement)
-    this.removeEventListener('scroll', this.#queueMeasurement)
+    this.removeEventListener('scroll', this.#onScroll)
     this.removeEventListener('load', this.#queueMeasurement, true)
     this.doc.fonts?.removeEventListener('loadingdone', this.#queueMeasurement)
     // The last states stay set. Clearing them would flash the `fade` mask off
@@ -663,6 +930,17 @@ export class ABoxElement extends HTMLElementBase {
     const next = (event as FocusEvent).relatedTarget
     if (next instanceof this.view.Node && this.contains(next)) return
     this.#queueContext()
+  }
+
+  #onScroll = () => {
+    // Explicit measurement options keep their cadence. Only the default
+    // fade-driven scroll reads use the slower schedule.
+    if (this.#scrollMode === 'fade' && !this.hasAttribute('throttle')) {
+      this.#throttledFadeScroll ??= throttle(this.#queueMeasurement, FADE_SCROLL_INTERVAL_MS)
+      this.#throttledFadeScroll()
+    } else {
+      this.#queueMeasurement()
+    }
   }
 
   #queueMeasurement = () => {
@@ -727,8 +1005,8 @@ export class ABoxElement extends HTMLElementBase {
     this.#clips = styles.overflowX !== 'visible' || styles.overflowY !== 'visible'
     const clippedX = overflowX && styles.overflowX !== 'visible'
     const clippedY = overflowY && styles.overflowY !== 'visible'
-    const scrollableX = overflowX && (styles.overflowX === 'auto' || styles.overflowX === 'scroll')
-    const scrollableY = overflowY && (styles.overflowY === 'auto' || styles.overflowY === 'scroll')
+    const scrollableX = overflowX && allowsUserScroll(styles.overflowX)
+    const scrollableY = overflowY && allowsUserScroll(styles.overflowY)
     const scrollLeft = Math.round(this.scrollLeft)
     const scrollTop = Math.round(this.scrollTop)
     // A right-to-left box scrolls into negative `scrollLeft`, so the start edge
@@ -776,6 +1054,7 @@ export class ABoxElement extends HTMLElementBase {
   }
 
   #configureThrottle() {
+    this.#throttledFadeScroll?.cancel()
     this.#throttledReport?.cancel()
     this.#throttledReport = undefined
     const interval = Number(this.getAttribute('throttle'))
@@ -872,8 +1151,10 @@ export class ABoxElement extends HTMLElementBase {
   }
 
   #setState(name: string, active: boolean) {
-    if (active) this.#internals?.states?.add(name)
-    else this.#internals?.states?.delete(name)
+    const states = this.#internals?.states
+    if (!states || states.has(name) === active) return
+    if (active) states.add(name)
+    else states.delete(name)
   }
 }
 

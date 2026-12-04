@@ -125,6 +125,11 @@ Use **`onStateChange`** to intercept a toggle or drive a controlled switch. Use 
 />
 ```
 
+## Forms
+
+A checked Switch submits its `value` under its `name`. Set `form` to the form’s
+ID when the Switch sits outside it.
+
 ## Accessibility
 
 The label names the switch for screen readers, and the hint supplies its
@@ -140,6 +145,7 @@ Space toggles the switch. It follows the [WAI-ARIA switch pattern](https://www.w
 | `checked?` | boolean | — | Controlled checked value. In controlled mode, update this in `onStateChange`. |
 | `defaultChecked?` | boolean | false | Initial checked value for an uncontrolled switch. |
 | `disabled?` | boolean | — | Disables interaction and removes the switch from the tab order. |
+| `form?` | string | — | ID of the associated HTML form. Use this when the field sits outside it. |
 | `hint?` | ReactNode | — | Secondary text rendered under the label and exposed as the switch's accessible description. It does not become part of the accessible name. |
 | `label?` | string | — | Visible, stable label for the setting. Use `children` for richer label content. |
 | `labelPosition?` | 'start' \| 'end' | 'end' | Put the visible label before or after the control. Grid layout changes only the visual order, preserving DOM/source order for assistive technologies. |

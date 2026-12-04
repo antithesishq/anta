@@ -37,7 +37,7 @@ export interface APlotSurfaceElement extends HTMLElement {
 // Defer HTMLElement access until explicit browser registration.
 export function create_plot_surface_element(): CustomElementConstructor {
     return class PlotSurfaceElement extends HTMLElement implements APlotSurfaceElement {
-        static observedAttributes = [...CAPTURE_ATTRIBUTES, 'presentation', 'cursor', 'canvas-owner', 'input-scope']
+        static observedAttributes = [...CAPTURE_ATTRIBUTES, 'presentation', 'cursor', 'canvas-owner', 'input-scope', 'data-anta-plot-mount']
 
         readonly #box: ABoxElement
         readonly canvas: HTMLCanvasElement
@@ -137,14 +137,24 @@ export function create_plot_surface_element(): CustomElementConstructor {
                 }
             } else if (name === 'canvas-owner') {
                 this.#scheduleTransfer()
-            } else if (name === 'input-scope' && this.isConnected) {
+            } else if (name === 'data-anta-plot-mount' && value === 'ready' && this.isConnected) {
+                const connection = this.#connection
+                queueMicrotask(() => {
+                    if (connection === this.#connection && this.isConnected) this.#connect()
+                })
+            } else if (name === 'input-scope' && this.#listeners) {
                 this.#listenForMouseInput()
             }
         }
 
         connectedCallback(): void {
+            this.#connect()
+        }
+
+        #connect(): void {
+            // JSX owns the light DOM until commit. Raw surfaces connect immediately.
+            if (this.#listeners || this.getAttribute('data-anta-plot-mount') === 'pending') return
             this.#connection++
-            this.#listeners?.abort()
             this.#listeners = new AbortController()
             const { signal } = this.#listeners
             for (const name of ['measurechange', 'contextchange']) {
@@ -317,7 +327,7 @@ export function create_plot_surface_element(): CustomElementConstructor {
         }
 
         #scheduleTransfer(): void {
-            if (!this.isConnected || this.getAttribute('canvas-owner') !== 'worker' || this.#transferRequested) return
+            if (!this.isConnected || !this.#listeners || this.getAttribute('canvas-owner') !== 'worker' || this.#transferRequested) return
             const connection = this.#connection
 
             // Normal DOM consumers attach listeners in the same mutation batch as mounting the element.

@@ -25,9 +25,15 @@
   initial-value: 0;
 }
 
+@property --_box-edge-size {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 24px;
+}
+
 @layer anta.components {
   /* `a-box` intentionally has no shadow root: it is the consumer's actual CSS
-     box, while its element class only observes the browser state around it. */
+     box, while its element class adds optional observation and interaction. */
   a-box {
     display: block;
     min-width: 0;
@@ -39,6 +45,26 @@
   a-box[display="inline-flex"] { display: inline-flex; }
   a-box[display="grid"] { display: grid; }
   a-box[display="inline-grid"] { display: inline-grid; }
+
+  a-box[drag-scroll] {
+    overflow: auto;
+    scrollbar-width: none;
+  }
+
+  a-box[drag-scroll]::-webkit-scrollbar { display: none; }
+
+  a-box:is([drag-scroll], [edge-scroll]):focus-visible {
+    outline: 2px solid var(--focus-ring, Highlight);
+    outline-offset: 2px;
+  }
+
+  @media (any-pointer: fine) {
+    a-box[drag-scroll]:is(:state(scrollable-x), :state(scrollable-y)) { cursor: grab; }
+    a-box[drag-scroll]:state(drag-scrolling) {
+      cursor: grabbing;
+      user-select: none;
+    }
+  }
 
   /* The wrapper's `gap={8}` becomes an inline --box-gap, the same channel custom
      tones use, and inline always outranks this layer. The typed attr() is a
@@ -114,6 +140,11 @@
     mask-size: 100% 100%;
   }
 
+  /* A mask can clip the outline outside the box. */
+  a-box:is([drag-scroll], [edge-scroll])[fade]:state(fade-mask-active):focus-visible {
+    mask-image: none;
+  }
+
   /* Same two channels as `gap`: the wrapper's `fadeSize` writes the inline
      custom property, the typed attr() serves hand-written HTML. */
   a-box[fade][fade-size] {
@@ -144,6 +175,24 @@
 
   a-box[fade]:state(hidden-start-y) {
     --box-fade-start-y-strength: 1;
+  }
+
+  a-box[edge-scroll][fade] {
+    --_box-edge-size: var(--box-fade-size);
+  }
+
+  @media (any-pointer: fine) {
+    a-box[edge-scroll][fade]:not(:state(drag-scrolling)):state(edge-scroll-left):is(
+      :dir(ltr):state(hidden-start-x), :dir(rtl):state(hidden-end-x)
+    ):state(scrollable-x) {
+      &, & *, & *::part(input), & *::part(input-label) { cursor: w-resize !important; }
+    }
+
+    a-box[edge-scroll][fade]:not(:state(drag-scrolling)):state(edge-scroll-right):is(
+      :dir(ltr):state(hidden-end-x), :dir(rtl):state(hidden-start-x)
+    ):state(scrollable-x) {
+      &, & *, & *::part(input), & *::part(input-label) { cursor: e-resize !important; }
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {

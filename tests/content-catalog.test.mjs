@@ -80,8 +80,8 @@ const expectedSidebar = [
   ["/capture/", "vector-square", "Capture"],
   ["/panel/", "inspection-panel", "Panel"],
   ["/plot/", "chart-network", "Plot"],
-  ["/virtual-scroll/", "scroll-text", "Virtual scroll"],
   ["/table/", "table-2", "Table"],
+  ["/virtual-scroll/", "scroll-text", "Virtual scroll"],
   ["/stickers/", "sticker", "Stickers"],
 ]
 

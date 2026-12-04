@@ -1,5 +1,6 @@
 import { nativeStateChange, toneStyle, roundStyle, roundAttr } from "../anta_helpers"
 import type { BaseProps, ToneScope } from "../general_types"
+import { useNativeEventProps } from '../native-event-props'
 
 type SwitchState = 'checked' | 'unchecked'
 type StateDetail = { next: SwitchState; prev: SwitchState }
@@ -36,6 +37,8 @@ export interface SwitchProps extends BaseProps {
   round?: boolean | number | string
   /** Form field name. A checked switch submits `value` under this name. */
   name?: string
+  /** ID of the associated HTML form. Use this when the field sits outside it. */
+  form?: string
   /** Value submitted while checked.
    * @defaultValue "on" */
   value?: string
@@ -123,6 +126,8 @@ export const Switch = ({
     checked === undefined && defaultChecked !== undefined
       ? defaultChecked ? 'checked' : 'unchecked'
       : undefined
+  const events = useNativeEventProps({ onstatechange, onchange })
+
   const hasLabel = label != null || children != null
 
   return (
@@ -140,8 +145,7 @@ export const Switch = ({
       round={roundAttr(round)}
       label-position={labelPosition && labelPosition !== 'end' ? labelPosition : undefined}
       tabIndex={disabled ? -1 : (tabIndex ?? 0)}
-      onstatechange={onstatechange}
-      onchange={onchange}
+      {...events}
       class={className}
       style={computedStyle}
     >

@@ -68,7 +68,7 @@
     "es-toolkit": "1.52.0"
   },
   "peerDependencies": {
-    "@antadesign/anta": "^0.3.30",
+    "@antadesign/anta": "^0.3.40",
     "react": "^19.0.0"
   },
   "devDependencies": {

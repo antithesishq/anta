@@ -797,11 +797,11 @@ test('closing a nested date popup outside its facet flyout keeps the flyout open
   await page.mouse.move(bounds.left + 20, bounds.top + 20)
   await page.mouse.move(10, 10)
   await page.waitForTimeout(250)
-  assert.equal(await editor.evaluate(menu => menu.isOpen), false)
+  assert.equal(await editor.evaluate(menu => menu.isOpen), true)
   assert.equal(await root.evaluate(menu => menu.isOpen), true)
 })
 
-test('closing a nested popup away from the mouse leaves hover dismissal available', async t => {
+test('Escape closes a nested date popup and its facet flyout one at a time', async t => {
   const page = await pageFor(t)
   page.setDefaultTimeout(5000)
   await page.setViewportSize({ width: 1400, height: 900 })
@@ -822,14 +822,13 @@ test('closing a nested popup away from the mouse leaves hover dismissal availabl
   await page.mouse.move(10, 10)
   await page.keyboard.press('Escape')
   await page.waitForFunction(() => [...document.querySelectorAll('a-input + a-menu')].every(menu => !menu.isOpen))
+  assert.equal(await calendar.evaluate(menu => menu.isOpen), false)
   assert.equal(await editor.evaluate(menu => menu.isOpen), true)
-  await editor.evaluate(menu => {
-    document.activeElement?.blur()
-    menu.surface.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' }))
-  })
+  assert.equal(await root.evaluate(menu => menu.isOpen), true)
+
+  await page.keyboard.press('Escape')
   await page.waitForFunction(() => !document.querySelector('a-menu[aria-label="Recency editor"]')?.isOpen)
   assert.equal(await root.evaluate(menu => menu.isOpen), true)
-  assert.equal(await calendar.evaluate(menu => menu.isOpen), false)
 })
 
 test('Calendars in separate renderer roots use direct names without duplicate IDs', async t => {

@@ -33,7 +33,9 @@ changes are not listed.
   search stopped early. Inspector is built on Tree, and its search uses the same search field. In a [hand-built
   tree](/tree/#web-component), `data-opens-menu` marks an action that opens the context menu; behavior never reads ARIA
   attributes, and `a-tree` sends `itemstatechange` and `itemactivate` for every item, so one listener on the tree
-  answers for all of them.
+  answers for all of them. With [`deferItemMenu`](/tree/#add-actions-and-a-context-menu), a context menu closes and
+  waits until its `<Menu context>` renders `data-menu-ready` for the request `onItemMenu` names, so it never shows the
+  previous item's actions; Inspector uses it for its copy menu.
 - [Button](/button/) accepts `native` to render a styled HTML button with native form behavior.
 - [Icon](/icon/) has a `sun-moon` shape for system color mode.
 

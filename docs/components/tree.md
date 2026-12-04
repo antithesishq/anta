@@ -68,7 +68,8 @@ Place a `<Menu context>` right after the Tree to give every row a context menu.
 It opens on right-click, Shift+F10, or the Menu key, and from an action with
 `opensMenu`. `onItemMenu` reports which item the menu opened on. When the tree
 renders from a worker, the menu can open before that report arrives, so keep the
-menu's items unavailable until it does.
+menu's items unavailable until it does, or make the menu wait for them with
+`deferItemMenu`.
 
 ```tsx
 const [menuItem, setMenuItem] = useState(null)
@@ -83,6 +84,28 @@ const [menuItem, setMenuItem] = useState(null)
 />
 <Menu context>
   <MenuItem label="Rename" disabled={menuItem === null} onSelect={() => rename(menuItem)} />
+</Menu>
+```
+
+When the menu's items depend on the item, as Inspector's copy items do, set
+`deferItemMenu`. A right-click, Shift+F10, the Menu key, or an `opensMenu`
+action then closes any open menu and calls `onItemMenu` with a `request`. The
+menu opens once your `<Menu context>` renders `data-menu-ready={request}` in the
+same update as that item's menu items, so it never shows another item's. Only
+the latest request opens; Escape, a press outside the tree and its menu, or
+removing the item cancels it.
+
+```tsx
+const [menu, setMenu] = useState({ id: null, request: undefined })
+
+<Tree
+  aria-label="Project files"
+  items={items}
+  deferItemMenu
+  onItemMenu={(event, { id, request }) => setMenu({ id, request })}
+/>
+<Menu context data-menu-ready={menu.request}>
+  <MenuItem label={`Rename ${menu.id}`} onSelect={() => rename(menu.id)} />
 </Menu>
 ```
 
@@ -276,10 +299,11 @@ still find it.
 | `aria-label?` | string | — | Accessible name. Give every tree one. |
 | `current?` | string | — | The current item, such as a search match: it's marked `data-current` and scrolled into view after rendering, without moving focus or the keyboard's cursor. The first render doesn't scroll; only a change does. |
 | `defaultOpen?` | string[] | — | Items open on first render, uncontrolled. After that the Tree owns open and close itself. |
+| `deferItemMenu?` | boolean | — | The context menu waits for its content, for a menu whose items depend on the item, such as Inspector's. A right-click, Shift+F10, the Menu key or an `opensMenu` action closes the open menu and fires `onItemMenu` with a `request`; the menu opens once your `<Menu context>` renders `data-menu-ready={request}` in the same update as that item's menu items. Only the latest request opens; Escape, a press outside the tree and its menu, or removing the item cancels it. Leave it off for a menu whose items don't change, which opens at once. |
 | `focusRequest?` | — | — | Moves focus to an item and scrolls it into view. A new `n` repeats the request, so the same item can be focused again. The first render never focuses; only a change does. The item must be shown: every ancestor open. |
 | `indicator?` | TreeIndicator | 'chevron' | The open/closed mark for every item that can open. |
 | `indicatorPlacement?` | 'start' \| 'end' | 'start' | Put the mark before the label or after it. |
-| `onItemMenu?` | (event, detail) => void | — | Fired when a context menu opens on an item: a right-click, Shift+F10, the Menu key, or an action with `opensMenu`. `detail.id` is that item. Put your own `<Menu context>` right after the Tree: it opens by itself, since a root Menu's trigger region is the element before it. From a worker, the menu can open before this reaches you, so render its items for "no item yet" until it does. |
+| `onItemMenu?` | (event, detail) => void | — | Fired when a context menu opens on an item: a right-click, Shift+F10, the Menu key, or an action with `opensMenu`. `detail.id` is that item. Put your own `<Menu context>` right after the Tree: it opens by itself, since a root Menu's trigger region is the element before it. From a worker, the menu can open before this reaches you, so render its items for "no item yet" until it does, or set `deferItemMenu`. With `deferItemMenu`, `detail.request` names the request your menu acknowledges. |
 | `onStateChange?` | (event, detail) => void | — | Fired before items open or close. `detail.ids` are the items the request changes, the requested item first, and `detail.state` is what it asks them to become. `detail.next` is the requested list of open ids and `detail.prev` the current one, both as of the last render. `scope` is `'subtree'` for Alt+click and Alt+Enter, which open or close the item and everything under it, and `'item'` otherwise. An uncontrolled Tree applies a subtree request to the `items` it has; a controlled caller with children it hasn't loaded yet works out the rest. `event.preventDefault()` vetoes an uncontrolled change. In controlled mode, apply `ids` and `state` to your latest `open` to accept, as `applyOpenRequest` does: two requests can arrive before a render lands, as when the tree renders from a worker, and both carry the same `prev`, so setting `open` to `next` would drop the first. |
 | `open?` | string[] | — | Controlled open items, by id. When set, you own open and close: the tree shows exactly this, and a click or key only requests a change through `onStateChange`. `[]` is controlled with nothing open. Leave it undefined (and use `defaultOpen`) for uncontrolled. |
 | `renderIndicator?` | (item, state) => ReactNode | — | Replaces each row's mark. |
@@ -384,7 +408,7 @@ one at a time also registers `a-button`, `a-icon`, and `a-tooltip`.
 | `itemstatechange` | `a-tree` | `{ id, next, prev, scope }` | Before an item's own `statechange`; cancelable, and canceling it cancels the request |
 | `itemactivate` | `a-tree` | `{ id }` | With a leaf's `activate` |
 | `navigate` | `a-tree` | `{ id }` | Focus moves to another item; bubbles |
-| `itemmenu` | `a-tree` | `{ id }` | Just before a context menu opens on an item |
+| `itemmenu` | `a-tree` | `{ id, request }` | Just before a context menu opens on an item; `request` only with `data-defer-menu` |
 
 `itemstatechange` and `itemactivate` let one listener on `a-tree` answer for
 every item. They need each item's `item-id`.
@@ -393,6 +417,10 @@ Set `data-focus="<item-id>#<n>"` on `a-tree` to focus an item, and
 `data-reveal="<item-id>#<n>"` to scroll an item into view without focusing it.
 Both act only when they change after the tree is in the page: a value the tree
 starts with does nothing.
+
+With `data-defer-menu` on `a-tree`, a context menu waits for its content:
+`itemmenu` carries a `request`, and the `<a-menu context>` after the tree opens
+once it has `data-menu-ready` set to that request.
 
 ## Styling
 

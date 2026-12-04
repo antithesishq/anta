@@ -7,6 +7,7 @@ import { nativeStateChange, optionPresentationAttrs, useValueMirror } from "../a
 import type { ATreeItemStateChangeDetail, BaseProps, OptionPresentationProps } from "../general_types"
 import type { IconShape } from "../elements/a-icon.shapes"
 import { useId, useMemo, useState } from "../jsx-runtime"
+import { useNativeEventProps } from "../native-event-props"
 import { Button } from "./Button"
 import { Tooltip } from "./Tooltip"
 
@@ -111,8 +112,18 @@ export interface TreeProps extends Omit<BaseProps, "children"> {
    *  own `<Menu context>` right after the Tree: it opens by itself, since a root
    *  Menu's trigger region is the element before it. From a worker, the menu
    *  can open before this reaches you, so render its items for "no item yet"
-   *  until it does. */
-  onItemMenu?: (event: CustomEvent, detail: { id: string }) => void
+   *  until it does, or set `deferItemMenu`. With `deferItemMenu`,
+   *  `detail.request` names the request your menu acknowledges. */
+  onItemMenu?: (event: CustomEvent, detail: TreeItemMenuDetail) => void
+  /** The context menu waits for its content, for a menu whose items depend on
+   *  the item, such as Inspector's. A right-click, Shift+F10, the Menu key or
+   *  an `opensMenu` action closes the open menu and fires `onItemMenu` with a
+   *  `request`; the menu opens once your `<Menu context>` renders
+   *  `data-menu-ready={request}` in the same update as that item's menu items.
+   *  Only the latest request opens; Escape, a press outside the tree and its
+   *  menu, or removing the item cancels it. Leave it off for a menu whose
+   *  items don't change, which opens at once. */
+  deferItemMenu?: boolean
   /** Moves focus to an item and scrolls it into view. A new `n` repeats the
    *  request, so the same item can be focused again. The first render never
    *  focuses; only a change does. The item must be shown: every ancestor open. */
@@ -128,6 +139,14 @@ export interface TreeProps extends Omit<BaseProps, "children"> {
 }
 
 type ElementEvent<D> = CustomEvent<D> | { nativeEvent: CustomEvent<D> }
+/** What a Tree's `onItemMenu` receives. */
+export type TreeItemMenuDetail = {
+  /** The item the context menu is for. */
+  id: string
+  /** With `deferItemMenu`: render it as your `<Menu context>`'s
+   *  `data-menu-ready` once that item's menu items are rendered. */
+  request?: string
+}
 /** The request a Tree's `onStateChange` receives. */
 export type TreeStateChangeDetail = {
   /** The ids this request opens or closes, the requested item first. */
@@ -200,6 +219,7 @@ export const Tree = ({
   renderLabel,
   renderIndicator,
   onItemMenu,
+  deferItemMenu,
   focusRequest,
   current,
   toolbar,
@@ -212,6 +232,9 @@ export const Tree = ({
   const openSet = useMemo(() => new Set(openIds), [openIds])
   // The roving Tab stop, kept current from the element's `navigate`.
   const [active, setActive] = useState<string | null>(null)
+  // The newest deferred menu request seen. Requests count up, so one that
+  // arrives after a newer one, as from a worker, is stale and never reported.
+  const [menuRequests] = useState(() => ({ latest: 0 }))
   const baseId = useId()
 
   // Every open or close goes through here: the caller hears the request, and
@@ -239,16 +262,22 @@ export const Tree = ({
   walk(items, true)
   const tabStop = active !== null && visible.includes(active) ? active : visible[0]
 
-  // Listeners sit on the tree alone, bound directly as plain props: the element
-  // reports every item's request there, by id, so rows carry no listeners.
-  const events = {
+  // Listeners sit on the tree alone: the element reports every item's request
+  // there, by id, so rows carry no listeners. One shared hydration gate covers them.
+  const events = useNativeEventProps({
     onnavigate: (e: ElementEvent<{ id: string }>) => {
       const { detail, isOwn } = nativeStateChange(e)
       if (isOwn && detail) setActive(detail.id)
     },
-    onitemmenu: (e: ElementEvent<{ id: string }>) => {
+    onitemmenu: (e: ElementEvent<TreeItemMenuDetail>) => {
       const { event, detail } = nativeStateChange(e)
-      if (detail) onItemMenu?.(event, detail)
+      if (!detail) return
+      if (detail.request !== undefined) {
+        const n = Number(detail.request)
+        if (n < menuRequests.latest) return
+        menuRequests.latest = n
+      }
+      onItemMenu?.(event, detail)
     },
     onitemstatechange: (e: ElementEvent<ATreeItemStateChangeDetail>) => {
       const { event, detail, isOwn } = nativeStateChange(e)
@@ -265,7 +294,7 @@ export const Tree = ({
       const item = detail && byId.get(detail.id)
       if (isOwn && item && item.children === undefined) item.onClick?.(event)
     },
-  }
+  })
 
   const indicatorNodes = (item: TreeItem, state: TreeItemState, expandable: boolean) => {
     if (renderIndicator)
@@ -352,6 +381,7 @@ export const Tree = ({
       // focuses or scrolls; each later change does.
       data-focus={focusRequest && `${focusRequest.id}#${focusRequest.n}`}
       data-reveal={current === undefined ? undefined : `${current}#0`}
+      data-defer-menu={deferItemMenu ? "" : undefined}
       {...events}
       class={className}
       style={style}

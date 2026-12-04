@@ -112,6 +112,10 @@ type View = {
   /** The row the open context menu is for. Null while it's closed, and until
    *  `onItemMenu` names the row, so the copy items never hold another row's text. */
   menuRow: string | null
+  /** The Tree's request for the menu on `menuRow`. Rendered as the Menu's
+   *  `data-menu-ready` with that row's items, so the menu opens only once
+   *  they're in the DOM. */
+  menuRequest: string | null
   /** Keys for the copy items. A new key remounts an item, which clears its ✓
    *  feedback; MenuItemCopy otherwise keeps it for two seconds, across menus. */
   copyKeys: CopyKeys
@@ -261,7 +265,7 @@ export const Inspector = ({
   }
   const [pages, setPages] = useState<ReadonlyMap<string, number>>(NO_PAGES)
   // The copy menu and a cycle's jump belong to one value; a new value starts fresh.
-  const fresh: View = { root, menuRow: null, copyKeys: NO_COPY_KEYS, reveal: null }
+  const fresh: View = { root, menuRow: null, menuRequest: null, copyKeys: NO_COPY_KEYS, reveal: null }
   const [view, setView] = useState<View>(fresh)
   const current = view.root === root ? view : fresh
   const update = (change: (view: View) => Partial<View>) =>
@@ -422,22 +426,24 @@ export const Inspector = ({
             ? [...deepOpen(current.root, { ...state, open: new Set(open) }, id, requested === "open")]
             : applyOpenRequest(open, { ids: [id], state: requested }))
         }}
-        // The menu opens at once, and the copy items stay disabled until this
-        // update names the row; from a worker, that's a round trip later.
-        // Known gap: a right-click on another row while the menu is open moves the
-        // menu without closing it, so until this update lands, the items still
-        // hold the previous row's text. tests/inspector-csp.mjs pins this.
+        // The Tree closes the menu and waits: this update renders the row's copy
+        // items with its request as the Menu's `data-menu-ready`, and only then
+        // does the menu open. From a worker, that's a round trip later, and a
+        // right-click on another row can never show this row's text.
         // Each opening starts with no copy feedback showing.
-        onItemMenu={(_event, { id }) => update(({ copyKeys }) => ({ menuRow: id, copyKeys: remount(copyKeys) }))}
+        deferItemMenu
+        onItemMenu={(_event, { id, request }) =>
+          update(({ copyKeys }) => ({ menuRow: id, menuRequest: request ?? null, copyKeys: remount(copyKeys) }))}
         focusRequest={current.reveal ?? undefined}
         {...rest}
       />
       <Menu
         context
+        data-menu-ready={current.menuRequest ?? undefined}
         onStateChange={(_event, { next }) => {
           // Closing clears the feedback, so it can't reappear in the next menu,
           // and forgets the row, so the next opening waits for its own.
-          if (!next) update(({ copyKeys }) => ({ menuRow: null, copyKeys: remount(copyKeys) }))
+          if (!next) update(({ copyKeys }) => ({ menuRow: null, menuRequest: null, copyKeys: remount(copyKeys) }))
         }}
       >
         <MenuItemCopy

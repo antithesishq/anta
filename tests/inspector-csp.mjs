@@ -135,15 +135,17 @@ const app = `
   // would, then sends a fresh copy. The real wrapper sees the gap; Menu still
   // opens at once. Capture on window runs before any listener on the element.
   window.itemmenuArrivals = 0
+  // A delay in ms, or a function of the row id, for a different round trip per row.
   window.delayRowMenu = delay => window.addEventListener('itemmenu', event => {
     if (event.replayed) { window.itemmenuArrivals++; return }
     event.stopImmediatePropagation()
     const target = event.target
+    const ms = typeof delay === 'function' ? delay(event.detail.id) : delay
     setTimeout(() => {
       const replay = new CustomEvent('itemmenu', { detail: event.detail })
       replay.replayed = true
       target.dispatchEvent(replay)
-    }, delay)
+    }, ms)
   }, true)
   window.renderDelayed = delay => render(React.createElement(Delayed, { delay }), mount())
 `
@@ -643,43 +645,66 @@ for (const engine of engines) {
     assert.deepEqual((await copyItems(page))[1], { label: 'Copy JSON', disabled: true, copy: '', hint: 'Not JSON: a Map' })
   })
 
-  test.fast(`${name}: with itemmenu delayed, the copy items wait for their row`, async t => {
+  const menuOpen = page => page.evaluate(() => document.querySelector('a-menu[context]').isOpen)
+
+  test.fast(`${name}: with itemmenu delayed, the menu opens only once its row's items are ready`, async t => {
     const page = await pageFor(t, engine)
     await renderInspector(page)
     await page.evaluate(() => window.delayRowMenu(150))
     const arrivals = () => page.evaluate(() => window.itemmenuArrivals)
-    // A first opening: every item stays disabled until its row's answer.
+    // A first opening: closed until its row's answer, then open with that row's items.
     await page.locator(rowText('r/.results')).click({ button: 'right' })
-    await until(page, async () => (await copyItems(page)).length === 3, 'the menu did not open')
     assert.equal(await arrivals(), 0, 'the delay was too short to check before the answer')
-    assert.deepEqual((await copyItems(page)).map(item => item.disabled), [true, true, true])
-    await until(page, async () => (await copyItems(page)).every(item => !item.disabled), 'the items never became available')
+    assert.equal(await menuOpen(page), false, 'the menu opened before its row answered')
+    await until(page, () => menuOpen(page), 'the menu never opened')
+    assert.deepEqual((await copyItems(page)).map(item => item.disabled), [false, false, false])
     assert.deepEqual((await copyItems(page)).map(item => item.copy).slice(1), ['[{"id":"t1","ok":true},{"id":"t2","ok":false}]', 'results'])
-    // Closed, then opened on another row: waiting again, never showing r/.results's text.
+    // Closed, then opened on another row: closed again until r/.name answers.
     await page.keyboard.press('Escape')
     await page.locator(rowText('r/.name')).click({ button: 'right' })
     assert.equal(await arrivals(), 1)
-    assert.deepEqual((await copyItems(page)).map(item => item.disabled), [true, true, true])
-    await until(page, async () => (await copyItems(page))[2].copy === 'name' && !(await copyItems(page))[2].disabled, 'the items never showed r/.name')
+    assert.equal(await menuOpen(page), false)
+    await until(page, () => menuOpen(page), 'the menu never opened on r/.name')
     assert.deepEqual((await copyItems(page)).map(item => item.copy), ['run', '"run"', 'name'])
   })
 
-  // Tripwire for the known gap in the comment on `onItemMenu` in Inspector.tsx:
-  // Menu moves an open menu to another row without closing, so until itemmenu
-  // lands, the items still hold the previous row's text. If this fails, the gap
-  // was closed; update that comment and this test.
-  test.fast(`${name}: re-targeting an open menu keeps the previous row's text until itemmenu arrives (known gap)`, async t => {
+  test.fast(`${name}: right-clicking another row closes the open menu until that row's items are ready`, async t => {
     const page = await pageFor(t, engine)
     await renderInspector(page)
-    await page.evaluate(() => window.delayRowMenu(150))
+    await page.evaluate(() => window.delayRowMenu(id => id === 'r/.name' ? 300 : 0))
     await page.locator(rowText('r/.results')).click({ button: 'right' })
-    await until(page, async () => (await copyItems(page))[2]?.copy === 'results' && !(await copyItems(page))[2].disabled, 'the menu never showed r/.results')
+    await until(page, async () => await menuOpen(page) && (await copyItems(page))[2].copy === 'results', 'the menu never opened on r/.results')
     // The open menu sits below r/.results, so right-click a row above it.
     await page.locator(rowText('r/.name')).click({ button: 'right' })
-    const before = await copyItems(page)
     assert.equal(await page.evaluate(() => window.itemmenuArrivals), 1, 'the delay was too short to check before the answer')
-    assert.deepEqual(before.map(item => [item.disabled, item.copy]).slice(2), [[false, 'results']])
-    await until(page, async () => (await copyItems(page))[2].copy === 'name', 'the menu never moved to r/.name')
+    assert.equal(await menuOpen(page), false, 'the menu stayed open, still holding r/.results')
+    await until(page, () => menuOpen(page), 'the menu never reopened on r/.name')
+    assert.deepEqual((await copyItems(page)).map(item => [item.disabled, item.copy]), [[false, 'run'], [false, '"run"'], [false, 'name']])
+    // Copying from the reopened menu copies r/.name's value.
+    await page.evaluate(() => {
+      window.copied = []
+      navigator.clipboard.writeText = text => { window.copied.push(text); return Promise.resolve() }
+    })
+    await page.locator('a-menu-item', { hasText: 'Copy string' }).click()
+    await until(page, async () => (await page.evaluate(() => window.copied)).length > 0, 'nothing was copied')
+    assert.deepEqual(await page.evaluate(() => window.copied), ['run'])
+  })
+
+  test.fast(`${name}: when an earlier row answers late, only the latest row's menu opens`, async t => {
+    const page = await pageFor(t, engine)
+    await renderInspector(page)
+    // B (r/.name) answers after C (r/.log).
+    await page.evaluate(() => window.delayRowMenu(id => id === 'r/.name' ? 400 : 100))
+    await page.locator(rowText('r/.name')).click({ button: 'right' })
+    await page.locator(rowText('r/.log')).click({ button: 'right' })
+    assert.equal(await menuOpen(page), false)
+    await until(page, () => menuOpen(page), 'the menu never opened on r/.log')
+    assert.equal((await copyItems(page))[2].copy, 'log')
+    // B's late answer arrives: it neither reopens nor retargets the menu.
+    await until(page, async () => (await page.evaluate(() => window.itemmenuArrivals)) === 2, "r/.name's answer never arrived")
+    await settle(page)
+    assert.equal(await menuOpen(page), true)
+    assert.equal((await copyItems(page))[2].copy, 'log', "a late answer replaced r/.log's items")
   })
 
   test.fast(`${name}: block rows cut every value at the same edge, keys whole`, async t => {

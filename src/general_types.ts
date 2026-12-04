@@ -1447,11 +1447,15 @@ export interface ATreeAttributes extends BaseAttributes {
   'data-focus'?: string
   /** Scroll an item into view without moving focus: `"<item-id>#<n>"`. */
   'data-reveal'?: string
+  /** A context menu waits for its content: `itemmenu` carries a `request`,
+   *  and the following `<a-menu context>` opens once it has
+   *  `data-menu-ready="<request>"`. */
+  'data-defer-menu'?: ''
   /** The keyboard's cursor moved: `detail.id` is the item. Bubbles. */
   onnavigate?: (event: CustomEvent<{ id: string }> | { nativeEvent: CustomEvent<{ id: string }> }) => void
   /** A context menu is opening on an item: `detail.id`. Sent just before the
    *  `contextmenu` that opens a following `<a-menu context>`. */
-  onitemmenu?: (event: CustomEvent<{ id: string }> | { nativeEvent: CustomEvent<{ id: string }> }) => void
+  onitemmenu?: (event: CustomEvent<{ id: string; request?: string }> | { nativeEvent: CustomEvent<{ id: string; request?: string }> }) => void
   /** An item asks to open or close, sent on the tree before the item's own
    *  `statechange`. Cancelable: `preventDefault()` cancels the request. */
   onitemstatechange?: (event: CustomEvent<ATreeItemStateChangeDetail> | { nativeEvent: CustomEvent<ATreeItemStateChangeDetail> }) => void

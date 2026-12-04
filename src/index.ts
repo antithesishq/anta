@@ -209,7 +209,7 @@ export type {
 export { Tabs } from './components/Tabs'
 export type { TabsProps, TabOption, TabsChangeAttrs } from './components/Tabs'
 export { Tree, applyOpenRequest } from './components/Tree'
-export type { TreeProps, TreeItem, TreeAction, TreeIndicator, TreeItemState, TreeStateChangeDetail } from './components/Tree'
+export type { TreeProps, TreeItem, TreeAction, TreeIndicator, TreeItemState, TreeStateChangeDetail, TreeItemMenuDetail } from './components/Tree'
 export { TreeSearchBar } from './components/TreeSearchBar'
 export type { TreeSearchBarProps } from './components/TreeSearchBar'
 export { treeSearch, treeHighlight } from './components/tree-search'

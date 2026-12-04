@@ -2,12 +2,13 @@ import assert from 'node:assert/strict'
 import { after, before } from 'node:test'
 import { componentTest as test, componentEngines } from './component-tier.mjs'
 import { createServer } from 'node:http'
-import { createRequire } from 'node:module'
+import { createRequire, Module } from 'node:module'
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { build } from 'esbuild'
 
 const requireSite = createRequire(new URL('../site/package.json', import.meta.url))
+const requirePlot = createRequire(new URL('../plot/package.json', import.meta.url))
 const require = createRequire(import.meta.url)
 const { chromium, firefox, webkit } = requireSite('playwright')
 const engines = componentEngines([chromium, firefox, webkit])
@@ -130,12 +131,19 @@ const jsxApp = `
         else if (window.accept) setOpen(detail.next)
       } }
       : { defaultOpen: ['src'], onStateChange: (event, detail) => { window.log.push(detail); if (window.veto) event.preventDefault() } }
+    // With props.defer, the menu waits: the test acknowledges a request with window.ackMenu.
+    const [ready, setReady] = useState(undefined)
+    window.ackMenu = setReady
+    window.menuRequests = window.menuRequests ?? []
+    const [dropped, setDropped] = useState(null)
+    window.dropItem = setDropped
     const tree = React.createElement(Tree, {
       'aria-label': 'Files',
-      items: toItems(files),
+      items: toItems(files).filter(item => item.id !== dropped),
+      deferItemMenu: props.defer,
       indicator: { closed: React.createElement(Icon, { shape: 'folder-close' }), open: React.createElement(Icon, { shape: 'folder-open' }) },
       ...state,
-      onItemMenu: (event, { id }) => setMenuItem(id),
+      onItemMenu: (event, detail) => { window.menuRequests.push(detail); setMenuItem(detail.id) },
       focusRequest: focus,
       current,
       toolbar: props.toolbar ? React.createElement('input', { id: 'find', 'aria-label': 'Find' }) : undefined,
@@ -146,7 +154,7 @@ const jsxApp = `
       } : {}),
     })
     return React.createElement(React.Fragment, null, tree,
-      React.createElement(Menu, { context: true }, React.createElement(MenuItem, { label: 'Rename ' + (menuItem ?? '…') })))
+      React.createElement(Menu, { context: true, 'data-menu-ready': ready }, React.createElement(MenuItem, { label: 'Rename ' + (menuItem ?? '…') })))
   }
   window.renderTree = props => render(React.createElement(App, props), document.querySelector('#mount'))
   // A leaf that removes itself when activated, as the Inspector's last "Show more" row does.
@@ -188,6 +196,48 @@ before(async () => {
     alias: { '@antadesign/anta': source, react: requireSite.resolve('preact/compat') },
   })
   for (const file of jsx.outputFiles) if (file.path.endsWith('.js')) assets.set('/jsx.js', file.text)
+  // React SSR: the server renders the tree's HTML, then the client hydrates it.
+  const ssrApp = `
+    import React from 'react'
+    import { Tree } from '${source}/components/Tree'
+    import { configure } from '${source}/jsx-runtime'
+    const h = React.createElement
+    const log = entry => { if (typeof window !== 'undefined') window.ssrLog.push(entry) }
+    export const app = () => h(Tree, {
+      'aria-label': 'Files',
+      items: [
+        { id: 'src', label: 'src', children: [{ id: 'src/index.ts', label: 'index.ts' }] },
+        { id: 'README.md', label: 'README.md', onClick: () => log('open:README.md') },
+      ],
+      onStateChange: (event, detail) => log(detail.state + ':' + detail.ids.join(',')),
+    })
+    export { configure, React }
+  `
+  const ssrOptions = {
+    bundle: true, write: false, target: 'es2022', jsx: 'automatic', jsxImportSource: '@antadesign/anta',
+    nodePaths: [resolve('node_modules'), resolve('site/node_modules')],
+    alias: {
+      '@antadesign/anta/jsx-runtime': resolve('src/jsx-runtime'), react: resolve('node_modules/react'),
+      'react-dom/client': requirePlot.resolve('react-dom/client'), 'react-dom/server': requirePlot.resolve('react-dom/server'),
+    },
+  }
+  const ssrServer = await build({ ...ssrOptions, format: 'cjs', platform: 'node', stdin: { resolveDir: process.cwd(), contents: `${ssrApp}
+    import { renderToString } from 'react-dom/server'
+    export const render = () => renderToString(app())` } })
+  const ssrModule = new Module(resolve('tests/tree-ssr.cjs'))
+  ssrModule._compile(ssrServer.outputFiles[0].text, ssrModule.id)
+  const ssrClient = await build({ ...ssrOptions, format: 'esm', define: { 'process.env.NODE_ENV': '"production"' }, stdin: { resolveDir: process.cwd(), contents: `${ssrApp}
+    import { hydrateRoot } from 'react-dom/client'
+    window.ssrLog = []
+    window.recoveries = []
+    window.originalTree = document.querySelector('a-tree')
+    configure(React.createElement, React.Fragment, React, { hydratingEvents: true })
+    // Set after hydration's commits, including the listener update.
+    const Ready = () => { React.useEffect(() => { setTimeout(() => { window.hydrated = true }) }, []); return null }
+    hydrateRoot(document.querySelector('#mount'), app(), { onRecoverableError: error => window.recoveries.push(error.message) })
+    hydrateRoot(document.querySelector('#ready'), h(Ready))` } })
+  assets.set('/ssr-client.js', ssrClient.outputFiles[0].text)
+  assets.set('/ssr', `<!doctype html><link rel="stylesheet" href="/granular.css"><script src="/boot.js"></script><div id="mount">${ssrModule.exports.render()}</div><div id="ready"></div><script type="module" src="/granular.js"></script><script type="module" src="/ssr-client.js"></script>`)
   assets.set('/axe.js', await readFile(require.resolve('axe-core/axe.min.js'), 'utf8'))
   assets.set('/antithesis.css', await readFile(resolve(source, 'theme-antithesis.css'), 'utf8'))
   assets.set('/boot.js', `window.cspViolations=[]; document.addEventListener('securitypolicyviolation', e=>window.cspViolations.push(e.effectiveDirective));`)
@@ -777,6 +827,87 @@ for (const engine of engines) {
     assert.deepEqual((await log(page)).filter(entry => typeof entry === 'string' && entry.startsWith('open:')), ['open:README.md', 'open:README.md'])
   })
 
+  // ─── Deferred menu ────────────────────────────────────────────────────────
+
+  const menuOpen = page => page.evaluate(() => document.querySelector('a-menu').isOpen)
+  const lastRequest = page => page.evaluate(() => window.menuRequests.at(-1))
+  // Waits long enough for a menu that opens at once to have opened.
+  const stillClosed = async page => { await settle(page); await page.waitForTimeout(50); assert.equal(await menuOpen(page), false, 'the menu opened before it was acknowledged') }
+
+  test.fast(`${name}: with deferItemMenu, a right-click, Shift+F10 and More open the menu only once it's acknowledged`, async t => {
+    const page = await pageFor(t, engine, { kind: 'jsx', props: { defer: true } })
+    await settle(page)
+    // A right-click: the menu opens at the pointer once acknowledged, without taking focus.
+    await rowText(page, 'README.md').click({ button: 'right' })
+    const first = await lastRequest(page)
+    assert.deepEqual(first, { id: 'README.md', request: '1' })
+    await stillClosed(page)
+    await page.evaluate(request => window.ackMenu(request), first.request)
+    await page.waitForFunction(() => document.querySelector('a-menu').isOpen)
+    assert.ok(await page.evaluate(() => document.querySelector('a-menu-item').textContent.includes('Rename README.md')))
+    await page.keyboard.press('Escape')
+    await page.waitForFunction(() => !document.querySelector('a-menu').isOpen)
+    // Shift+F10 on a row, the right-clicked one: once acknowledged, the menu opens with focus on its first item.
+    await focusTree(page)
+    await page.keyboard.press('Shift+F10')
+    const second = await lastRequest(page)
+    assert.deepEqual(second, { id: 'README.md', request: '2' })
+    await stillClosed(page)
+    await page.evaluate(request => window.ackMenu(request), second.request)
+    await page.waitForFunction(() => document.querySelector('a-menu').isOpen && document.activeElement?.localName === 'a-menu-item')
+    await page.keyboard.press('Escape')
+    await page.waitForFunction(() => !document.querySelector('a-menu').isOpen)
+    assert.equal(await focused(page), 'README.md', 'Escape did not return focus to the row')
+    // More on src, by Enter: the same, from the action.
+    await page.keyboard.press('Home')
+    await page.keyboard.press('ArrowRight')
+    await page.keyboard.press('ArrowRight')
+    await page.keyboard.press('Enter')
+    const third = await lastRequest(page)
+    assert.deepEqual(third, { id: 'src', request: '3' })
+    await stillClosed(page)
+    await page.evaluate(request => window.ackMenu(request), third.request)
+    await page.waitForFunction(() => document.querySelector('a-menu').isOpen && document.activeElement?.localName === 'a-menu-item')
+    await page.keyboard.press('Escape')
+    await page.waitForFunction(() => !document.querySelector('a-menu').isOpen)
+    assert.equal(await focused(page), 'src')
+  })
+
+  test.fast(`${name}: with deferItemMenu, a right-click on another row closes the open menu, and only the latest request opens`, async t => {
+    const page = await pageFor(t, engine, { kind: 'jsx', props: { defer: true } })
+    await settle(page)
+    await rowText(page, 'src').click({ button: 'right' })
+    await page.evaluate(() => window.ackMenu(window.menuRequests.at(-1).request))
+    await page.waitForFunction(() => document.querySelector('a-menu').isOpen)
+    // The open menu sits below src, so right-click README.md beside it, then src/index.ts.
+    await rowText(page, 'README.md').click({ button: 'right' })
+    assert.equal(await menuOpen(page), false, 'the menu stayed open on the previous row')
+    await page.locator('a-tree-item[item-id="src"] > a-tree-row > a-tree-value').click()
+    await rowText(page, 'README.md').click({ button: 'right' })
+    const requests = await page.evaluate(() => window.menuRequests.map(({ request }) => request))
+    assert.deepEqual(requests, ['1', '2', '3'])
+    // The second request's acknowledgement, after the third: nothing opens.
+    await page.evaluate(() => window.ackMenu('2'))
+    await stillClosed(page)
+    await page.evaluate(() => window.ackMenu('3'))
+    await page.waitForFunction(() => document.querySelector('a-menu').isOpen)
+  })
+
+  for (const [cancel, how] of [
+    ['Escape', page => page.keyboard.press('Escape')],
+    ['an outside press', page => page.locator('#after').click()],
+    ['removing its item', page => page.evaluate(() => window.dropItem('README.md'))],
+  ]) test.fast(`${name}: with deferItemMenu, ${cancel} cancels a waiting menu`, async t => {
+    const page = await pageFor(t, engine, { kind: 'jsx', props: { defer: true } })
+    await settle(page)
+    await rowText(page, 'README.md').click({ button: 'right' })
+    const { request } = await lastRequest(page)
+    await how(page)
+    await settle(page)
+    await page.evaluate(request => window.ackMenu(request), request)
+    await stillClosed(page)
+  })
+
   // The menu returns focus to the first control in the tree: here the first
   // row's hidden action, which focus() can't reach. The tree takes it back.
   test.fast(`${name}: Escape from a menu opened on a later row's ⋯ returns focus to that row`, async t => {
@@ -938,6 +1069,28 @@ for (const engine of engines) {
     await page.keyboard.press('Home')
     await page.evaluate(() => window.requestFocus('README.md', 2))
     await page.waitForFunction(() => document.activeElement?.getAttribute('item-id') === 'README.md')
+  })
+
+  test.fast(`${name}: after React SSR hydration with hydratingEvents, the first expand and leaf activation work on the same tree`, async t => {
+    const context = await browsers.get(engine).newContext({ reducedMotion: 'reduce' })
+    const page = await context.newPage()
+    page.setDefaultTimeout(10000)
+    const errors = []
+    page.on('pageerror', error => errors.push(error.message))
+    t.after(async () => {
+      try {
+        assert.deepEqual(errors, [])
+        assert.deepEqual(await page.evaluate(() => window.recoveries), [], 'hydration did not reuse the server HTML')
+        assert.deepEqual(await page.evaluate(() => window.cspViolations), [])
+      } finally { await context.close() }
+    })
+    await page.goto(`${origin}/ssr`)
+    await page.waitForFunction(() => window.hydrated)
+    await page.locator('a-tree-item[item-id="src"] > a-tree-row > a-tree-value').click()
+    await page.waitForFunction(() => !!document.querySelector('a-tree-item[item-id="src/index.ts"]'))
+    await page.locator('a-tree-item[item-id="README.md"] > a-tree-row > a-tree-value').click()
+    assert.deepEqual(await page.evaluate(() => window.ssrLog), ['open:src', 'open:README.md'])
+    assert.ok(await page.evaluate(() => document.querySelector('a-tree') === window.originalTree), 'hydration replaced the server-rendered <a-tree>')
   })
 
   test(`${name}: axe finds no violations in the folder tree`, async t => {

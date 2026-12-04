@@ -1,33 +1,48 @@
 # Box
 
-`Box` is a DOM container with layout props, overflow states, and browser context
-events. For custom wheel, pointer, and touch handling, use [Capture](./capture.md).
+Use `Box` to lay out children, make a region draggable, or track its size,
+overflow, and rendering context. For custom input gestures, see [Capture](./capture.md).
 
 ## Display
 
-Use `display`, `gap`, `padding`, `margin`, and `round` for layout and corners. Numeric lengths use
-pixels; strings accept CSS lengths. `padding` and `margin` also accept CSS
-shorthand, such as `padding="8px 16px"` or `margin="0 auto"`. Omission adds no
-spacing styles. A bare `round` fully rounds the corners.
+Box defaults to block layout. Set `display` for flex or grid and `gap` to
+space the children. Use numbers for pixels or strings for CSS lengths and
+shorthand, such as `padding="8px 16px"` or `margin="0 auto"`. Use a bare
+`round` for fully rounded corners.
 
-Box uses `position: relative` by default. Absolutely positioned descendants
-use it as their containing block. Set `position: static` on the Box if they
-should use another positioned ancestor.
+Box defaults to `position: relative`. Set `position: static` to let another
+positioned ancestor contain absolutely positioned children. Replace demo
+classes like `.display-demo` with your own selectors.
 
 ```tsx
-<Box round={8} padding={10}><span /></Box>
-<Box display="flex" round={8} gap={6} padding={10}><span /></Box>
-<Box display="grid" round={8} gap="0.5rem" padding="8px 16px" style={{ gridTemplateColumns: '1fr 1fr' }}><span /></Box>
+const chips = [1, 2, 3].map(key => <span key={key} className="chip" />)
+
+<Box round={8} padding={10} className="display-demo" style={{ width: 150 }}>
+  {chips}
+</Box>
+<Box display="flex" round={8} gap={6} padding={10} className="display-demo" style={{ width: 150 }}>
+  {chips}
+</Box>
+<Box display="grid" round={8} gap={6} padding={10} className="display-demo"
+  style={{ width: 150, gridTemplateColumns: '1fr 1fr' }}>
+  {chips}
+</Box>
+```
+
+```css
+.display-demo { border: 1px solid var(--border-4); }
+.display-demo .chip { display: block; flex: 1; width: 100%; height: 22px; border-radius: 4px; background: var(--bg-4-brand); }
+.display-demo .chip + .chip { margin-top: 6px; }
+.display-demo[display] .chip + .chip { margin-top: 0; }
 ```
 
 ## Overflow
 
-Box reports overflow, clipping, and scrollability as measurements and CSS
-states. Use `observe="overflow"` to keep overflow, clipping, and scrollability
-states current as content changes. `observe="edges"` also tracks which
-edges hide content while scrolling. `fade` enables both automatically.
-
-`.edge` is a demo class name. Use your own selector.
+Set `observe="overflow"` to style the difference between content that fits,
+clips, or scrolls. These examples use `:state(clipped-x)` and
+`:state(scrollable-y)` to change the border. Use `observe="edges"` to track
+which edges hide content as the reader scrolls. `fade` keeps both sets of
+states current.
 
 ```tsx
 <Box observe="overflow" round={8} className="edge" style={{ width: 150 }}>Content that fits.</Box>
@@ -42,30 +57,25 @@ edges hide content while scrolling. `fade` enables both automatically.
 ```
 
 ```css
+.edge { padding: 10px; border: 1px solid var(--border-4); }
 .edge:state(clipped-x) { border-color: var(--border-3-warning); }
 .edge:state(scrollable-y) { border-color: var(--border-3-info); }
 ```
 
 ### Drag to scroll
 
-Set `dragScroll` so readers can grab overflowing content with a mouse. Box
-defaults to `overflow: auto` and hides the scrollbars. It follows the axes that
-can scroll, so you can constrain one with CSS. Set `tabIndex={0}` to make it
-reachable by keyboard. Box shows a focus ring when you tab to it. Use
-`drag-scroll` on a raw `<a-box>`.
+Set `dragScroll` to drag overflow with a mouse. Box uses `overflow: auto`
+and hides the scrollbars. Use CSS to constrain the scroll axes. Dragging
+stops on release, and wheel and touch scrolling stay native. Add
+`tabIndex={0}` to let readers focus the Box and scroll with the keyboard.
 
-Mouse dragging stops on release. Wheel and touch scrolling use the browser's
-native behavior.
+Pair `edgeScroll` with `fade` to scroll half the Box's visible width when you
+click or tap a faded horizontal edge. The arrow strip responds only when
+there is more content in that direction. Press farther inside to use a
+control that crosses the strip. With reduced motion, the jump is instant.
 
-Set `edgeScroll` with `fade` to click or tap a faded horizontal edge and
-scroll half the Box's visible width. The narrow arrow strip is the scroll target.
-Click farther inside to use a control that crosses the strip. The edge stops
-responding when there is nothing left to reveal on that side. The edge fade
-pauses while the Box itself has a keyboard focus ring. In raw HTML, use
-`edge-scroll`. Reduced motion makes edge clicks scroll immediately.
-
-Drag the tags or the space around the controls to scroll. Type in Search or
-pick a Status, then click Reset to restore both fields.
+Drag the tags or the space around the controls to scroll. Enter a search or
+select a status, then select **Reset** to restore both fields.
 
 ```tsx
 <form style={{ width: 'min(460px, 100%)' }}>
@@ -85,10 +95,8 @@ pick a Status, then click Reset to restore both fields.
 
 ### Fading a clipped edge
 
-`fade` masks edges with hidden content and eases the mask as scrolling reveals
-them. The mask is removed after the last edge fades out, preserving shadows and
-focus rings at rest. `fadeSize` sets its depth. It measures on connection, even
-off screen.
+Set `fade` to show where overflow continues. It measures on connection, even
+off screen. Set `fadeSize` to change the depth.
 
 ```tsx
 const TAGS = ['frontend', 'design-system', 'a11y', 'performance']
@@ -107,113 +115,85 @@ const TAGS = ['frontend', 'design-system', 'a11y', 'performance']
 .fade-demo a-tag { flex: 0 0 auto; }
 ```
 
-The fade affects the padding box. The mask remains through its exit transition,
-then disappears so shadows and focus rings are visible at rest. The easing is
-disabled when reduced motion is requested.
+The mask fades the padding box and clears after the last edge is revealed.
+With `dragScroll` or `edgeScroll`, keyboard focus on Box pauses the mask to
+keep the focus ring visible. Reduced motion skips the fade transition.
 
-To style hidden edges without `fade`, use `observe="edges"` and the
-`hidden-start-x`, `hidden-end-x`, `hidden-start-y`, or `hidden-end-y` CSS states.
+For a custom edge indicator, select `observe="edges"` and match
+`:state(hidden-start-x)`, `:state(hidden-end-x)`, `:state(hidden-start-y)`,
+or `:state(hidden-end-y)`.
 
 ### Tooltip on clipped content
 
-`Tooltip truncatedOnly` shows when Box clips content on either axis, including
-wrapped children.
+Place `<Tooltip truncatedOnly>` inside Box to reveal the full content when
+either axis clips, including when wrapped children overflow. Tooltip checks
+clipping on demand, so you can omit `observe`.
 
 ```tsx
 const TAGS = ['frontend', 'design-system', 'a11y', 'performance']
 
-<Box display="flex" round={8} gap={6} className="tag-box" style={{ height: 34 }}>
+<Box display="flex" round={8} gap={6} className="tag-box" style={{ width: 190, height: 34 }}>
   {TAGS.map((t) => <Tag key={t} size="small" label={t} />)}
   <Tooltip truncatedOnly>{TAGS.join(' · ')}</Tooltip>
+</Box>
+<Box display="flex" round={8} gap={6} className="tag-box" style={{ width: 190, height: 34 }}>
+  <Tag size="small" label="frontend" />
+  <Tooltip truncatedOnly>frontend</Tooltip>
 </Box>
 ```
 
 ```css
-.tag-box { flex-wrap: wrap; padding: 6px; overflow: hidden; }
+.tag-box { flex-wrap: wrap; padding: 6px; overflow: hidden; border: 1px solid var(--border-4); }
 ```
 
 ## Measurements
 
-By default, `onMeasureChange` reports one frame after observation starts, then when
-the border-box `width` or `height` changes. `changed` contains fields
-changed since the last event; `current` is the full snapshot. Reporting pauses
-off screen and resumes with a fresh snapshot when Box returns.
+`onMeasureChange` reports an initial snapshot, then reports when a selected
+field changes. `current` contains all measurement fields, and `changed`
+contains the differences since the previous event. If you omit measurement
+selections, `onMeasureChange` selects `size`. `onContextChange` adds `context`.
 
-Pass `observeOffscreen` when a virtualized layout needs measurement events or
-clipping states while the Box is outside the viewport. It keeps the selected
-observers active. Use `throttle` to limit reads when offscreen content changes
-often.
+Choose one `observe` value or combine independent triggers with an array such
+as `observe={['size', 'edges']}`. See the [measurement fields](#boxmeasurement).
 
-`observe` accepts one of the eight selections below, or a typed array combining
-them. `observe={['size', 'edges']}` and `observe={['edges', 'size']}` select the
-same triggers. Repeated selections have no effect. Changing the selected
-measurement fields requests a fresh snapshot. TypeScript checks each value;
-use an array to combine selections in JSX.
+| Selection | Reports when |
+| --- | --- |
+| `width` or `height` | The corresponding border-box dimension changes. |
+| `size` | Either border-box dimension changes. |
+| `context` | The rendering context changes. See [Context](#context). |
+| `overflow` | The viewport or content dimensions, clipping, or scrollability change. |
+| `edges` | An edge starts or stops hiding content. |
+| `scroll` | `scrollLeft` or `scrollTop` changes. |
+| `all` | Any measurement or context field changes. |
 
-The selections below progress from resize and context signals to continuous
-scroll tracking. Intensity describes typical observation work and event frequency,
-not a fixed performance rating. Content churn and the work in your handler also
-affect the cost.
+Use `size` to track the Box itself without watching children or scroll offsets.
+`overflow` watches content changes. Pick `edges` for indicators that update
+only as a hidden edge changes. `scroll` and `all` can report every frame.
 
-| Selection | Event triggers | Frontend work and intensity |
-| --- | --- | --- |
-| `width` | Border-box `width`. | Low during ordinary use: observes the host; no content or scroll observers. Can report each frame during resizing. |
-| `height` | Border-box `height`. | Same work as `width`, with height as the event trigger. |
-| `size` | Either border-box `width` or `height`. | Same observers as a single dimension; observes the element itself. |
-| `context` | Theme, resolved font, insets, background, focus, and browser/device context through `onContextChange`. | Usually infrequent: shared theme/media listeners and local style/focus reads; no scroll listener. |
-| `overflow` | `clientWidth`, `clientHeight`, `scrollWidth`, `scrollHeight`, `overflowX/Y`, `clippedX/Y`, and `scrollableX/Y`. | Content-dependent: adds content mutations and child resizes; no scroll listener. Does not report individual child dimensions. |
-| `edges` | `hiddenStartX`, `hiddenEndX`, `hiddenStartY`, and `hiddenEndY`. | Measures content/layout changes and scrolling, at most once per frame. Emits only when an edge flag changes, so moving through the middle stays silent. |
-| `scroll` | `scrollLeft` or `scrollTop`. | High during scrolling: measures content/layout and scroll changes and can emit every frame. |
-| `all` | Every measurement field and rendering context. | Enables all observers and can emit every frame. |
+### Limit measurement work
 
-Selections are independent. `scroll` selects offset triggers; it does not include
-`size`, `overflow`, `edges`, or `context`. Every measurement event still
-contains fresh values for every measurement field, including client/content
-dimensions and hidden edges. Combine triggers when you also need events caused
-by those other changes. With `observe="size"`, content-only changes cause no
-event; the next size event includes the current content measurements.
+Measurement reports pause off screen and resume with a fresh snapshot. Pass
+`observeOffscreen` if you need reports while the Box is outside the viewport.
 
-For a scroll-edge indicator, use `edges`: it reads during scrolling but
-avoids a callback for each offset change. `scroll` and `all` can cause the most
-frequent application updates, especially when the handler sets state or sends
-each snapshot to a worker. Prefer `fade` when CSS alone needs the edge state.
+`throttle` sets the minimum interval in milliseconds after the first read.
+A trailing read uses the latest values. The interval applies to measurements,
+CSS states, and measurement events. When only `fade` watches scroll, the
+default is 50 ms for scroll-triggered reads. Other reads are frame-based by
+default. Pass `0` to use frame-based updates for all reads. Negative and
+non-finite values also use `0`. Read `box.measurement` for a fresh snapshot.
 
-When no measurement is selected, `onMeasureChange` adds `size`;
-`onContextChange` adds `context`.
-Passing both handlers observes size and context without enabling scroll events.
-Without handlers or `fade`, omitting `observe` keeps Box idle.
+### Measure descendants
 
-Set `throttle` to a minimum interval in milliseconds. The initial measurement
-is immediate, and a trailing read picks up the latest values. Pass `0` for
-frame-based updates. Negative or non-finite values use `0`. When `fade` is
-the only reason Box watches scroll, omitting `throttle` gives scroll-triggered
-reads a 50 ms interval. Other reads are frame-based by default.
-The interval limits measurement reads, CSS state updates, and
-`onMeasureChange` events. Context events follow their own schedule. The
-`box.measurement` getter reads fresh values on demand.
+Set `includeRectsFor` to add matching descendants to each report.
+`current.rects` lists their [positions and dimensions](#boxrect) in document
+order, relative to the Box's top-left border edge. `changed.rects` appears
+when the list differs from the previous report. Read `box.measurement.rects`
+for an on-demand result.
 
-`Tooltip truncatedOnly` reads Box's clipping on demand. It works without
-`observe` or `onMeasureChange` and does not enable continuous observation.
-
-Pass `includeRectsFor` to add matching descendants to each measurement snapshot.
-`current.rects` contains their border boxes in document order, with `top`,
-`left`, `right`, and `bottom` measured from the Box's top-left border edge, plus
-each match's `width` and `height`.
-
-The selector does not start observation or add event triggers. Box reads the
-rects when an existing `observe` selection reports a change. `current.rects`
-always contains the latest array; `changed.rects` appears only when that array
-differs from the previous report. For a fresh read at any time, use
-`box.measurement.rects`.
-
-With `observe="scroll"` and no throttle, Box can query, measure, and compare
-every matching descendant on each reported frame. Keep the selector focused or
-set `throttle` when many descendants match. A larger interval also delays the
-fade as the reader reaches an edge.
-
-This readout observes `['size', 'overflow', 'edges', 'scroll']` with `throttle={100}`
-and `fade`. It includes the first content row in `rects`. Resize or scroll the
-Box to update the values and edge mask.
+Keep the selector narrow, especially with `observe="scroll"`, where Box
+can measure each match per frame. A longer `throttle` interval reduces
+reads and delays edge updates. Resize or scroll the preview to see the
+first content row's rect alongside the Box measurements.
 
 ```tsx title="measurechange"
 const [measurement, setMeasurement] = useState<BoxMeasurement | null>(null)
@@ -261,18 +241,19 @@ const [measurement, setMeasurement] = useState<BoxMeasurement | null>(null)
 .measure-probe-rects pre { margin: 4px 0 0; padding: 8px; border: 1px solid var(--border-4); border-radius: 4px; background: var(--bg-2); white-space: pre-wrap; overflow-wrap: anywhere; }
 ```
 
-See the [measurement fields](#boxmeasurement). Overflow fields map to kebab-case
-CSS states, such as `clippedX` → `:state(clipped-x)`.
+Use the kebab-case form of an overflow or edge field in CSS. For example,
+`clippedX` maps to `:state(clipped-x)`.
 
 ## Context
 
-`onContextChange` reports theme, focus, and browser context as
-`{ changed, current }`. See the [context fields](#boxcontext). For CSS, use
-`:focus-within`, mode classes, and media queries instead.
+Use `onContextChange` when JavaScript needs to react to theme, focus, or
+device changes. It reports `{ changed, current }`. Use `:focus-within`,
+mode classes, and media queries for CSS. See the [context fields](#boxcontext).
 
-Switch themes, resize, or zoom to update the preview. The `.light` Box keeps its
-local `mode`; `globalMode` follows the document. Browser and OS versions may be
-frozen, so use `pointer`, `hover`, or feature tests to choose behavior.
+Switch themes to see the difference between `mode` and `globalMode`. The
+`.light` Box stays light while `globalMode` follows the document. Resize or
+zoom to update the readout. Browsers may freeze version numbers, so choose
+behavior with `pointer`, `hover`, or a feature test.
 
 ```tsx title="contextchange"
 import { useState } from 'react'
@@ -310,13 +291,11 @@ function ScopedContext() {
 ### Canvas-related styles
 
 Use `context.font` and `devicePixelRatio` to match canvas text to the DOM.
-The first line is DOM text; the second is drawn on canvas. Switch themes or
-zoom to update both. `context.inset` also reports border and padding when you
-need to align drawing coordinates with the Box's content edge.
+Set `ctx.font` from `font.shorthand` before setting spacing and direction.
+Stretch and variant caps are separate fields. Use `context.inset` to align
+coordinates with the Box's content edge.
 
-Set `ctx.font` before spacing and direction. Box assembles `font.shorthand`
-because `getComputedStyle(element).font` can be empty. Stretch and variant caps
-remain separate fields; percentage stretch is invalid in the shorthand.
+Switch themes or zoom to compare the DOM and canvas text.
 
 ```tsx title="canvas"
 const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -469,15 +448,14 @@ Coordinates and dimensions of a matched descendant's border box.
 
 ## Web component
 
-Use `<a-box>` without JSX. Events are non-bubbling `CustomEvent`s with the same
-`detail`. Set `observe` explicitly; adding a listener does not enable
-observation. Combine the eight selections with spaces, such as
-`observe="size edges"` or `observe="size scroll"`, in any order. Repeated tokens
-have no effect; unknown tokens are ignored. A bare `observe` means `"all"`.
-`throttle="100"` limits measurement reads, CSS state updates, and measurement
-events to a 100 ms interval.
-Add `observe-offscreen` to keep measurement observation active outside the
-viewport.
+Import `@antadesign/anta/elements/a-box` to register `<a-box>`. Set
+`observe` to start reporting. Listen for the non-bubbling `measurechange`
+and `contextchange` events on the element. Their `detail` matches the JSX
+callbacks.
+
+Combine selections with spaces, such as `observe="size edges"`. A bare
+`observe` selects `all`. Use `throttle="100"` for a 100 ms interval and
+`observe-offscreen` to keep measuring off screen.
 
 ```html title="a-box"
 <a-box display="grid" gap="8px" round="12px" observe="all"
@@ -487,21 +465,18 @@ viewport.
 </a-box>
 ```
 
-Import `@antadesign/anta/elements/a-box` to register the element. Listen for
-`measurechange` and `contextchange` with `addEventListener`. Set
-`include-rects-for=".marker"` to add matching descendant rects to each
-measurement without changing the observation triggers.
-`box.measurement`, `box.context`, and `box.isTruncated` read values synchronously.
+Use `drag-scroll` and `edge-scroll` for the scroll controls.
+`include-rects-for=".marker"` adds matching descendants to each measurement.
+Read `box.measurement`, `box.context`, or `box.isTruncated` on demand.
 
 ## Styling
 
-Your `className` and `style` override `display`, `gap`, `padding`, `margin`, and
-`round` through the
-`anta.components` CSS layer.
+Style the Box itself with `className` or `style`. The layout props set
+defaults in the `anta.components` layer.
 
-Without typed CSS `attr()` support, raw `gap`, `padding`, `margin`, `round`,
-and `fade-size` attributes need matching custom properties. The JSX wrapper
-sets these for you. Raw HTML lengths need units, such as `padding="16px"`:
+Use units for raw HTML lengths, such as `padding="16px"`. For browsers
+without typed CSS `attr()`, supply the corresponding custom properties shown
+in the example. The JSX wrapper sets them automatically.
 
 ```html
 <a-box display="flex" gap padding margin round fade class="raw-box"

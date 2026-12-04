@@ -68,7 +68,13 @@ const milestones = [
 <script>
   document.addEventListener('astro:page-load', () => {
     const roadmap = document.querySelector<HTMLElement>('[data-roadmap-scroll]')
-    if (roadmap) roadmap.scrollLeft = roadmap.scrollWidth
+    const current = roadmap?.querySelector('[aria-current="step"]')
+    if (!roadmap || !current) return
+
+    const viewportCenter = roadmap.getBoundingClientRect().left + roadmap.clientLeft + roadmap.clientWidth / 2
+    const milestone = current.getBoundingClientRect()
+    const milestoneCenter = milestone.left + milestone.width / 2
+    roadmap.scrollLeft += milestoneCenter - viewportCenter
   })
 
   document.addEventListener('keydown', event => {

@@ -68,7 +68,7 @@ export const Form = ({ labelWidth, fieldMin, columns, className, style, children
   return (
     <form
       data-anta=""
-      class={className}
+      className={className}
       style={lengthStyle(labelWidth, '--form-label-width', lengthStyle(fieldMin, '--form-field-min', columnStyle as React.CSSProperties))}
       {...rest as any}
     >

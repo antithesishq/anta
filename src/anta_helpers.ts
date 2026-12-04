@@ -415,11 +415,15 @@ export function applyAccessibilityRelations(
   }
 }
 
-/** Unit separator between the tag, the name, and the state. */
+/** Unit separator between the tag, the name's length, the name, and the state. */
 const FORM_STATE_SEPARATOR = '\u001f'
 
-const formStateMark = (el: Element) =>
-  `${el.localName}${FORM_STATE_SEPARATOR}${el.getAttribute('name') ?? ''}${FORM_STATE_SEPARATOR}`
+// The length fixes where the name ends, so a name that contains the separator
+// cannot read as a shorter name followed by state.
+const formStateMark = (el: Element) => {
+  const name = el.getAttribute('name') ?? ''
+  return `${el.localName}${FORM_STATE_SEPARATOR}${name.length}${FORM_STATE_SEPARATOR}${name}${FORM_STATE_SEPARATOR}`
+}
 
 /**
  * The `state` argument for `ElementInternals.setFormValue`, marked with the

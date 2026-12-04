@@ -31,7 +31,7 @@ const parseState = (v: string | null): CheckboxState =>
  */
 export class ACheckboxElement extends HTMLElementBase {
   static formAssociated = true;
-  static observedAttributes = ["state", "default-state", "value"];
+  static observedAttributes = ["state", "default-state", "value", "name"];
 
   private internals?: ElementInternals;
   private currentState: CheckboxState = "unchecked";
@@ -111,7 +111,7 @@ export class ACheckboxElement extends HTMLElementBase {
     // it before any interaction updates the display — silently, since a native
     // input's `checked` attribute reflection doesn't fire `change`. Once dirtied —
     // or once `state` is present — later changes are ignored. (`value` only
-    // re-syncs the form entry.)
+    // re-syncs the form entry, and `name` the saved state's mark.)
     if (name === "default-state" && !this.#isControlled && !this.dirty) this.seed();
     this.paint();
   }

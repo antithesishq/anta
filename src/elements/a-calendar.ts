@@ -46,7 +46,7 @@ import './a-calendar.css'
  */
 export class ACalendarElement extends HTMLElementBase {
   static formAssociated = true
-  static observedAttributes = ['state', 'data-focus']
+  static observedAttributes = ['state', 'data-focus', 'name']
 
   private internals?: ElementInternals
   /** Latest applied selection, retained when controlled state is removed. */
@@ -86,7 +86,10 @@ export class ACalendarElement extends HTMLElementBase {
     }
     if (name === 'data-focus') {
       this.focusCell(value)
+      return
     }
+    // `name` is in the saved state's mark, so a rename saves it again.
+    if (name === 'name') this.applyFormValue(this.currentIso())
   }
 
   /** A present state input keeps selection controlled, including an empty date. */

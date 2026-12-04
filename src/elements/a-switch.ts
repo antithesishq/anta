@@ -14,7 +14,7 @@ const parseState = (value: string | null): SwitchState =>
  */
 export class ASwitchElement extends HTMLElementBase {
   static formAssociated = true;
-  static observedAttributes = ["state", "default-state", "value"];
+  static observedAttributes = ["state", "default-state", "value", "name"];
 
   private internals?: ElementInternals;
   private currentState: SwitchState = "unchecked";

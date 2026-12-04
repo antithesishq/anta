@@ -110,7 +110,7 @@ const INPUT_TIME_TEMPLATE = typeof document === 'undefined' ? undefined : (() =>
 export class AInputTimeElement extends HTMLElementBase {
   static formAssociated = true
   static observedAttributes = [
-    'value', 'defaultvalue', 'locale', 'hour12', 'status', 'disabled', 'readonly', 'min', 'max', 'required',
+    'value', 'defaultvalue', 'locale', 'hour12', 'status', 'disabled', 'readonly', 'min', 'max', 'required', 'name',
     ...INPUT_TIME_ARIA,
   ]
 
@@ -255,6 +255,8 @@ export class AInputTimeElement extends HTMLElementBase {
       return
     }
     if (name === 'required') { this.#syncRequired(); this.#updateValidity(); return }
+    // `name` is in the saved state's mark, so a rename saves it again.
+    if (name === 'name') this.#internals?.setFormValue(this.value, ownFormState(this, this.value))
   }
 
   #consumeAria(name: ShadowAriaAttribute, value: string | null) {

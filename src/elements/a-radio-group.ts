@@ -41,7 +41,8 @@ import "./a-radio-group.css";
 // ─────────────────────────────────────────────────────────────────────────────
 export class ARadioGroupElement extends HTMLElementBase {
   static formAssociated = true;
-  static observedAttributes = ["state", "disabled"];
+  // `name` is in the saved state's mark, so a rename saves it again.
+  static observedAttributes = ["state", "disabled", "name"];
 
   private internals?: ElementInternals;
   private uncontrolledValue: string | null = null;

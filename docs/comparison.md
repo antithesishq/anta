@@ -2,7 +2,7 @@
 
 <a id="frameworks-styling-license-browser-support"></a>
 
-## Frameworks, styling, licenses, and browser support
+## Frameworks, styling, browsers
 
 | System | Version | Frameworks | Styling | License | Browser baseline | Browser policy |
 | --- | --- | --- | --- | --- | --- | --- |

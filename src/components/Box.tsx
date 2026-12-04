@@ -42,11 +42,15 @@ export interface BoxProps extends BaseProps {
    * CSS shorthand, `auto`, negative lengths, and custom properties.
    * Omission adds no style. */
   margin?: number | string
-  /** Lets readers drag overflowing content with the primary mouse button.
+  /** Lets readers drag overflowing content with the primary mouse button,
+   * with momentum when they release a moving drag.
    * Defaults to `overflow: auto` and hides native scrollbars. Wheel, touch,
    * and keyboard scrolling remain native. Set `tabIndex={0}` to make the
    * scroll area directly reachable from the keyboard. */
   dragScroll?: boolean
+  /** With `fade`, a click or tap on a faded horizontal edge scrolls half
+   * the Box's visible width toward it. The Box remains the keyboard target. */
+  edgeScroll?: boolean
   /** One selection or an array of selections, in any order. `'size'` watches width
    * and height; `'context'` watches rendering context; `'overflow'` watches
    * content dimensions and clipping. `'edges'` reports which edges hide content;
@@ -124,6 +128,7 @@ export const Box = ({
   padding,
   margin,
   dragScroll,
+  edgeScroll,
   observe,
   observeOffscreen,
   throttle,
@@ -150,6 +155,7 @@ export const Box = ({
       padding={padding != null ? '' : undefined}
       margin={margin != null ? '' : undefined}
       drag-scroll={dragScroll ? '' : undefined}
+      edge-scroll={edgeScroll ? '' : undefined}
       observe={observeAttr(observe, onMeasureChange, onContextChange)}
       observe-offscreen={observeOffscreen ? '' : undefined}
       throttle={throttle}

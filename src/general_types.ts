@@ -369,6 +369,8 @@ export interface ABoxAttributes extends BaseAttributes {
   margin?: boolean | '' | number | string
   /** Lets readers drag overflowing content with the mouse and hides scrollbars. */
   'drag-scroll'?: boolean | ''
+  /** With `fade`, lets readers click or tap a faded horizontal edge to scroll. */
+  'edge-scroll'?: boolean | ''
   /** Masks every edge that currently hides clipped content. */
   fade?: boolean | ''
   /** Space-separated selections: `width`, `height`, `size`, `context`,

@@ -117,6 +117,7 @@ test('HTML spacing supports shorthand and auto margins with a CSS fallback', asy
 
 test('Drag scrolling uses the native scrollport and keeps wheel and keyboard scrolling', async t => {
   const page = await pageFor(t, { 'drag-scroll': '' })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.waitForFunction(() => box.matches(':state(scrollable-x):state(scrollable-y)'))
   assert.equal(await page.evaluate(() => getComputedStyle(box).scrollbarWidth), 'none')
   const scrollPosition = () => page.evaluate(() => [box.scrollLeft, box.scrollTop])
@@ -155,6 +156,7 @@ test('Drag scrolling uses the native scrollport and keeps wheel and keyboard scr
 
 test('Drag scrolling preserves link clicks and releases on JSX prop removal', async t => {
   const page = await pageFor(t, {})
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.evaluate(() => {
     box.remove()
     renderBox({ dragScroll: true, style: { overflowY: 'hidden' } })
@@ -185,6 +187,60 @@ test('Drag scrolling preserves link clicks and releases on JSX prop removal', as
   await page.mouse.move(40, 40)
   await page.mouse.up()
   assert.equal(await page.evaluate(() => box.scrollLeft), 80)
+})
+
+test('A quick mouse drag coasts after release and stops with reduced motion', async t => {
+  const page = await pageFor(t, { 'drag-scroll': '' })
+  const drag = async page => {
+    await page.mouse.move(165, 65)
+    await page.mouse.down()
+    await page.mouse.move(105, 65, { steps: 4 })
+    await page.mouse.up()
+  }
+
+  await drag(page)
+  await page.waitForFunction(() => box.scrollLeft > 70)
+  const reduced = await pageFor(t, { 'drag-scroll': '' })
+  await reduced.emulateMedia({ reducedMotion: 'reduce' })
+  await drag(reduced)
+  await reduced.evaluate(() => frames(5))
+  assert.equal(await reduced.evaluate(() => box.scrollLeft), 60)
+})
+
+test('Only the faded horizontal edges scroll by half the visible width', async t => {
+  const page = await pageFor(t, { 'drag-scroll': '', 'edge-scroll': '', fade: '' })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.waitForFunction(() => box.matches(':state(hidden-end-x)'))
+  const scrollLeft = () => page.evaluate(() => box.scrollLeft)
+  const clickEdge = x => page.mouse.click(x, 72)
+  await page.evaluate(() => {
+    window.edgeClicks = 0
+    box.firstElementChild.addEventListener('click', () => edgeClicks++)
+  })
+  await clickEdge(25)
+  assert.equal(await scrollLeft(), 0)
+  await clickEdge(180)
+  assert.equal(await scrollLeft(), 0, 'A click inside the visible content does not scroll')
+  await clickEdge(215)
+  assert.equal(await scrollLeft(), 100)
+  assert.equal(await page.evaluate(() => edgeClicks), 2, 'Only active edges consume clicks')
+  await clickEdge(25)
+  assert.equal(await scrollLeft(), 0)
+  await page.evaluate(() => { box.scrollLeft = box.scrollWidth })
+  await clickEdge(215)
+  assert.equal(await scrollLeft(), 400)
+  await clickEdge(25)
+  assert.equal(await scrollLeft(), 300)
+  await page.evaluate(() => {
+    box.dir = 'rtl'
+    box.scrollLeft = 0
+  })
+  await clickEdge(215)
+  assert.equal(await scrollLeft(), 0)
+  await clickEdge(25)
+  assert.equal(await scrollLeft(), -100)
+  await clickEdge(215)
+  assert.equal(await scrollLeft(), 0)
 })
 
 test('A drag-scroll Box keeps its keyboard focus ring outside the fade mask', async t => {

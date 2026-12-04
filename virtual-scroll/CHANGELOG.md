@@ -4,6 +4,10 @@ Changes that ship in `@antadesign/virtual-scroll`.
 
 ## Unreleased
 
+### Fixed
+
+- VirtualScroll receives the current row range, position, and content size after React hydration with `hydratingEvents: true`. Requires Anta 0.3.40 or later.
+
 ### Added
 
 - `<a-virtual-scroll>` and the `VirtualScroll` component (experimental): a

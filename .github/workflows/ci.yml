@@ -60,6 +60,7 @@ jobs:
             echo 'value-ownership=true' >> "$GITHUB_OUTPUT"
             echo 'selection=true' >> "$GITHUB_OUTPUT"
             echo 'plot=true' >> "$GITHUB_OUTPUT"
+            echo 'hydration=true' >> "$GITHUB_OUTPUT"
             echo 'panel=true' >> "$GITHUB_OUTPUT"
             echo 'slider=true' >> "$GITHUB_OUTPUT"
             echo 'input-autocomplete=true' >> "$GITHUB_OUTPUT"
@@ -404,6 +405,19 @@ jobs:
             echo 'toaster=true' >> "$GITHUB_OUTPUT"
           else
             echo 'toaster=false' >> "$GITHUB_OUTPUT"
+          fi
+          changed=$(git diff --name-only "$TEST_BASE_SHA"...HEAD -- \
+            src/components/{Box,Button,Capture,Checkbox,Menu,MenuItem,Switch}.tsx \
+            'src/elements/a-box.*' 'src/elements/a-button.*' 'src/elements/a-capture.*' \
+            'src/elements/a-checkbox.*' 'src/elements/a-switch.*' 'src/elements/a-menu*' \
+            src/{jsx-runtime,native-event-props,anta_helpers,general_types,index,bundle}.ts \
+            'plot/src/**' 'virtual-scroll/src/**' {plot,virtual-scroll}/package.json \
+            tests/native-event-hydration.mjs 'tests/component*.mjs' scripts/build-bundle.mjs \
+            .github/workflows/{ci,component-tests}.yml package.json pnpm-lock.yaml pnpm-workspace.yaml site/package.json)
+          if [ -n "$changed" ]; then
+            echo 'hydration=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'hydration=false' >> "$GITHUB_OUTPUT"
           fi
       - name: Build component matrix
         id: matrix

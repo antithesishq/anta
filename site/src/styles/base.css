@@ -518,11 +518,15 @@ hr:not(:where(a-tooltip *)),
 }
 
 /* Folded: collapse the body (the header track is fixed, so only this row
-   animates — the bar never resizes), drop the body border, hide the copy chip,
+   animates — the bar never resizes), hide the body border and copy chip,
    round the header's bottom corners (EC leaves them square, which let the
    clipped corner leak), and rotate the chevron. */
 :is(.content, [data-docs-markdown]) .expressive-code .frame[data-folded] { grid-template-rows: var(--fold-header-h) 0fr; }
-:is(.content, [data-docs-markdown]) .expressive-code .frame[data-folded] > pre { border: 0; }
+:is(.content, [data-docs-markdown]) .expressive-code .frame[data-folded] > pre {
+  border-block: 0;
+  /* Keep the code aligned while the body folds. */
+  border-inline-color: transparent;
+}
 /* These frames carry a header bar at the top, so the copy button moves up into
    it (top-right corner) rather than floating over the code. The reveal rule
    below controls its visibility. */

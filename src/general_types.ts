@@ -651,8 +651,10 @@ export interface ACheckboxAttributes extends BaseAttributes {
   /** Round the mark to a circle (`::before` `border-radius: 999px`), or a rounded
    *  square via a length value (`round="5px"`). Presence-based for the boolean form. */
   round?: boolean | number | string
-  /** Form field name — the key this checkbox submits under inside a `<form>`. */
+  /** Form field name. The checkbox submits under this name when checked. */
   name?: string
+  /** ID of the associated HTML form. */
+  form?: string
   /** Value submitted when checked. Defaults to `"on"`. */
   value?: string
   /** Fires before the element applies any change. The element dispatches a

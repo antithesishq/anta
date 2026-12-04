@@ -178,11 +178,30 @@ for(const engine of engines)for(const mode of ['granular','bundle']){
     await page.locator('#replacement').evaluate(el=>{el.close();const next=el.cloneNode(true);next.id='next';el.before(next);const last=next.cloneNode(true);last.id='last';next.before(last);el.remove();next.remove()})
     await page.waitForFunction(()=>document.querySelector('#last').listening);await page.locator('#trigger').click();await shown(page,true,'#last')
   })
-  test.fast(`${name}: hide safely without optional ancestor capabilities`,async t=>{
-    const page=await pageFor(t,engine,mode);await mount(page,raw('',`<a-menu-item id="parent" submenu tabindex="0">More<a-menu id="child">${row('leaf','Leaf')}</a-menu></a-menu-item>`));await register(page,mode)
-    await page.locator('#menu').evaluate(el=>{el.open();el.holdHoverClose=undefined;document.querySelector('#child').open()});await settled(page)
-    await page.locator('#leaf').hover();await page.locator('#child').evaluate(el=>el.close());await shown(page,false,'#child')
-    assert.equal(await page.locator('#child').evaluate(el=>el.surface.matches(':popover-open')),false)
+  test.fast(`${name}: hover keeps a submenu open until a sibling opens or an outside press dismisses it`, async t => {
+    const page = await pageFor(t, engine, mode)
+    const submenu = (id, label) => `<a-menu-item id="${id}-trigger" submenu tabindex="0">
+      <a-menu-item-label>${label}</a-menu-item-label>
+      <a-menu id="${id}">${row(`${id}-leaf`, 'Leaf')}</a-menu>
+    </a-menu-item>`
+    await mount(page, raw('', submenu('move', 'Move to') + row('rename', 'Rename') + submenu('share', 'Share')))
+    await register(page, mode)
+    await page.locator('#trigger').click()
+    await page.waitForFunction(() => document.querySelector('#move').listening && document.querySelector('#share').listening)
+    await page.locator('#move-trigger').hover()
+    await shown(page, true, '#move')
+
+    await page.locator('#rename').hover()
+    await page.locator('#outside').hover()
+    await page.waitForTimeout(200)
+    assert.equal(await page.locator('#move').evaluate(menu => menu.isOpen), true)
+
+    await page.locator('#share-trigger').hover()
+    await shown(page, true, '#share')
+    await shown(page, false, '#move')
+    await page.locator('#outside').click()
+    await shown(page, false, '#share')
+    await shown(page, false)
   })
   test.fast(`${name}: notify only when hiding a nonempty active cursor`,async t=>{
     const page=await pageFor(t,engine,mode);await mount(page,raw('',`<a-menu-item id="parent" submenu tabindex="0">More<a-menu id="child">${row('leaf','Leaf')}</a-menu></a-menu-item>`));await register(page,mode)

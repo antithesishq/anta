@@ -415,6 +415,39 @@ export function applyAccessibilityRelations(
   }
 }
 
+/** Unit separator between the tag, the name, and the state. */
+const FORM_STATE_SEPARATOR = '\u001f'
+
+const formStateMark = (el: Element) =>
+  `${el.localName}${FORM_STATE_SEPARATOR}${el.getAttribute('name') ?? ''}${FORM_STATE_SEPARATOR}`
+
+/**
+ * The `state` argument for `ElementInternals.setFormValue`, marked with the
+ * field's tag and name so only that field takes it back.
+ *
+ * Firefox files a form-associated custom element's saved state under the
+ * element's position among its form's controls at the moment the element
+ * upgrades. Elements that have not upgraded yet are not counted, so two Anta
+ * tags in one form can share a position: `a-checkbox` is defined before
+ * `a-input`, and an Input ahead of a Checkbox then receives the Checkbox's
+ * state on reload.
+ */
+export function ownFormState(el: Element, state: string): string {
+  return formStateMark(el) + state
+}
+
+/**
+ * The state to apply in `formStateRestoreCallback`, or `undefined` when a
+ * browser restore belongs to another field. Only `mode: 'restore'` carries a
+ * mark; autofill and direct calls pass their value through.
+ */
+export function restoredFormState<T>(el: Element, state: T, mode?: string): T | string | undefined {
+  if (mode !== 'restore') return state
+  if (typeof state !== 'string') return undefined
+  const own = formStateMark(el)
+  return state.startsWith(own) ? state.slice(own.length) : undefined
+}
+
 /**
  * Base for a coordinated presentational child — one option in a control whose
  * parent owns the selection (`<a-radio>` in `<a-radio-group>`, `<a-tab>` in

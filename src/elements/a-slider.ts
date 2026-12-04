@@ -1,4 +1,4 @@
-import { finiteNumber, HTMLElementBase, isModifiedNavigationKey } from '../anta_helpers'
+import { finiteNumber, HTMLElementBase, isModifiedNavigationKey, ownFormState, restoredFormState } from '../anta_helpers'
 import './a-slider.css'
 import type { SliderChangeAttrs } from '../components/Slider'
 import { referencedElements } from './shadow-aria'
@@ -310,7 +310,8 @@ export class ASliderElement extends HTMLElementBase {
     if (!sameSliderValue(this.#value, previous)) this.#emitInputAndChange()
   }
 
-  formStateRestoreCallback(state: string | File | FormData | null) {
+  formStateRestoreCallback(saved: string | File | FormData | null, mode?: string) {
+    const state = restoredFormState(this, saved, mode)
     if (typeof state !== 'string') return
     if (this.#controlled) return
     this.#endDrag(false)
@@ -542,7 +543,8 @@ export class ASliderElement extends HTMLElementBase {
   #paintFormValue() {
     const internals = this.internals
     if (!internals) return
-    const state = serializeSliderValue(this.#value)
+    const value = serializeSliderValue(this.#value)
+    const state = ownFormState(this, value)
     if (this.#isDisabled) {
       internals.setFormValue(null, state)
     } else if (Array.isArray(this.#value)) {
@@ -554,7 +556,7 @@ export class ASliderElement extends HTMLElementBase {
       }
       internals.setFormValue(formValue, state)
     } else {
-      internals.setFormValue(state, state)
+      internals.setFormValue(value, state)
     }
   }
 

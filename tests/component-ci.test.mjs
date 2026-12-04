@@ -275,7 +275,8 @@ test('Form CI gate selects the components its fixture renders while skipping doc
       ['src/components/Form.tsx',true],['src/elements/a-form.css',true],
       ['src/components/Checkbox.tsx',true],['src/elements/a-checkbox.css',true],['src/elements/a-checkbox.ts',true],
       ['src/components/InputDate.tsx',true],['src/elements/a-button.ts',true],
-      ['tests/form-layout.mjs',true],['tests/form.fixture.tsx',true],
+      ['src/elements/a-switch.ts',true],['src/elements/a-slider.ts',true],['src/elements/a-radio-group.ts',true],['src/elements/a-calendar.ts',true],
+      ['tests/form-layout.mjs',true],['tests/form-restore.mjs',true],['tests/form.fixture.tsx',true],
       ['docs/components/form.md',false],['site/src/content/components/form/index.mdx',false],
     ]) {
       const base = git(['rev-parse','HEAD']).trim()

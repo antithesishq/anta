@@ -1,4 +1,4 @@
-import { HTMLElementBase, isModifiedNavigationKey } from "../anta_helpers";
+import { HTMLElementBase, isModifiedNavigationKey, ownFormState, restoredFormState } from "../anta_helpers";
 import { ARadioElement } from "./a-radio";
 import "./a-radio-group.css";
 
@@ -133,7 +133,9 @@ export class ARadioGroupElement extends HTMLElementBase {
     this.sync();
   }
 
-  formStateRestoreCallback(state: string) {
+  formStateRestoreCallback(saved: string, mode?: string) {
+    const state = restoredFormState(this, saved, mode);
+    if (state === undefined) return;
     // bfcache / autofill restore changes selection without a user pick — emit a
     // `reason: "restore"` statechange so the wrapper's roving-tabindex mirror (and
     // any app controller) re-syncs instead of diverging from the restored dot.
@@ -172,7 +174,7 @@ export class ARadioGroupElement extends HTMLElementBase {
     // `state` — so a value with no matching option (e.g. the selected option was
     // removed) submits nothing rather than a phantom string.
     const submitted = selectedEl ? selectedEl.value : null;
-    this.internals?.setFormValue(submitted, submitted);
+    this.internals?.setFormValue(submitted, submitted === null ? null : ownFormState(this, submitted));
 
     // Selection, off-DOM: set the `selected` *property* on each radio; the radio
     // turns that into :state(selected) + aria-checked via its own internals.

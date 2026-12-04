@@ -1,4 +1,4 @@
-import { applyAccessibilityRelations, HTMLElementBase } from "../anta_helpers";
+import { applyAccessibilityRelations, HTMLElementBase, ownFormState, restoredFormState } from "../anta_helpers";
 import "./a-checkbox.css";
 
 type CheckboxState = "checked" | "unchecked" | "indeterminate";
@@ -189,7 +189,7 @@ export class ACheckboxElement extends HTMLElementBase {
     // Submit value/"on" when checked, nothing otherwise; 2nd arg is the bfcache state.
     i.setFormValue?.(
       this.currentState === "checked" ? (this.getAttribute("value") ?? "on") : null,
-      this.currentState,
+      ownFormState(this, this.currentState),
     );
   }
 
@@ -208,8 +208,10 @@ export class ACheckboxElement extends HTMLElementBase {
     this.paint();
   }
 
-  formStateRestoreCallback(state: string) {
+  formStateRestoreCallback(saved: string, mode?: string) {
     if (this.#isControlled) return;
+    const state = restoredFormState(this, saved, mode);
+    if (state === undefined) return;
     this.dirty = true;
     this.currentState = parseState(state);
     this.paint();

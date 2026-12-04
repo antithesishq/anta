@@ -319,11 +319,11 @@ jobs:
           changed=$(git diff --name-only "$TEST_BASE_SHA"...HEAD -- \
             'src/elements/a-form*' \
             'src/elements/a-input*' 'src/elements/a-button.*' 'src/elements/a-box.*' 'src/elements/a-select*' 'src/elements/a-menu*' \
-            'src/elements/a-checkbox.*' \
+            'src/elements/a-checkbox.*' 'src/elements/a-switch.*' 'src/elements/a-slider.*' 'src/elements/a-radio*' 'src/elements/a-calendar.*' \
             src/components/{Form,Input,Button,Box,Checkbox,Select,InputAutocomplete,InputDate,InputTime}.tsx \
             'src/components/select-*' src/components/Select.css \
             src/{jsx-runtime,native-event-props,input-events,anta_helpers,button-content,element-base,general_types,index,bundle}.ts \
-            src/elements/{index,key-activation,shadow-aria,input-focus-modality,input-trailing-actions}.ts \
+            src/elements/{index,key-activation,shadow-aria,input-focus-modality,input-trailing-actions,value-input}.ts \
             src/{tokens,reset,theme-antune,theme-antithesis}.css \
             'tests/form*' scripts/build-bundle.mjs .github/workflows/ci.yml \
             'tests/component*.mjs' package.json pnpm-lock.yaml pnpm-workspace.yaml {site,plot}/package.json)

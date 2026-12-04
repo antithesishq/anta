@@ -51,6 +51,25 @@ export async function formPage(t, engine, html, { upgrade = true } = {}) {
   return { page, errors }
 }
 
+/** A page served from a URL, so it can be reloaded. The markup arrives first
+ *  and the elements' script upgrades it afterwards, as a deferred bundle does. */
+export async function servedFormPage(t, engine, html) {
+  const page = await browsers.get(engine).newPage({ viewport: { width: 1200, height: 900 } })
+  t.after(() => page.close())
+  page.setDefaultTimeout(20_000)
+  const files = {
+    '/form.html': ['text/html; charset=utf-8', `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="form.css"><body style="margin:0">${html}<script src="form.js" defer></script></body>`],
+    '/form.css': ['text/css; charset=utf-8', css],
+    '/form.js': ['text/javascript; charset=utf-8', script],
+  }
+  await page.route('http://anta.test/**', route => {
+    const [contentType, body] = files[new URL(route.request().url()).pathname] ?? []
+    return body === undefined ? route.fulfill({ status: 404 }) : route.fulfill({ contentType, body })
+  })
+  await page.goto('http://anta.test/form.html')
+  return page
+}
+
 export const input = (name, label, { hint = '', attrs = '' } = {}) =>
   `<a-input name="${name}" ${attrs}>${label ? `<span slot="label">${label}</span>` : ''}${hint ? `<span slot="hint">${hint}</span>` : ''}</a-input>`
 

@@ -24,6 +24,7 @@ changes are not listed.
 
 - [Button](/button/) submits and resets forms even when a field name or ID shadows a built-in form property.
 - [Button](/button/) follows the disabled state of its enclosing fieldset and honors the first legend exception.
+- Form fields take back only the state they saved, so a Firefox reload no longer fills an [Input](/input/) with a [Checkbox](/checkbox/)'s state.
 - [Switch](/switch/#label-and-hint) takes up only the track width when rendered without a label or hint.
 - [Select](/select/) and other button-backed Inputs show the Antithesis focus ring only for keyboard focus.
 - [Slider](/slider/) keeps committed drag values within the current bounds when they change mid-drag.

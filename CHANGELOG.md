@@ -3,12 +3,13 @@
 This page tracks changes that ship in `@antadesign/anta`. Documentation-only
 changes are not listed.
 
-## Unreleased
+## 0.3.40 — December 4, 2026
 
 ### Added
 
 - [Button](/button/) accepts `native` to render a styled HTML button with native form behavior.
 - [Icon](/icon/) has a `sun-moon` shape for system color mode.
+- [Box](/box/#drag-to-scroll) accepts `dragScroll` for mouse dragging with hidden scrollbars. Use `edgeScroll` with `fade` to scroll by half a viewport when clicking or tapping a faded horizontal edge.
 
 ### Changed
 
@@ -26,6 +27,7 @@ changes are not listed.
 ### Fixed
 
 - Checkbox, Switch, MenuItem, Box, and Capture deliver native callbacks after React SSR hydration with `hydratingEvents: true`. Box reports its current observation when the hydrated listeners attach.
+- [Box](/box/#drag-to-scroll) preserves the next control click after a drag ends without a click and checks edge hover at most once per frame.
 - [Checkbox](/checkbox/), [Switch](/switch/), [RadioGroup](/radio/),
   [Slider](/slider/), [InputTime](/input-time/), [InputAutocomplete](/input-autocomplete/),
   and [Calendar](/input-date/#calendar) accept a typed `form` prop for association with an external form.

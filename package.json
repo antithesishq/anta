@@ -8,6 +8,7 @@
   "files": [
     "dist",
     "docs",
+    "!docs/comparison.md",
     "NOTICES.md",
     "theme-antithesis-license.md"
   ],

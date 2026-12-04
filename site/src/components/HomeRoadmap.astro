@@ -1,5 +1,5 @@
 ---
-import { Card, Tag } from '@antadesign/anta'
+import { Box, Card, Tag, Title } from '@antadesign/anta'
 
 const statuses = {
   shipped: { label: 'Shipped', tone: 'success' },
@@ -43,14 +43,14 @@ const milestones = [
 
 <section aria-labelledby="roadmap-title">
   <h2 id="roadmap-title">It's in progress and it keeps getting better</h2>
-  <div class="roadmap-scroll" role="region" aria-label="Quarterly roadmap" tabindex="0" data-roadmap-scroll>
+  <Box className="roadmap-scroll" dragScroll edgeScroll fade role="region" aria-label="Quarterly roadmap" tabIndex={0} data-roadmap-scroll>
     <ol class="roadmap" role="list">
       {milestones.map(({ quarter, status, title, description }) => (
         <li class="milestone" data-status={status} aria-current={status === 'current' ? 'step' : undefined}>
           <Card className="milestone-card" round={0}>
             <div class="milestone-copy">
               <Tag tone={statuses[status].tone} label={statuses[status].label} />
-              <h3>{title}</h3>
+              <Title level={3} font="sans-serif" className="milestone-title">{title}</Title>
               <p>{description}</p>
             </div>
           </Card>
@@ -62,13 +62,19 @@ const milestones = [
         </li>
       ))}
     </ol>
-  </div>
+  </Box>
 </section>
 
 <script>
   document.addEventListener('astro:page-load', () => {
     const roadmap = document.querySelector<HTMLElement>('[data-roadmap-scroll]')
-    if (roadmap) roadmap.scrollLeft = roadmap.scrollWidth
+    const current = roadmap?.querySelector('[aria-current="step"]')
+    if (!roadmap || !current) return
+
+    const viewportCenter = roadmap.getBoundingClientRect().left + roadmap.clientLeft + roadmap.clientWidth / 2
+    const milestone = current.getBoundingClientRect()
+    const milestoneCenter = milestone.left + milestone.width / 2
+    roadmap.scrollLeft += milestoneCenter - viewportCenter
   })
 
   document.addEventListener('keydown', event => {
@@ -85,18 +91,13 @@ const milestones = [
 <style>
   h2 {
     margin: 0;
-    font: 300 clamp(26px, 2.4cqi, 36px) / 1.12 var(--serif);
+    font-size: clamp(26px, 2.4cqi, 36px);
   }
 
   .roadmap-scroll {
     container-type: inline-size;
     margin-block-start: 24px;
-    overflow-x: auto;
-  }
-
-  .roadmap-scroll:focus-visible {
-    outline: 1px solid var(--focus-ring);
-    outline-offset: 2px;
+    overflow-y: hidden;
   }
 
   .roadmap {
@@ -148,15 +149,13 @@ const milestones = [
     gap: 4px;
   }
 
-  .milestone-copy h3,
   .milestone-copy p {
     margin: 0;
   }
 
-  .milestone-copy h3 {
+  .milestone-title {
     margin-block-start: 4px;
-    color: var(--text-1);
-    font: 500 var(--font-size-large) / var(--line-height-large) var(--sans-serif);
+    font-size: var(--font-size-large);
   }
 
   .milestone-copy p {

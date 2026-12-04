@@ -75,7 +75,7 @@ export const SYSTEMS: System[] = [
     id: 'anta',
     name: 'Anta',
     anta: true,
-    version: '@antadesign/anta 0.3.26',
+    version: '@antadesign/anta 0.3.40',
     docs: 'https://anta.design',
     tagline: 'Framework-agnostic web components with optional React/Preact wrappers and no style runtime.',
     kind: 'Styled web components + JSX wrappers',
@@ -83,9 +83,9 @@ export const SYSTEMS: System[] = [
     frameworksNote: 'React and Preact wrappers',
     styling: 'Plain CSS + CSS-variable tokens',
     license: 'MIT',
-    bundleSize: '~100 KiB',
-    bundleVersion: '@antadesign/anta 0.3.16',
-    bundleIncludes: 'Wrappers, elements, CSS, tokens, and reset. Excludes React, the branded theme, and stickers.',
+    bundleSize: '~150 KiB',
+    bundleVersion: '@antadesign/anta 0.3.40 (December 2026 release build)',
+    bundleIncludes: 'Wrappers, elements, CSS, tokens, and reset. Excludes React, optional themes, and companion packages.',
     browsers: "Chrome / Edge 135 (2025), Safari 17.4 (2024), and Firefox 136 (2025), or later. Requires custom elements, ElementInternals, ARIA element references, custom states, Popover, and modern CSS.",
     browserSupport: '2025',
     sources: [
@@ -98,7 +98,7 @@ export const SYSTEMS: System[] = [
       'Shared color, font, and focus tokens support light and dark themes.',
     ],
     cons: [
-      'No data grid or chart components in the published package.',
+      'Table and Plot ship as separate packages.',
       'Requires modern browsers and provides no baseline polyfills.',
       'The API is still in 0.x and can change between minor releases.',
     ],
@@ -183,7 +183,7 @@ export const SYSTEMS: System[] = [
     license: 'MIT core + paid MUI X',
     bundleSize: '~170 KiB',
     bundleVersion: '@mui/material 9.2.0',
-    bundleIncludes: 'Material UI core and Emotion. Excludes React, icons, MUI X, and date adapters.',
+    bundleIncludes: 'All Material UI core exports and Emotion. Excludes React, React DOM, Material Icons, MUI X, and date adapters.',
     browsers: 'Chrome 117 (2023), Edge 121 (2024), Firefox 121 (2024), and Safari 17.0 (2023), or later.',
     browserSupport: '2024',
     sources: [
@@ -233,6 +233,40 @@ export const SYSTEMS: System[] = [
       'v6 requires React 18 or later and retains a CSS-in-JS runtime.',
       'Overrides that depend on internal DOM structure can need migration work.',
       'React-only; Vue and Angular versions are separate community projects.',
+    ],
+  },
+  {
+    id: 'primeui',
+    name: 'PrimeUI',
+    version: 'PrimeReact 11.2.4, PrimeVue 5.0.6, PrimeNG 22.1.6',
+    docs: 'https://primeui.dev/',
+    tagline: 'PrimeTek component libraries with shared theming and a separate suite for advanced components.',
+    kind: 'Styled framework component libraries',
+    frameworks: 'React, Vue, Angular',
+    styling: 'CSS variables + design-token presets',
+    license: 'Community for eligible users or Commercial',
+    bundleSize: '~290 KiB',
+    bundleVersion: 'PrimeReact 11.2.4, styled package (December 2026)',
+    bundleIncludes: 'All styled React components from @primereact/ui, their dependencies, and the Aura preset. Excludes React, React DOM, separately imported icon sets, and PrimeUI PRO.',
+    browsers: 'Estimated compatibility for styled PrimeReact: Chrome / Edge 111+, Firefox 121+, and Safari 16.2+ (2023), based on color-mix() and :has() in the shipped styles. PrimeNG also follows the Angular 22 browser baseline.',
+    browserSupport: '~2023',
+    sources: [
+      { label: 'PrimeReact styled components', href: 'https://primereact.dev/docs/styled/guides/introduction' },
+      { label: 'PrimeVue components', href: 'https://primevue.dev/datatable/' },
+      { label: 'PrimeNG components', href: 'https://primeng.dev/table' },
+      { label: 'PrimeUI licenses', href: 'https://primeui.dev/licenses' },
+      { label: 'Angular browser policy', href: 'https://angular.dev/reference/versions#browser-support' },
+      { label: 'Published PrimeReact styles', href: 'https://unpkg.com/@primereact/styles@11.2.4/datatable/index.mjs' },
+    ],
+    pros: [
+      'Shared theme presets across React, Vue, and Angular.',
+      'Data tables support sorting, filtering, selection, and pagination.',
+      'PrimeReact offers styled components, primitives, and headless hooks.',
+    ],
+    cons: [
+      'Community access requires eligibility and annual license renewal.',
+      'PrimeUI PRO components, including Charts, require a commercial license.',
+      'Component APIs and release versions vary by framework.',
     ],
   },
   {
@@ -522,7 +556,7 @@ export const CATEGORIES: Category[] = [
   { id: 'dialog', label: 'Dialog', members: 'Modal, drawer, sheet' },
   { id: 'toast', label: 'Notification', members: 'Toast, banner, inline alert' },
   { id: 'accordion', label: 'Expander', members: 'Disclosure / Accordion' },
-  { id: 'table', label: 'Table', members: 'Table / data grid' },
+  { id: 'table', label: 'Table', members: 'Table / data grid', examples: { primeui: 'DataTable (React and Vue), Table (Angular)' } },
   { id: 'tag', label: 'Tag / Badge', members: 'Tag, badge, chip, lozenge' },
   { id: 'progress', label: 'Progress', members: 'Bar, spinner, skeleton' },
   { id: 'avatar', label: 'Avatar', members: 'Avatar / avatar group' },
@@ -531,7 +565,7 @@ export const CATEGORIES: Category[] = [
   { id: 'nav', label: 'Breadcrumbs', members: 'Breadcrumb navigation' },
   { id: 'icons', label: 'Icons', members: 'Bundled icon set' },
   { id: 'typography', label: 'Typography', members: 'Text / title components' },
-  { id: 'charts', label: 'Charts', members: 'First-party data viz', examples: { anta: 'Plot (@antadesign/plot)' } },
+  { id: 'charts', label: 'Charts', members: 'First-party data viz', examples: { anta: 'Plot (@antadesign/plot)', primeui: 'PrimeUI PRO Charts' } },
   // Utility and focus coverage verified against public APIs on September 5, 2026.
   {
     id: 'utilities', label: 'Utility containers', members: 'Boxes with observers',
@@ -541,6 +575,7 @@ export const CATEGORIES: Category[] = [
       blueprint: 'ResizeSensor', astryx: 'useScrollOverflow', shadcn: 'Scroll Area',
       untitledui: 'React Aria useMove', gravity: 'useResizeObserver',
       polaris: 'Box (responsive styling and accessibility)',
+      primeui: 'ScrollArea, VirtualScroller (Vue and Angular)',
     },
   },
   {
@@ -549,7 +584,7 @@ export const CATEGORIES: Category[] = [
       anta: 'Tabs, RadioGroup, Menu, and Calendar manage keyboard focus; Dialog traps and restores focus; Box detects focus within',
       mui: 'Unstable_TrapFocus (experimental)', mantine: 'FocusTrap, useFocusTrap',
       astryx: 'useFocusTrap, useListFocus', untitledui: 'React Aria FocusScope, useFocusManager',
-      blueprint: 'FocusStyleManager (focus indicators)',
+      blueprint: 'FocusStyleManager (focus indicators)', primeui: 'FocusTrap',
     },
   },
 ]
@@ -565,8 +600,14 @@ export const COVERAGE: Record<string, Partial<Record<string, Mark>>> = {
   anta: {
     button: 'yes', textinput: 'yes', select: 'yes', combobox: 'yes', choice: 'yes', slider: 'yes',
     datetime: 'yes', tabs: 'yes', menu: 'yes', tooltip: 'yes', dialog: 'yes', toast: 'yes',
-    accordion: 'yes', table: 'partial', tag: 'yes', avatar: 'yes', card: 'yes', progress: 'yes', steps: 'yes',
+    accordion: 'yes', table: 'yes', tag: 'yes', avatar: 'yes', card: 'yes', progress: 'yes', steps: 'yes',
     nav: 'yes', icons: 'yes', typography: 'yes', charts: 'yes', utilities: 'yes', focus: 'partial',
+  },
+  primeui: {
+    button: 'yes', textinput: 'yes', select: 'yes', combobox: 'yes', choice: 'yes', slider: 'yes',
+    datetime: 'yes', tabs: 'yes', menu: 'yes', tooltip: 'yes', dialog: 'yes', toast: 'yes',
+    accordion: 'yes', table: 'yes', tag: 'yes', progress: 'yes', avatar: 'yes', card: 'yes', steps: 'yes',
+    nav: 'yes', icons: 'yes', charts: 'paid', utilities: 'yes', focus: 'yes',
   },
   webawesome: {
     button: 'yes', textinput: 'yes', select: 'yes', combobox: 'paid',
@@ -659,13 +700,15 @@ const coverageScore = (id: string) => CATEGORIES.reduce((total, category) => {
   return total + (mark === 'yes' ? 1 : mark === 'partial' || mark === 'paid' ? 0.5 : 0)
 }, 0)
 
-/** Shared system order for both comparison matrices and the system cards. */
+/** Shared system order for the site and Markdown references. */
 export const COVERAGE_SYSTEMS = [...SYSTEMS].sort((a, b) => {
   if (a.anta) return -1
   if (b.anta) return 1
 
   return coverageScore(b.id) - coverageScore(a.id) || a.name.localeCompare(b.name)
 })
+
+export const COMPARISON_SYSTEMS = COVERAGE_SYSTEMS.filter(system => system.id !== 'polaris')
 
 /**
  * Per-cell deep links: for each system, the official documentation page for
@@ -683,6 +726,32 @@ export const COVERAGE_SYSTEMS = [...SYSTEMS].sort((a, b) => {
  * doc URLs move.
  */
 export const COVERAGE_URLS: Record<string, Partial<Record<string, string>>> = {
+  primeui: {
+    button: 'https://primereact.dev/docs/styled/components/button',
+    textinput: 'https://primereact.dev/docs/styled/components/inputtext',
+    select: 'https://primereact.dev/docs/styled/components/select',
+    combobox: 'https://primereact.dev/docs/styled/components/autocomplete',
+    choice: 'https://primereact.dev/docs/styled/components/checkbox',
+    slider: 'https://primereact.dev/docs/styled/components/slider',
+    datetime: 'https://primereact.dev/docs/styled/components/datepicker',
+    tabs: 'https://primereact.dev/docs/styled/components/tabs',
+    menu: 'https://primereact.dev/docs/styled/components/menu',
+    tooltip: 'https://primereact.dev/docs/styled/components/tooltip',
+    dialog: 'https://primereact.dev/docs/styled/components/dialog',
+    toast: 'https://primereact.dev/docs/styled/components/toast',
+    accordion: 'https://primereact.dev/docs/styled/components/accordion',
+    table: 'https://primereact.dev/docs/styled/components/datatable',
+    tag: 'https://primereact.dev/docs/styled/components/tag',
+    progress: 'https://primereact.dev/docs/styled/components/progressbar',
+    avatar: 'https://primereact.dev/docs/styled/components/avatar',
+    card: 'https://primereact.dev/docs/styled/components/card',
+    steps: 'https://primereact.dev/docs/styled/components/stepper',
+    nav: 'https://primereact.dev/docs/styled/components/breadcrumb',
+    icons: 'https://primeicons.dev/',
+    charts: 'https://react.primeuipro.dev/charts',
+    utilities: 'https://primereact.dev/docs/styled/components/scrollarea',
+    focus: 'https://primereact.dev/docs/styled/components/focustrap',
+  },
   webawesome: {
     button: 'https://webawesome.com/docs/components/button/',
     textinput: 'https://webawesome.com/docs/components/input/',

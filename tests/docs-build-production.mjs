@@ -219,6 +219,7 @@ for (const engine of engines) test(`${engine.name()}: package TypeScript referen
   const { page, errors } = await productionPage(t, engine)
   for (const { label, path, name, symbol } of [
     { label: 'Plot package', path: 'plot/reference', name: '@antadesign/plot', symbol: 'Plot' },
+    { label: 'Table package', path: 'table/reference', name: '@antadesign/table', symbol: 'Table' },
     { label: 'Virtual Scroll', path: 'virtual-scroll/reference', name: '@antadesign/virtual-scroll', symbol: 'VirtualScroll' },
   ]) {
     await page.goto('https://anta.test/')
